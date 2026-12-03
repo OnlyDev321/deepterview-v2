@@ -4,7 +4,6 @@ import type { Auth } from "../../types";
 import {
   ArrowRight,
   Lock,
-  MessageCircle,
   Eye,
   EyeOff,
   User,
@@ -32,11 +31,15 @@ const Rightside = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
-    const tab = (location.state as { tab?: Auth } | null)?.tab;
-    if (tab && tab !== activeTab) {
-      setActiveTab(tab);
+    const state = location.state as { tab?: Auth; error?: string } | null;
+    if (state?.tab && state.tab !== activeTab) {
+      setActiveTab(state.tab);
       setMessage(null);
       setMessageType(null);
+    }
+    if (state?.error) {
+      setMessage(state.error);
+      setMessageType("error");
     }
   }, [location.state]);
 
@@ -291,7 +294,7 @@ const Rightside = () => {
               </div>
 
               {/* Social Login */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 {/* Google */}
                 <button
                   type="button"
@@ -306,22 +309,6 @@ const Rightside = () => {
                 >
                   <img src={iconGoogle} alt="google" className="w-5 h-5" />
                   <span className="font-medium">Google</span>
-                </button>
-
-                {/* Kakao */}
-                <button
-                  type="button"
-                  className="w-full bg-surface-container-lowest text-white py-4 rounded-2xl flex items-center justify-center gap-3 hover:bg-white/10 transition cursor-pointer border border-white/5"
-                  onClick={() => {
-                    try {
-                      window.location.href = authService.getKakaoAuthUrl();
-                    } catch (error) {
-                      console.error("Kakao login error:", error);
-                    }
-                  }}
-                >
-                  <MessageCircle className="w-5 h-5 text-[#FEE500]" />
-                  <span className="font-medium">{t("auth.social_kakao")}</span>
                 </button>
               </div>
             </>

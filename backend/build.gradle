@@ -73,3 +73,7 @@ sourceSets {
 tasks.withType(JavaCompile).configureEach {
 	options.generatedSourceOutputDirectory = querydslDir
 }
+
+tasks.named('processResources') {
+	exclude '**/application-secret*.yml'
+}

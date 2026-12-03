@@ -25,7 +25,7 @@ spring:
       max-request-size: 20MB
 
   config:
-    import: optional:file:./application-secret.yml
+    import: optional:file:./application-secret.yml,optional:file:./backend/application-secret.yml
 
   security:
     oauth2:

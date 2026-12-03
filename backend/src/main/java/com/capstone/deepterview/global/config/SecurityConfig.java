@@ -1,6 +1,7 @@
 package com.capstone.deepterview.global.config;
 
 import com.capstone.deepterview.domain.member.service.CustomOAuth2UserService;
+import com.capstone.deepterview.domain.member.service.CustomOidcUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +28,9 @@ public class SecurityConfig {
 
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 	private final CustomOAuth2UserService customOAuth2UserService;
+	private final CustomOidcUserService customOidcUserService;
 	private final OAuth2SuccessHandler oAuth2SuccessHandler;
+	private final OAuth2FailureHandler oAuth2FailureHandler;
 	private final SecurityExceptionHandler securityExceptionHandler;
 	private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
 
@@ -61,8 +64,12 @@ public class SecurityConfig {
 						.authorizationEndpoint(endpoint -> endpoint
 								.authorizationRequestRepository(httpCookieOAuth2AuthorizationRequestRepository)
 						)
-						.userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
+						.userInfoEndpoint(userInfo -> userInfo
+								.userService(customOAuth2UserService)
+								.oidcUserService(customOidcUserService)
+						)
 						.successHandler(oAuth2SuccessHandler)
+						.failureHandler(oAuth2FailureHandler)
 				)
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

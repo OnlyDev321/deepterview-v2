@@ -29,6 +29,7 @@ public class AuthService {
 	private final UserRepository userRepository;
 	private final UserOauthRepository userOauthRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final OAuth2CodeStore oAuth2CodeStore;
 
 	@Transactional
 	public void register(RegisterRequest request) {
@@ -54,27 +55,30 @@ public class AuthService {
 	}
 
 	@Transactional
+	public TokenResponse exchangeOAuth2Code(String code) {
+		OAuth2CodeStore.PendingOAuth2Login pending = oAuth2CodeStore.consume(code)
+				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않거나 만료된 OAuth2 인증 코드입니다."));
+		return issueTokensAndSaveRefresh(pending.userId(), pending.provider(), pending.providerId());
+	}
+
+	@Transactional
 	public TokenResponse issueTokensAndSaveRefresh(Long userId, OAuthProvider provider, String providerId) {
-		log.error("issueTokensAndSaveRefresh 진입 - userId: {}, provider: {}, providerId: {}",
-				userId, provider, providerId);
+		log.debug("issueTokensAndSaveRefresh 진입 - userId: {}, provider: {}", userId, provider);
 
 		User user = userRepository.findById(userId)
 				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자입니다."));
-		log.error("issueTokensAndSaveRefresh - user 조회 완료");
 
 		UserOauth userOauth = userOauthRepository.findByProviderAndProviderId(provider, providerId)
 				.orElseGet(() -> userOauthRepository.save(
 						UserOauth.of(user, provider, providerId, null, null, null)
 				));
 
-		log.error("issueTokensAndSaveRefresh - userOauth 조회 완료");
-
 		String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getEmail());
 		String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
 		LocalDateTime expiresAt = LocalDateTime.now().plusNanos(jwtTokenProvider.getRefreshTokenExpirationMs() * 1_000_000);
 
 		userOauth.updateTokens(accessToken, refreshToken, expiresAt);
-		log.error("issueTokensAndSaveRefresh - 토큰 저장 완료");
+		log.debug("issueTokensAndSaveRefresh - 토큰 저장 완료 - userId: {}", userId);
 
 		return new TokenResponse(accessToken, refreshToken);
 	}

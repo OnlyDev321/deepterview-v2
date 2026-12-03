@@ -65,7 +65,7 @@ VITE_API_URL=http://localhost:8080
 
 ## Configuration
 
-The tracked `backend/src/main/resources/application.yml` contains non-secret defaults and reads credentials from environment variables. `application-secret.yml` is optional and ignored by Git; never commit it or a real `.env` file.
+The tracked `backend/src/main/resources/application.yml` contains non-secret defaults and reads credentials from environment variables. `backend/application-secret.yml` is optional and ignored by Git (and excluded from packaged JARs and Docker builds); never commit it or a real `.env` file. Never place `GOOGLE_CLIENT_SECRET`, `LLM_API_KEY`, or `JWT_SECRET` in `frontend/.env` or any `VITE_*` variable.
 
 | Variable | Purpose |
 | --- | --- |
@@ -79,9 +79,40 @@ The tracked `backend/src/main/resources/application.yml` contains non-secret def
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth2 settings |
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | Kakao OAuth2 settings |
-| `OAUTH2_REDIRECT_SUCCESS_URL` | Frontend OAuth success route |
+| `OAUTH2_REDIRECT_SUCCESS_URL` | Frontend OAuth callback route (`/oauth2/success`) |
 
 Railway supplies `PORT`; the backend listens on that port. Set the deployed Vercel URL in `CORS_ALLOWED_ORIGINS`, and set the Railway API origin as Vercel's `VITE_API_URL`.
+
+### Google OAuth Setup (Local & Production)
+
+The Google sign-in flow starts at `<backend>/oauth2/authorization/google`, completes Google's callback at `<backend>/login/oauth2/code/google`, and redirects the browser to `<frontend>/oauth2/success?code=<one-time-code>`. The frontend then exchanges that short-lived, single-use code for JWT tokens via `POST /api/v1/auth/oauth2/exchange` (no bearer or refresh tokens are placed in URLs).
+
+1. **Google Cloud Console (OAuth 2.0 Client)**
+   - Create an OAuth 2.0 Client ID of type **Web application**.
+   - Add **Authorized redirect URIs**:
+     - Local: `http://localhost:8080/login/oauth2/code/google`
+     - Production (Railway): `https://<railway-domain>/login/oauth2/code/google`
+   - If the **OAuth consent screen** is still in **Testing** status, add your test Google accounts under **Audience / Test users** before signing in.
+2. **Local Backend (`backend/application-secret.yml` or environment variables)**
+   - Keep `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and `LLM_API_KEY` on the backend only (either in gitignored `backend/application-secret.yml` or in shell/IDE env vars).
+   - Local defaults in `application.yml` already use:
+     - `GOOGLE_REDIRECT_URI=http://localhost:8080/login/oauth2/code/google`
+     - `OAUTH2_REDIRECT_SUCCESS_URL=http://localhost:5173/oauth2/success`
+     - `CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173`
+3. **Production (Railway Backend Variables)**
+   ```dotenv
+   GOOGLE_CLIENT_ID=<your-google-client-id>
+   GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+   GOOGLE_REDIRECT_URI=https://<railway-domain>/login/oauth2/code/google
+   OAUTH2_REDIRECT_SUCCESS_URL=https://<vercel-domain>/oauth2/success
+   CORS_ALLOWED_ORIGINS=https://<vercel-domain>
+   ```
+   *(Also set `JWT_SECRET`, `LLM_API_KEY`, and `SPRING_DATASOURCE_*` in Railway variables.)*
+4. **Production (Vercel Frontend Environment Variables)**
+   ```dotenv
+   VITE_API_URL=https://<railway-domain>
+   ```
+   *(Do not add `GOOGLE_CLIENT_SECRET`, `LLM_API_KEY`, or `JWT_SECRET` to Vercel `VITE_*` variables or `frontend/.env`.)*
 
 ## Verification
 

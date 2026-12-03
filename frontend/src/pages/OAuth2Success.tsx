@@ -2,6 +2,7 @@ import { useEffect, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../services/AuthContext";
+import { authService } from "../services/authService";
 import { motion } from "motion/react";
 
 const OAuth2Success = () => {
@@ -17,11 +18,14 @@ const OAuth2Success = () => {
 
     const handleCallback = async () => {
       const params = new URLSearchParams(window.location.search);
-      const accessToken = params.get("accessToken");
-      const refreshToken = params.get("refreshToken");
+      const code = params.get("code");
+      const error = params.get("error");
 
-      if (!accessToken || !refreshToken) {
-        // Không có token → redirect về signin với thông báo lỗi
+      if (window.location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      if (error || !code) {
         navigate("/signin", {
           replace: true,
           state: { error: t("auth.social_login_failed") },
@@ -30,6 +34,11 @@ const OAuth2Success = () => {
       }
 
       try {
+        const { accessToken, refreshToken } =
+          await authService.exchangeOAuth2Code(code);
+        if (!accessToken || !refreshToken) {
+          throw new Error("Missing tokens in OAuth2 exchange response");
+        }
         await loginSocial(accessToken, refreshToken);
         navigate("/dashboard", { replace: true });
       } catch (err) {
@@ -41,8 +50,8 @@ const OAuth2Success = () => {
       }
     };
 
-    handleCallback();
-  }, [navigate, loginSocial]);
+    void handleCallback();
+  }, [navigate, loginSocial, t]);
 
   return (
     <motion.div
