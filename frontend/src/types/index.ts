@@ -24,6 +24,25 @@ export interface ApiResponse<T> {
 // -------------------------------------------------------------
 // Answer Service Types
 // -------------------------------------------------------------
+export type EmotionType =
+  | "NEUTRAL"
+  | "HAPPY"
+  | "SURPRISE"
+  | "SAD"
+  | "FEAR"
+  | "DISGUST"
+  | "ANGRY";
+
+export interface NonverbalMetricsPayload {
+  eyeContactScore: number;
+  confidenceScore: number;
+  anxietyScore: number;
+  smileRatio: number;
+  headStabilityScore: number;
+  dominantEmotion: EmotionType;
+  emotionDistribution: Record<string, number>;
+}
+
 export interface SubmitAnswerResponse {
   answerId: number;
   questionId: number;
@@ -33,13 +52,13 @@ export interface SubmitAnswerResponse {
 }
 
 export interface SpeechAnalysisView {
-  wpm: number;
-  fillerCount: number;
+  wpm: number | null;
+  fillerCount: number | null;
   fillerWords: Record<string, number>;
-  silenceRatio: number;
-  paceScore: number;
-  clarityScore: number;
-  feedback: string;
+  silenceRatio?: number | null;
+  paceScore: number | null;
+  clarityScore?: number | null;
+  feedback: string | null;
 }
 
 export interface StarAnalysisView {
@@ -60,14 +79,7 @@ export interface NonverbalAnalysisView {
   anxietyScore: number;
   smileRatio: number;
   headStabilityScore: number;
-  dominantEmotion:
-    | "NEUTRAL"
-    | "HAPPY"
-    | "SURPRISE"
-    | "SAD"
-    | "FEAR"
-    | "DISGUST"
-    | "ANGRY";
+  dominantEmotion: EmotionType;
   emotionDistribution: Record<string, number>;
   feedback: string;
 }
@@ -258,11 +270,10 @@ export interface NotificationResponse {
 export interface AnalysisProgress {
   sessionId: number;
   totalAnswers: number;
-  answersWithVideo: number;
   speechAnalyzed: number;
   nonverbalAnalyzed: number;
   starAnalyzed: number;
-  llmFeedbackDone: boolean;
+  llmFeedbackDone: number;
   reportReady: boolean;
   progressPercent: number;
 }

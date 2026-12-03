@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { AlertCircle, MessageCircle, Sparkles, User } from "lucide-react";
 import type { TranscriptItemProps } from "../../../types/types";
 

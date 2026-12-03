@@ -1,2 +1,14 @@
-docker-compose.yml
-requirements.txt
+# Local multi-agent shared workspace state
+.ai/
+
+# Local environment secrets
+.env
+.env.local
+.env.*.local
+
+# macOS Finder metadata
+.DS_Store
+
+# JavaScript dependencies and build output
+**/node_modules/
+**/dist/

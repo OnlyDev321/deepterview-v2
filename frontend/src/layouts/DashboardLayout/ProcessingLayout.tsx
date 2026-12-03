@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -40,7 +40,6 @@ const ProcessingLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const sessionId = location.state?.sessionId as number | undefined;
-  const skipPythonTrigger = Boolean(location.state?.skipPythonTrigger);
 
   const [pipelineProgress, setPipelineProgress] = useState<PipelineProgress>({
     phase: "polling",
@@ -51,9 +50,6 @@ const ProcessingLayout = () => {
   const [progress, setProgress] = useState<AnalysisProgress | null>(null);
   const [displayPercent, setDisplayPercent] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
-
-  const currentSessionIdRef = useRef(sessionId);
-  currentSessionIdRef.current = sessionId;
 
   useEffect(() => {
     if (!sessionId) {
@@ -95,7 +91,6 @@ const ProcessingLayout = () => {
 
     void (async () => {
       const result = await runSessionAnalysisPipeline(sessionId, {
-        skipPythonTrigger,
         onProgress: setPipelineProgress,
         cancelledRef: localCancelledRef,
       });
@@ -127,7 +122,7 @@ const ProcessingLayout = () => {
       localCancelledRef.current = true;
       clearInterval(pollInterval);
     };
-  }, [sessionId, navigate, skipPythonTrigger]);
+  }, [sessionId, navigate]);
 
   const progressPercent = progress?.reportReady ? 100 : displayPercent;
 
@@ -189,15 +184,18 @@ const ProcessingLayout = () => {
 
           {/* Analysis Steps */}
           <div className="space-y-3">
-            {getAnalysisSteps(t).map((step, index) => {
+            {getAnalysisSteps(t)
+              .filter(
+                (step) =>
+                  step.key !== "nonverbalAnalyzed" ||
+                  !progress ||
+                  progress.nonverbalAnalyzed > 0,
+              )
+              .map((step, index) => {
               const isCompleted = progress
                 ? typeof progress[step.key] === "boolean"
                   ? progress[step.key] === true
-                  : (progress[step.key] as number) >= (
-                      step.key === "speechAnalyzed" || step.key === "nonverbalAnalyzed"
-                        ? (progress.answersWithVideo || 1)
-                        : (progress.totalAnswers || 1)
-                    )
+                  : (progress[step.key] as number) >= (progress.totalAnswers || 1)
                 : false;
               const isActive = !isCompleted && progress !== null;
 

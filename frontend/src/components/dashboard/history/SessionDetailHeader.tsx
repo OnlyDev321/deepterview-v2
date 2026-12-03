@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { SessionDetailHeaderProps } from "../../../types/types";
 import { Clock, FileText, MessageSquare, Share2, Trash2 } from "lucide-react";

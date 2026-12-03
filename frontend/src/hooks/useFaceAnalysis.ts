@@ -8,6 +8,7 @@ export interface FaceAnalysisResult {
   eyeContact: number; // 0-100
   confidence: number; // 0-100
   anxiety: number; // 0-100
+  hasFaceDetection: boolean;
 }
 
 // Global cache to prevent multiple downloads and compilations of MediaPipe FaceLandmarker
@@ -48,10 +49,11 @@ export const useFaceAnalysis = (
   const [result, setResult] = useState<FaceAnalysisResult>({
     smileRatio: 0,
     headStability: 100,
-    dominantEmotion: "Neutral",
+    dominantEmotion: "NEUTRAL",
     eyeContact: 100,
     confidence: 50,
     anxiety: 0,
+    hasFaceDetection: false,
   });
 
   const landmarkerRef = useRef<FaceLandmarker | null>(null);
@@ -116,11 +118,12 @@ export const useFaceAnalysis = (
                 // Based on head rotation (if nose is too far from center of face)
                 const faceLeft = landmarks[234];
                 const faceRight = landmarks[454];
-                const faceCenter = (faceLeft.x + faceRight.x) / 2;
-                const horizontalOffset = Math.abs(nose.x - faceCenter) / (faceRight.x - faceLeft.x);
-                
-                // If offset > 0.15, eye contact starts to drop
-                eyeContactScore = Math.max(0, 100 - (horizontalOffset * 500));
+                const faceWidth = Math.abs(faceRight.x - faceLeft.x);
+                if (faceWidth > 0.001) {
+                  const faceCenter = (faceLeft.x + faceRight.x) / 2;
+                  const horizontalOffset = Math.abs(nose.x - faceCenter) / faceWidth;
+                  eyeContactScore = Math.max(0, 100 - horizontalOffset * 500);
+                }
               }
 
               // 3. Dominant Emotion
@@ -129,10 +132,10 @@ export const useFaceAnalysis = (
               const eyeBlinkLeft = shapes.find((s) => s.categoryName === "eyeBlinkLeft")?.score || 0;
               const eyeBlinkRight = shapes.find((s) => s.categoryName === "eyeBlinkRight")?.score || 0;
               
-              let emotion = "Neutral";
-              if (currentSmile > 30) emotion = "Happy";
-              else if (jawOpen > 0.2 && browUp > 0.2) emotion = "Surprised";
-              else if (shapes.find((s) => s.categoryName === "browDownLeft")?.score! > 0.3) emotion = "Sad";
+              let emotion = "NEUTRAL";
+              if (currentSmile > 30) emotion = "HAPPY";
+              else if (jawOpen > 0.2 && browUp > 0.2) emotion = "SURPRISE";
+              else if ((shapes.find((s) => s.categoryName === "browDownLeft")?.score || 0) > 0.3) emotion = "SAD";
 
               // 4. Derived metrics (Confidence & Anxiety)
               // Confidence: High if smiling, stable, and good eye contact
@@ -153,6 +156,7 @@ export const useFaceAnalysis = (
                 eyeContact: Math.round(eyeContactScore),
                 confidence: Math.min(100, confidenceScore),
                 anxiety: Math.min(100, anxietyScore),
+                hasFaceDetection: true,
               });
             }
           }

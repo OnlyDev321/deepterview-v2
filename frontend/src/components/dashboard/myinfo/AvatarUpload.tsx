@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { AvatarUploadProps } from "../../../types/types";
 import { Camera } from "lucide-react";

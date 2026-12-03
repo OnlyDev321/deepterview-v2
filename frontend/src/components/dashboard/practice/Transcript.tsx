@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { Mic, MicOff, Send, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { answerService } from "../../../services/answerService";
-import { useInterviewRecording } from "../../../contexts/InterviewRecordingContext";
+import { useInterviewRecording } from "../../../contexts/useInterviewRecording";
 import type { QuestionResponse, AnswerLanguage } from "../../../types";
 
 const STT_LANG_MAP: Record<AnswerLanguage, string> = {
@@ -16,6 +16,37 @@ interface Message {
   id: string;
   sender: "interviewer" | "user";
   text: string;
+}
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  [index: number]: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike extends Event {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: Event) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+interface SpeechRecognitionWindow extends Window {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
 interface TranscriptProps {
@@ -39,13 +70,13 @@ const Transcript = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
   const timeLimitRef = useRef(120);
   const timeoutHandledForQuestionRef = useRef<number | null>(null);
 
-  const { isRecording, extractAnswerBlob, markQuestionStart } =
+  const { isRecording, consumeNonverbalSummary, markQuestionStart } =
     useInterviewRecording();
   const { t } = useTranslation();
 
@@ -69,21 +100,15 @@ const Transcript = ({
       setIsSubmitting(true);
 
       try {
-        const response = await answerService.submitAnswer({
+        const nonverbalMetrics = consumeNonverbalSummary();
+
+        await answerService.submitAnswer({
           questionId: currentQuestion.id,
           transcript,
           durationSec,
           completionStatus,
+          nonverbalMetrics,
         });
-
-        const videoBlob = extractAnswerBlob();
-        if (videoBlob && videoBlob.size > 0) {
-          void answerService
-            .uploadAnswerVideo(response.answerId, videoBlob)
-            .catch((err) => {
-              console.error("Background video upload failed:", err);
-            });
-        }
 
         markQuestionStart();
 
@@ -125,7 +150,7 @@ const Transcript = ({
     [
       currentQuestion,
       isRecording,
-      extractAnswerBlob,
+      consumeNonverbalSummary,
       markQuestionStart,
       hasMoreQuestions,
       onQuestionAnswered,
@@ -191,9 +216,10 @@ const Transcript = ({
   }, [timeLeft, isInterviewStarted, currentQuestion, submitAnswerFlow]);
 
   useEffect(() => {
+    const recognitionWindow = window as SpeechRecognitionWindow;
     const SpeechRecognitionCtor =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
+      recognitionWindow.SpeechRecognition ||
+      recognitionWindow.webkitSpeechRecognition;
 
     if (!SpeechRecognitionCtor) return;
 
@@ -202,7 +228,7 @@ const Transcript = ({
     rec.interimResults = true;
     rec.lang = STT_LANG_MAP[answerLanguage] || "ko-KR";
 
-    rec.onresult = (event: any) => {
+    rec.onresult = (event: SpeechRecognitionEventLike) => {
       let finalResult = "";
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
   Sparkles,
   AlertCircle,
@@ -140,7 +140,7 @@ const HistoryLayout = () => {
         setSessionDetail(null);
         setSessionReport(null);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load sessions:", err);
       setError(t("history.load_error"));
     } finally {
@@ -191,15 +191,13 @@ const HistoryLayout = () => {
 
     setIsCreatingReport(true);
     try {
-      const result = await runSessionAnalysisPipeline(selectedSessionId, {
-        skipPythonTrigger: false,
-      });
+      const result = await runSessionAnalysisPipeline(selectedSessionId);
       if (result.success) {
         setSuccessBanner(t("history.ai_report_ready"));
         await loadSessionsList(false);
         await loadSessionData(selectedSessionId);
       } else {
-        alert(t("history.error_python_report"));
+        alert(t("history.error_report"));
       }
     } finally {
       setIsCreatingReport(false);

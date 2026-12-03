@@ -32,9 +32,7 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
             deleteCookie(request, response, COOKIE_NAME);
             return;
         }
-        String cookieValue = COOKIE_NAME + "=" + serialize(authorizationRequest)
-                + "; Path=/; HttpOnly; Max-Age=" + COOKIE_EXPIRE_SECONDS + "; SameSite=Lax";
-        response.addHeader("Set-Cookie", cookieValue);
+        response.addHeader("Set-Cookie", cookieHeader(serialize(authorizationRequest), COOKIE_EXPIRE_SECONDS, request));
     }
 
     @Override
@@ -56,17 +54,13 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
     }
 
     private void deleteCookie(HttpServletRequest request, HttpServletResponse response, String name) {
-        Cookie[] cookies = request.getCookies();
-        if (cookies != null) {
-            for (Cookie cookie : cookies) {
-                if (cookie.getName().equals(name)) {
-                    cookie.setValue("");
-                    cookie.setPath("/");
-                    cookie.setMaxAge(0);
-                    response.addCookie(cookie);
-                }
-            }
-        }
+        response.addHeader("Set-Cookie", cookieHeader("", 0, request));
+    }
+
+    private String cookieHeader(String value, int maxAge, HttpServletRequest request) {
+        String header = COOKIE_NAME + "=" + value
+                + "; Path=/; HttpOnly; Max-Age=" + maxAge + "; SameSite=Lax";
+        return request.isSecure() ? header + "; Secure" : header;
     }
 
     private String serialize(OAuth2AuthorizationRequest request) {

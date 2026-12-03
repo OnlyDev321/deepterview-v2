@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { AccountActionsProps } from "../../../types/types";
 import { Save, Trash2 } from "lucide-react";

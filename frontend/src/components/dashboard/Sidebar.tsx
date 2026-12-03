@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Home, BrainCircuit, History, User } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 type SidebarProps = {

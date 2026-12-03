@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 import { useTranslation } from "react-i18next";
 
@@ -16,27 +16,28 @@ const PerformanceVitals = ({
   const { t } = useTranslation();
 
   const getEmotionColor = (emotion: string) => {
-    switch (emotion) {
+    switch (emotion.trim().toUpperCase()) {
       case "행복":
-      case "Happy":
+      case "HAPPY":
         return "text-emerald-400";
       case "슬픔":
-      case "Sad":
+      case "SAD":
         return "text-blue-500";
       case "놀람":
-      case "Surprised":
+      case "SURPRISE":
+      case "SURPRISED":
         return "text-yellow-400";
       case "분노":
-      case "Angry":
+      case "ANGRY":
         return "text-red-500";
       case "공포":
-      case "Fear":
+      case "FEAR":
         return "text-slate-400";
       case "혐오":
-      case "Disgust":
+      case "DISGUST":
         return "text-orange-500";
       case "중립":
-      case "Neutral":
+      case "NEUTRAL":
       default:
         return "text-[#cebdff]";
     }

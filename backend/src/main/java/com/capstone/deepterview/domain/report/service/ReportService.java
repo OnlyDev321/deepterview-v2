@@ -179,7 +179,7 @@ public class ReportService {
             String fallbackWeakness = lang == AnswerLanguage.KOREAN ? "LLM API 연결 또는 API 키 설정을 확인해 주세요." :
                     lang == AnswerLanguage.ENGLISH ? "Please check the LLM API connection or API key configuration." :
                     "Vui lòng kiểm tra kết nối API LLM hoặc cấu hình khóa API.";
-            String fallbackImprovement = lang == AnswerLanguage.KOREAN ? "Anthropic API 설정 후 리포트를 다시 생성해 주세요." :
+            String fallbackImprovement = lang == AnswerLanguage.KOREAN ? "LLM API 설정 후 리포트를 다시 생성해 주세요." :
                     lang == AnswerLanguage.ENGLISH ? "Please configure the API and regenerate the report." :
                     "Vui lòng cấu hình API và tạo lại báo cáo.";
             String fallbackAiSummary = lang == AnswerLanguage.KOREAN ? "면접 세션 기록 완료 (AI 요약 보류)" :

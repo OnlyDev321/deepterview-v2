@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams, useNavigate, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
   Sparkles,
   Smile,
@@ -18,7 +18,7 @@ import {
 
 import { answerService } from "../../services/answerService";
 import { sessionService } from "../../services/sessionService";
-import type { AnswerAnalysis } from "../../types";
+import type { AnswerAnalysis, QuestionResponse } from "../../types";
 
 const AnalyticsLayout = () => {
   const { t } = useTranslation();
@@ -40,7 +40,7 @@ const AnalyticsLayout = () => {
   );
 
   // States to populate the sidebar of questions for the session
-  const [sessionQuestions, setSessionQuestions] = useState<any[]>([]);
+  const [sessionQuestions, setSessionQuestions] = useState<QuestionResponse[]>([]);
   const [sessionTitle, setSessionTitle] = useState("");
 
   // 1. If activeAnswerId changes, fetch the detailed analysis
@@ -90,9 +90,9 @@ const AnalyticsLayout = () => {
     void sessionService
       .getAnalysisProgress(Number(sessionId))
       .then((progress) => {
-        const target = Math.max(progress.answersWithVideo, progress.totalAnswers);
+        const target = Math.max(progress.totalAnswers, 1);
         setAnalysisStatusLabel(
-          `${t("analytics.analysis_pending")} ${progress.speechAnalyzed}/${Math.max(target, 1)}`,
+          `${t("analytics.analysis_pending")} ${progress.llmFeedbackDone}/${target}`,
         );
       })
       .catch(() => setAnalysisStatusLabel(t("analytics.analysis_pending")));
@@ -382,14 +382,16 @@ const AnalyticsLayout = () => {
 
               </div>
             {/* Visual Analytics Columns */}
+            {(analysis.speechAnalysis || analysis.nonverbalAnalysis) && (
             <div
               className={
-                analysis.nonverbalAnalysis
+                analysis.speechAnalysis && analysis.nonverbalAnalysis
                   ? "grid grid-cols-1 md:grid-cols-2 gap-8"
                   : "grid grid-cols-1 gap-8"
               }
             >
               {/* verbal / speech analytics */}
+              {analysis.speechAnalysis && (
               <div className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6">
                 <div className="flex items-center gap-3">
                   <Volume2 size={20} className="text-[#7bd0ff]" />
@@ -398,7 +400,6 @@ const AnalyticsLayout = () => {
                   </h3>
                 </div>
 
-                {analysis.speechAnalysis ? (
                   <div className="space-y-6">
                     {/* WPM Gauge */}
                     {analysis.speechAnalysis.wpm != null && (
@@ -552,12 +553,8 @@ const AnalyticsLayout = () => {
                       </div>
                     )}
                   </div>
-                ) : (
-                  <p className="text-xs text-[#cbc3d7]/40 italic">
-                    {t("analytics.emotion_pending")}
-                  </p>
-                )}
               </div>
+              )}
 
               {/* nonverbal / facial analytics */}
               {analysis.nonverbalAnalysis && (
@@ -694,6 +691,7 @@ const AnalyticsLayout = () => {
                 </div>
               )}
             </div>
+            )}
 
             {/* STAR Structural competency card */}
             {analysis.starAnalysis && (
@@ -724,10 +722,10 @@ const AnalyticsLayout = () => {
 
                     <div className="flex items-end gap-1">
                       <span className="text-4xl font-black bg-gradient-to-r from-[#cebdff] to-white bg-clip-text text-transparent leading-none">
-                        {Math.round(analysis.starAnalysis.situationScore) +
-                          Math.round(analysis.starAnalysis.taskScore) +
-                          Math.round(analysis.starAnalysis.actionScore) +
-                          Math.round(analysis.starAnalysis.resultScore)}
+                        {Math.round(analysis.starAnalysis.situationScore ?? 0) +
+                          Math.round(analysis.starAnalysis.taskScore ?? 0) +
+                          Math.round(analysis.starAnalysis.actionScore ?? 0) +
+                          Math.round(analysis.starAnalysis.resultScore ?? 0)}
                       </span>
 
                       <span className="text-sm text-[#cbc3d7]/40 font-semibold mb-1">
@@ -747,7 +745,7 @@ const AnalyticsLayout = () => {
                           S ({t("analytics.star_s")})
                         </span>
                         <span className="text-[0.65rem] font-black text-white">
-                          {Math.round(analysis.starAnalysis.situationScore)}{t("analytics.points")}
+                          {Math.round(analysis.starAnalysis.situationScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
                       <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
@@ -764,7 +762,7 @@ const AnalyticsLayout = () => {
                           T ({t("analytics.star_t")})
                         </span>
                         <span className="text-[0.65rem] font-black text-white">
-                          {Math.round(analysis.starAnalysis.taskScore)}{t("analytics.points")}
+                          {Math.round(analysis.starAnalysis.taskScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
                       <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
@@ -781,7 +779,7 @@ const AnalyticsLayout = () => {
                           A ({t("analytics.star_a")})
                         </span>
                         <span className="text-[0.65rem] font-black text-white">
-                          {Math.round(analysis.starAnalysis.actionScore)}{t("analytics.points")}
+                          {Math.round(analysis.starAnalysis.actionScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
                       <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
@@ -798,7 +796,7 @@ const AnalyticsLayout = () => {
                           R ({t("analytics.star_r")})
                         </span>
                         <span className="text-[0.65rem] font-black text-white">
-                          {Math.round(analysis.starAnalysis.resultScore)}{t("analytics.points")}
+                          {Math.round(analysis.starAnalysis.resultScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
                       <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">

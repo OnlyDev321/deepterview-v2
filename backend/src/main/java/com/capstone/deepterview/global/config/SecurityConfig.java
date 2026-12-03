@@ -10,6 +10,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -30,6 +31,9 @@ public class SecurityConfig {
 	private final SecurityExceptionHandler securityExceptionHandler;
 	private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
 
+	@Value("${app.cors.allowed-origins}")
+	private String allowedOrigins;
+
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -49,7 +53,6 @@ public class SecurityConfig {
 						.requestMatchers("/api/v1/uploads/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/job-categories").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
-						.requestMatchers("/api/v1/internal/**").permitAll()
 						.requestMatchers("/api/v1/public/**").permitAll()
 						.requestMatchers("/oauth2/**", "/login/**").permitAll()
 						.anyRequest().authenticated()
@@ -69,16 +72,10 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(List.of(
-				"http://localhost:3000",
-				"http://localhost:8080",
-				"http://localhost:5173",
-				"http://127.0.0.1:5173",
-				"http://deepterview.duckdns.org",
-				"https://deepterview.duckdns.org",
-				"http://deepterview.duckdns.org:5173",
-				"http://deepterview.duckdns.org:8080"
-		));
+		configuration.setAllowedOriginPatterns(java.util.Arrays.stream(allowedOrigins.split(","))
+				.map(String::trim)
+				.filter(origin -> !origin.isBlank())
+				.toList());
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("*"));
 		configuration.setAllowCredentials(true);

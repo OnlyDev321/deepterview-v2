@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import Header from "../components/Header";
 import Sidebar from "../components/dashboard/Sidebar";

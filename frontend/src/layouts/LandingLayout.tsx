@@ -8,7 +8,7 @@ import CtaSection from "../components/landing/CtaSection";
 import TestimonialsSection from "../components/landing/TestimonialsSection";
 import type { NavKey } from "../types/index";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 const LandingLayout = () => {
   const [activeNav, setActiveNav] = useState<NavKey>("overview");

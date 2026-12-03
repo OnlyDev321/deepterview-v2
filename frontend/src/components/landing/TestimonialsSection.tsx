@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../services/AuthContext";
 import { reviewService } from "../../services/reviewService";

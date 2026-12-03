@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { AuthContext } from "../../services/AuthContext";
 import { reviewService } from "../../services/reviewService";
 import type { ReviewDetailResponse, CommentResponse, Emoji } from "../../types";

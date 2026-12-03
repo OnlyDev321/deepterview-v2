@@ -15,15 +15,8 @@ import com.capstone.deepterview.global.exception.ErrorCode;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -39,9 +32,9 @@ public class AnswerService {
 	private final LlmFeedbackRepository llmFeedbackRepository;
 	private final ObjectMapper objectMapper;
 	private final LlmFeedbackService llmFeedbackService;
+	private final SpeechMetricsService speechMetricsService;
+	private final NonverbalFeedbackService nonverbalFeedbackService;
 
-	@Value("${app.file.answer-storage-dir}")
-	private String answerStorageDir;
 
 	@Transactional
 	public SubmitAnswerResponse submitAnswer(Long userId, SubmitAnswerRequest request) {
@@ -63,8 +56,14 @@ public class AnswerService {
 			throw new CustomException(ErrorCode.VALIDATION_ERROR, "유효하지 않은 completionStatus 입니다.");
 		}
 
-		Answer answer = Answer.create(question, null, request.transcript(), request.transcript(), request.durationSec(), status);
+		Answer answer = Answer.create(question, request.transcript(), request.transcript(), request.durationSec(), status);
 		answerRepository.save(answer);
+		if (status == CompletionStatus.COMPLETED) {
+			speechMetricsService.analyzeAndSave(answer, request.transcript(), request.durationSec(), question.getSession().getAnswerLanguage());
+		}
+		if (request.nonverbalMetrics() != null) {
+			nonverbalFeedbackService.save(answer, request.nonverbalMetrics(), question.getSession().getAnswerLanguage());
+		}
 
 		// Generate next question if needed
 		InterviewSession session = question.getSession();
@@ -89,23 +88,6 @@ public class AnswerService {
 		}
 
 		return SubmitAnswerResponse.of(answer);
-	}
-
-	@Transactional
-	public void uploadVideo(Long userId, Long answerId, MultipartFile video) {
-		Answer answer = answerRepository.findByIdWithQuestionSessionUser(answerId)
-				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "답변을 찾을 수 없습니다."));
-
-		if (!answer.getQuestion().getSession().getUser().getId().equals(userId)) {
-			throw new CustomException(ErrorCode.FORBIDDEN, "해당 답변에 영상을 업로드할 권한이 없습니다.");
-		}
-
-		if (video == null || video.isEmpty()) {
-			throw new CustomException(ErrorCode.VALIDATION_ERROR, "영상 파일은 필수입니다.");
-		}
-
-		String storedPath = storeVideoFile(video);
-		answer.updateAudio(storedPath, answer.getDurationSec());
 	}
 
 	@Transactional
@@ -195,42 +177,6 @@ public class AnswerService {
 		if (sp.actionScore() != null) { sum += sp.actionScore(); }
 		if (sp.resultScore() != null) { sum += sp.resultScore(); }
 		return sum; // 최대 40점 (각 항목 최대 10점)
-	}
-
-	private String storeVideoFile(MultipartFile file) {
-		try {
-			Path projectRoot = Paths.get(System.getProperty("user.dir")).normalize();
-			Path dir = Paths.get(answerStorageDir);
-			if (!dir.isAbsolute()) {
-				dir = projectRoot.resolve(dir);
-			}
-			dir = dir.normalize();
-			Files.createDirectories(dir);
-
-			String original = Optional.ofNullable(file.getOriginalFilename()).orElse("video");
-			String ext = extractExtension(original);
-			String filename = UUID.randomUUID() + ext;
-
-			Path target = dir.resolve(filename);
-			file.transferTo(target);
-
-			Path absoluteFile = target.toAbsolutePath().normalize();
-			try {
-				return projectRoot.relativize(absoluteFile).toString().replace('\\', '/');
-			} catch (IllegalArgumentException ex) {
-				return absoluteFile.toString().replace('\\', '/');
-			}
-		} catch (IOException e) {
-			throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "영상 파일 저장에 실패했습니다.");
-		}
-	}
-
-	private static String extractExtension(String filename) {
-		int dot = filename.lastIndexOf('.');
-		if (dot < 0 || dot == filename.length() - 1) {
-			return "";
-		}
-		return filename.substring(dot);
 	}
 
 	private SpeechAnalysisView toSpeechView(SpeechAnalysis entity) {

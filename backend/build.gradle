@@ -28,8 +28,8 @@ dependencies {
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.0'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
-	// Spring AI - Anthropic
-	implementation 'org.springframework.ai:spring-ai-starter-model-anthropic'
+	// Spring AI - OpenAI-compatible (SSU FactChat / BAZE Gateway)
+	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 
 	// QueryDSL (Jakarta)
 	implementation 'com.querydsl:querydsl-jpa:5.0.0:jakarta'
@@ -42,8 +42,6 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.0'
-
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 
@@ -53,9 +51,6 @@ dependencies {
 	implementation 'org.apache.pdfbox:pdfbox:2.0.30'
 	implementation 'org.apache.poi:poi-ooxml:5.2.5'
 
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testRuntimeOnly 'com.h2database:h2'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 // dependencyManagement에 BOM 추가
@@ -63,20 +58,6 @@ dependencyManagement {
 	imports {
 		mavenBom "org.springframework.ai:spring-ai-bom:1.0.0"
 	}
-}
-
-tasks.named('test') {
-	useJUnitPlatform {
-		excludeTags 'eval'  // 실제 Claude API 호출 — 별도 실행: ./gradlew evalTest
-	}
-}
-
-tasks.register('evalTest', Test) {
-	useJUnitPlatform {
-		includeTags 'eval'
-	}
-	testClassesDirs = sourceSets.test.output.classesDirs
-	classpath = sourceSets.test.runtimeClasspath
 }
 
 def querydslDir = layout.buildDirectory.dir("generated/querydsl").get().asFile

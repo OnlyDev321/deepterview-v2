@@ -8,5 +8,10 @@ public record SubmitAnswerRequest(
         @NotNull Long questionId,
         @NotBlank String transcript,
         @Min(1) int durationSec,
-        @NotBlank String completionStatus
-) {}
+        @NotBlank String completionStatus,
+        NonverbalMetricsRequest nonverbalMetrics
+) {
+    public SubmitAnswerRequest(Long questionId, String transcript, int durationSec, String completionStatus) {
+        this(questionId, transcript, durationSec, completionStatus, null);
+    }
+}

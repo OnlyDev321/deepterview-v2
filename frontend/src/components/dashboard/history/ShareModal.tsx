@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { X, Check, Copy, Link2, Link2Off } from "lucide-react";
 import { useState } from "react";

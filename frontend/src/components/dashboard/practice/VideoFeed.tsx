@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Play,
   VibrateOff,
@@ -11,7 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { sessionService } from "../../../services/sessionService";
-import { useInterviewRecording } from "../../../contexts/InterviewRecordingContext";
+import { useInterviewRecording } from "../../../contexts/useInterviewRecording";
 
 interface VideoFeedProps {
   sessionId?: number;
@@ -32,8 +32,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
     },
     ref,
   ) => {
-    const [isVideoOn] = useState(true);
-    const [stream, setStream] = useState<MediaStream | null>(null);
+    const [isVideoOn, setIsVideoOn] = useState(true);
     const [recordingTime, setRecordingTime] = useState(0);
     const [isEnding, setIsEnding] = useState(false);
     const [showEndConfirm, setShowEndConfirm] = useState(false);
@@ -43,9 +42,8 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
     const navigate = useNavigate();
     const {
       isRecording,
-      startRecorder,
-      stopRecorder,
-      extractFullInterviewBlob,
+      startInterviewSession,
+      stopInterviewSession,
     } = useInterviewRecording();
 
     useEffect(() => {
@@ -90,12 +88,15 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
           }
 
           activeStream = mediaStream;
-          setStream(mediaStream);
+          setIsVideoOn(true);
           if (ref && "current" in ref && ref.current) {
             ref.current.srcObject = mediaStream;
           }
         } catch (err) {
           console.error("Error accessing camera:", err);
+          if (isMounted) {
+            setIsVideoOn(false);
+          }
         }
       }
 
@@ -118,20 +119,15 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
       };
     }, []);
 
-    // Automatically stop recording when there are no more questions left
+    // Automatically stop session recording flag when there are no more questions left
     useEffect(() => {
       if (isRecording && !hasMoreQuestions) {
-        void stopRecorder();
+        stopInterviewSession();
         setHasShownComplete(true);
       }
-    }, [isRecording, hasMoreQuestions, stopRecorder]);
+    }, [isRecording, hasMoreQuestions, stopInterviewSession]);
 
     const startRecording = async () => {
-      if (!stream) {
-        alert(t("video.alert_camera_stream"));
-        return;
-      }
-
       if (sessionId) {
         try {
           await sessionService.startSession(sessionId);
@@ -142,14 +138,9 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
         }
       }
 
-      try {
-        startRecorder(stream);
-        if (onStartInterview) {
-          onStartInterview();
-        }
-      } catch (err) {
-        console.error("Failed to start MediaRecorder:", err);
-        alert(t("video.alert_recording_failed"));
+      startInterviewSession();
+      if (onStartInterview) {
+        onStartInterview();
       }
     };
 
@@ -168,9 +159,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
       setShowEndConfirm(false);
 
       try {
-        await stopRecorder();
-
-        const fullBlob = extractFullInterviewBlob();
+        stopInterviewSession();
 
         if (sessionId) {
           try {
@@ -182,20 +171,6 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
             return;
           }
 
-          if (fullBlob && fullBlob.size > 0) {
-            try {
-              await sessionService.uploadSessionVideo(sessionId, fullBlob);
-            } catch (err) {
-              console.error("Failed to upload full interview video:", err);
-            }
-          }
-
-          try {
-            await sessionService.generatePythonReport(sessionId);
-          } catch (err) {
-            console.error("Failed to trigger Python report generation:", err);
-          }
-
           sessionStorage.removeItem("activeSessionId");
 
           if (onEndInterview) {
@@ -203,7 +178,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
           }
 
           navigate("/dashboard/practice/processing", {
-            state: { sessionId, skipPythonTrigger: true },
+            state: { sessionId },
           });
           return;
         }

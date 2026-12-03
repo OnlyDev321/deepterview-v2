@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import InterviewSetupCard from "../../components/dashboard/home/InterviewSetupCard";
 import DocumentsCard from "../../components/dashboard/home/DocumentsCard";
 import { ChevronRight } from "lucide-react";

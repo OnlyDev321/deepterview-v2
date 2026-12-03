@@ -207,7 +207,7 @@
   "processing.title_failed": "리포트 생성 실패",
   "processing.progress_label": "전체 진행률",
   "processing.step_speech": "음성 분석",
-  "processing.step_speech_desc": "화자 속도, 발음, 침묵 구간",
+  "processing.step_speech_desc": "말하기 속도(WPM), 추임새 분석",
   "processing.step_nonverbal": "비언어 분석",
   "processing.step_nonverbal_desc": "시선, 표정, 자신감",
   "processing.step_star": "STAR 분석",
@@ -288,7 +288,7 @@
 
   "history.ai_report_ready": "AI 피드백 리포트가 생성되었습니다.",
   "history.load_error": "세션 목록을 불러오는 중 오류가 발생했습니다.",
-  "history.error_python_report": "리포트 생성에 실패했습니다. 면접 영상 업로드\u00B7Python 서버\u00B7LLM API 설정을 확인한 뒤 다시 시도해 주세요.",
+  "history.error_report": "리포트 생성에 실패했습니다. LLM API 설정을 확인한 뒤 다시 시도해 주세요.",
   "history.duration_format": "{{minutes}}분 {{seconds}}초",
   "history.duration_zero": "0분 0초",
   "history.no_answer_text": "답변 데이터가 존재하지 않거나 녹음이 스킵되었습니다.",
@@ -309,7 +309,7 @@
   "history.go_practice": "면접 시작하러 가기",
   "history.report_loading": "AI 보고서를 로딩 중입니다...",
   "history.analysis_in_progress": "AI 분석 진행 중",
-  "history.analysis_in_progress_desc": "답변 영상 및 텍스트를 분석하여 리포트를 생성하고 있습니다. 잠시만 기다려 주세요.",
+  "history.analysis_in_progress_desc": "답변 내용을 분석하여 리포트를 생성하고 있습니다. 잠시만 기다려 주세요.",
   "history.no_report": "종합 리포트가 아직 없습니다",
   "history.no_report_desc": "AI 분석이 완료되면 종합 점수와 요약을 생성할 수 있습니다.",
   "history.create_report": "리포트 생성",
@@ -358,9 +358,7 @@
   "myinfo.saving": "저장 중...",
   "myinfo.save_changes": "변경 사항 저장",
 
-  "pipeline.analyzing_video": "AI가 답변 영상을 분석하고 있습니다...",
 
-  "pipeline.analyzing_video": "AI가 답변 영상을 분석하고 있습니다...",
   "pipeline.processing_data": "면접 데이터를 처리하고 있습니다...",
   "pipeline.generating_detail": "답변별 상세 피드백을 생성하고 있습니다...",
   "pipeline.generating_report": "종합 피드백 리포트를 생성하고 있습니다...",

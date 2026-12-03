@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import VideoFeed from "../../components/dashboard/practice/VideoFeed";
@@ -9,8 +9,36 @@ import EmotionAnalysis from "../../components/dashboard/practice/EmotionAnalysis
 import PerformanceVitals from "../../components/dashboard/practice/PerformanceVitals";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
 import { InterviewRecordingProvider } from "../../contexts/InterviewRecordingContext";
+import { useInterviewRecording } from "../../contexts/useInterviewRecording";
 import { sessionService } from "../../services/sessionService";
 import type { QuestionResponse, SessionDetail } from "../../types";
+import type { FaceAnalysisResult } from "../../hooks/useFaceAnalysis";
+
+function FaceMetricsSampler({
+  analysisResult,
+  isActive,
+}: {
+  analysisResult: FaceAnalysisResult;
+  isActive: boolean;
+}) {
+  const { recordFaceSample } = useInterviewRecording();
+  const latestRef = useRef(analysisResult);
+  useEffect(() => {
+    latestRef.current = analysisResult;
+  }, [analysisResult]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const interval = setInterval(() => {
+      if (latestRef.current.hasFaceDetection) {
+        recordFaceSample(latestRef.current);
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isActive, recordFaceSample]);
+
+  return null;
+}
 
 const PracticeLayout = () => {
   const { t } = useTranslation();
@@ -113,6 +141,10 @@ const PracticeLayout = () => {
 
   return (
     <InterviewRecordingProvider>
+      <FaceMetricsSampler
+        analysisResult={analysisResult}
+        isActive={isInterviewStarted}
+      />
       <motion.div
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 min-h-screen items-stretch"
         initial={{ opacity: 0, y: 40 }}

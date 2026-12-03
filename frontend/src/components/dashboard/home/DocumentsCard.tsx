@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { FileText, Upload, X, FileCode } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 type DocumentsCardProps = {

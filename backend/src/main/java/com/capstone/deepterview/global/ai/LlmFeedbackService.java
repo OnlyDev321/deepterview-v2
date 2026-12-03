@@ -3,21 +3,25 @@ package com.capstone.deepterview.global.ai;
 import com.capstone.deepterview.domain.answer.domain.Answer;
 import com.capstone.deepterview.domain.interview.domain.AnswerLanguage;
 import com.capstone.deepterview.domain.interview.domain.InterviewSession;
+import com.capstone.deepterview.global.exception.CustomException;
+import com.capstone.deepterview.global.exception.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LlmFeedbackService {
 
     private final ChatClient chatClient;
-    private final InterviewTools interviewTools;
     private final ObjectMapper objectMapper;
 
     private static final Map<AnswerLanguage, String> SYSTEM_PROMPTS = Map.of(
@@ -411,9 +415,9 @@ public class LlmFeedbackService {
     );
 
     private static final Map<AnswerLanguage, String> LABEL_STAR_SCORE = Map.of(
-            AnswerLanguage.KOREAN, "STAR 점수: %.1f/10\n",
-            AnswerLanguage.ENGLISH, "STAR Score: %.1f/10\n",
-            AnswerLanguage.VIETNAMESE, "Điểm STAR: %.1f/10\n"
+            AnswerLanguage.KOREAN, "STAR 점수: %.1f/40\n",
+            AnswerLanguage.ENGLISH, "STAR Score: %.1f/40\n",
+            AnswerLanguage.VIETNAMESE, "Điểm STAR: %.1f/40\n"
     );
 
     private static final Map<AnswerLanguage, String> PAST_QUESTIONS_HEADER = Map.of(
@@ -450,21 +454,34 @@ public class LlmFeedbackService {
         String promptTemplate = ANALYSIS_PROMPTS.getOrDefault(lang, ANALYSIS_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(questionText, transcript);
 
-        String response = chatClient.prompt()
-                .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
-                .user(prompt)
-                .tools(interviewTools)
-                .call()
-                .content();
+        String response;
+        try {
+            response = chatClient.prompt()
+                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .user(prompt)
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            log.error("LLM answer analysis call failed", e);
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 분석 호출에 실패했습니다.");
+        }
 
-        String cleaned = response
-                .replaceAll("```json\\s*", "")
-                .replaceAll("```\\s*", "")
-                .trim();
+        if (response == null || response.isBlank()) {
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 분석 응답이 비어 있습니다.");
+        }
+
+        String cleaned = extractJsonObject(response);
 
         try {
-            return objectMapper.readValue(cleaned, LlmAnalysisResult.class);
+            LlmAnalysisResult parsed = objectMapper.readValue(cleaned, LlmAnalysisResult.class);
+            if (parsed.feedback() == null || (parsed.feedback().strength() == null && parsed.feedback().weakness() == null && parsed.feedback().improvement() == null)) {
+                throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 분석 응답 형식이 올바르지 않습니다.");
+            }
+            return parsed;
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
+            log.warn("Failed to parse LLM analysis JSON, falling back to raw feedback text: {}", e.getMessage());
             var feedbackPart = new LlmAnalysisResult.FeedbackPart(cleaned, null, null, List.of());
             return new LlmAnalysisResult(feedbackPart, null);
         }
@@ -510,16 +527,40 @@ public class LlmFeedbackService {
                 .call()
                 .content();
 
-        String cleaned = response
-                .replaceAll("```json\\s*", "")
-                .replaceAll("```\\s*", "")
-                .trim();
+        if (response == null || response.isBlank()) {
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 리포트 응답이 비어 있습니다.");
+        }
+
+        String cleaned = extractJsonObject(response);
 
         try {
-            return objectMapper.readValue(cleaned, LlmReportSummary.class);
+            LlmReportSummary parsed = objectMapper.readValue(cleaned, LlmReportSummary.class);
+            if (parsed.strengthSummary() == null && parsed.weaknessSummary() == null
+                    && parsed.improvementPriority() == null && parsed.aiSummary() == null) {
+                throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 리포트 응답 형식이 올바르지 않습니다.");
+            }
+            return parsed;
+        } catch (CustomException e) {
+            throw e;
         } catch (Exception e) {
             return new LlmReportSummary(cleaned, null, null, null);
         }
+    }
+
+    private String extractJsonObject(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "{}";
+        }
+        String cleaned = raw
+                .replaceAll("```json\\s*", "")
+                .replaceAll("```\\s*", "")
+                .trim();
+        int start = cleaned.indexOf('{');
+        int end = cleaned.lastIndexOf('}');
+        if (start >= 0 && end > start) {
+            return cleaned.substring(start, end + 1);
+        }
+        return cleaned;
     }
 
     public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang) {
@@ -623,8 +664,18 @@ public class LlmFeedbackService {
         return map.getOrDefault(lang, map.get(AnswerLanguage.KOREAN));
     }
 
+    private static boolean isTimeoutResponse(String userResponse) {
+        if (userResponse == null || userResponse.trim().isEmpty()) {
+            return true;
+        }
+        String lower = userResponse.toLowerCase(Locale.ROOT);
+        return userResponse.contains("(시간 초과")
+                || lower.contains("(time")
+                || lower.contains("(hết thời gian");
+    }
+
     public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang) {
-        if (userResponse == null || userResponse.trim().isEmpty() || userResponse.contains("(시간 초과")) {
+        if (isTimeoutResponse(userResponse)) {
             return FALLBACK_TIMEOUT.getOrDefault(lang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
         }
 
@@ -651,7 +702,7 @@ public class LlmFeedbackService {
             return generateFollowUpQuestion(previousQuestion, userResponse, lang);
         }
 
-        if (userResponse == null || userResponse.trim().isEmpty() || userResponse.contains("(시간 초과")) {
+        if (isTimeoutResponse(userResponse)) {
             return FALLBACK_TIMEOUT.getOrDefault(lang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
         }
 

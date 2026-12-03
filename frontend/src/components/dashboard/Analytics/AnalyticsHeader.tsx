@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Calendar, Clock } from "lucide-react";
 import type { AnalyticsHeaderProps } from "../../../types/types";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 const AnalyticsHeader = ({
   company,

@@ -59,9 +59,6 @@ public class InterviewSession extends BaseTimeEntity {
 	@Column(name = "ended_at")
 	private LocalDateTime endedAt;
 
-	@Column(name = "full_video_path", length = 500)
-	private String fullVideoPath;
-
 	@Lob
 	@Column(name = "resume_content", columnDefinition = "LONGTEXT")
 	private String resumeContent;
@@ -121,10 +118,6 @@ public class InterviewSession extends BaseTimeEntity {
 
 	public void softDelete(LocalDateTime deletedAt) {
 		this.deletedAt = deletedAt;
-	}
-
-	public void updateFullVideoPath(String fullVideoPath) {
-		this.fullVideoPath = fullVideoPath;
 	}
 
 	public void updateResumeContent(String resumeContent) {

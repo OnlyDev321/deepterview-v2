@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import type { UserProfile } from "../../types/types";
 import AvatarUpload from "../../components/dashboard/myinfo/AvatarUpload";

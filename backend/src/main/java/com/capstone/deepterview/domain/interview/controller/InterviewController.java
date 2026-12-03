@@ -97,25 +97,6 @@ public class InterviewController {
 		return ApiResponse.success(interviewService.getAnalysisProgress(principal.getId(), sessionId));
 	}
 
-	@PostMapping(value = "/{sessionId}/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	@Operation(summary = "전체 면접 영상 업로드 API", description = "면접 종료 후 전체 인터뷰 영상을 업로드합니다.")
-	public ApiResponse<Void> uploadSessionVideo(
-			@AuthenticationPrincipal UserPrincipal principal,
-			@PathVariable Long sessionId,
-			@RequestParam MultipartFile video) {
-		interviewService.uploadSessionVideo(principal.getId(), sessionId, video);
-		return ApiResponse.successMessage("전체 면접 영상이 업로드되었습니다.");
-	}
-
-	@PostMapping("/{sessionId}/report/generate")
-	@Operation(summary = "저장된 영상 Python 서버로 전송 API", description = "저장된 영상을 Python 서버로 전송하여 정밀 분석시키는 트리거 API입니다.")
-	public ApiResponse<Void> generateReport(
-			@AuthenticationPrincipal UserPrincipal principal,
-			@PathVariable Long sessionId) {
-		interviewService.generateReport(principal.getId(), sessionId);
-		return ApiResponse.successMessage("정밀 분석이 시작되었습니다.");
-	}
-
 	@PostMapping("/{sessionId}/share")
 	@Operation(summary = "보고서 공유 링크 토글", description = "공유 상태 전환 (ON/OFF). 보고서가 없는 세션에는 토큰만 생성됩니다.")
 	public ApiResponse<ShareTokenResponse> toggleShare(

@@ -1,10 +1,8 @@
-.git
-.gitignore
-.gradle
-build
-.idea
-.vscode
+build/
+bin/
+.gradle/
+storage/
+/application-secret.yml
+src/main/resources/application-secret.yml
 .DS_Store
-*.md
-bin
-storage
+*.log

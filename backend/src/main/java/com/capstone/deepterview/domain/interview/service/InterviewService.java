@@ -1,8 +1,6 @@
 package com.capstone.deepterview.domain.interview.service;
 
-import com.capstone.deepterview.domain.answer.domain.Answer;
 import com.capstone.deepterview.domain.answer.repository.AnswerRepository;
-import com.capstone.deepterview.domain.answer.service.AnswerAsyncAnalysisRunner;
 import com.capstone.deepterview.global.util.DocumentParser;
 import com.capstone.deepterview.domain.interview.domain.*;
 import com.capstone.deepterview.domain.interview.dto.request.CreateSessionRequest;
@@ -26,7 +24,6 @@ import com.capstone.deepterview.global.ai.LlmFeedbackService;
 import com.capstone.deepterview.global.exception.CustomException;
 import com.capstone.deepterview.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,14 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -54,13 +46,9 @@ public class InterviewService {
 	private final JobCategoryRepository jobCategoryRepository;
 	private final UserRepository userRepository;
 	private final AnswerRepository answerRepository;
-	private final AnswerAsyncAnalysisRunner answerAsyncAnalysisRunner;
 	private final FeedbackReportRepository feedbackReportRepository;
 	private final LlmFeedbackService llmFeedbackService;
 	private final JobCategoryTranslationRepository jobCategoryTranslationRepository;
-
-	@Value("${app.file.session-storage-dir}")
-	private String sessionStorageDir;
 
 	@Transactional
 	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request) {
@@ -246,7 +234,6 @@ public class InterviewService {
 		getOwnedSession(userId, sessionId);
 
 		int totalAnswers = (int) answerRepository.countBySessionId(sessionId);
-		int answersWithVideo = (int) answerRepository.countBySessionIdWithVideoPath(sessionId);
 		int speechAnalyzed = (int) answerRepository.countSpeechAnalyzedBySessionId(sessionId);
 		int nonverbalAnalyzed = (int) answerRepository.countNonverbalAnalyzedBySessionId(sessionId);
 		int starAnalyzed = (int) answerRepository.countStarAnalyzedBySessionId(sessionId);
@@ -256,7 +243,6 @@ public class InterviewService {
 		return new AnalysisProgressResponse(
 				sessionId,
 				totalAnswers,
-				answersWithVideo,
 				speechAnalyzed,
 				nonverbalAnalyzed,
 				starAnalyzed,
@@ -264,100 +250,9 @@ public class InterviewService {
 				reportReady);
 	}
 
-	@Transactional
-	public void uploadSessionVideo(Long userId, Long sessionId, MultipartFile video) {
-		InterviewSession session = getOwnedSession(userId, sessionId);
-
-		if (video == null || video.isEmpty()) {
-			throw new CustomException(ErrorCode.VALIDATION_ERROR, "영상 파일은 필수입니다.");
-		}
-
-		String storedPath = storeSessionVideoFile(video);
-		session.updateFullVideoPath(storedPath);
-	}
-
-	public void generateReport(Long userId, Long sessionId) {
-		InterviewSession session = getOwnedSession(userId, sessionId);
-		if (session.getStatus() != SessionStatus.COMPLETED) {
-			throw new CustomException(ErrorCode.VALIDATION_ERROR, "완료된 세션만 리포트를 생성할 수 있습니다.");
-		}
-
-		List<Answer> answersWithVideo = answerRepository.findBySessionIdWithVideoPath(sessionId);
-
-		if (answersWithVideo.isEmpty()) {
-			throw new CustomException(ErrorCode.VALIDATION_ERROR, "업로드된 영상이 없어 정밀 분석을 시작할 수 없습니다.");
-		}
-
-		String whisperLang = switch (session.getAnswerLanguage()) {
-			case ENGLISH -> "en";
-			case VIETNAMESE -> "vi";
-			default -> "ko";
-		};
-
-		answersWithVideo.forEach(answer -> {
-			String absolutePath = Paths.get(System.getProperty("user.dir"))
-					.resolve(answer.getAudioFilePath())
-					.toAbsolutePath().normalize().toString().replace('\\', '/');
-			answerAsyncAnalysisRunner.runVideoAnalysis(answer.getId(), absolutePath, whisperLang);
-		});
-	}
-
-	private String storeSessionVideoFile(MultipartFile file) {
-		try {
-			Path projectRoot = Paths.get(System.getProperty("user.dir")).normalize();
-			Path dir = Paths.get(sessionStorageDir);
-			if (!dir.isAbsolute()) {
-				dir = projectRoot.resolve(dir);
-			}
-			dir = dir.normalize();
-			Files.createDirectories(dir);
-
-			String original = Optional.ofNullable(file.getOriginalFilename()).orElse("video");
-			String ext = extractExtension(original);
-			String filename = "full_" + UUID.randomUUID() + ext;
-
-			Path target = dir.resolve(filename);
-			file.transferTo(target);
-
-			Path absoluteFile = target.toAbsolutePath().normalize();
-			try {
-				return projectRoot.relativize(absoluteFile).toString().replace('\\', '/');
-			} catch (IllegalArgumentException ex) {
-				return absoluteFile.toString().replace('\\', '/');
-			}
-		} catch (IOException e) {
-			throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "세션 영상 파일 저장에 실패했습니다.");
-		}
-	}
-
-	private static String extractExtension(String filename) {
-		int dot = filename.lastIndexOf('.');
-		if (dot < 0 || dot == filename.length() - 1) {
-			return ".webm";
-		}
-		return filename.substring(dot);
-	}
-
 	private InterviewSession getOwnedSession(Long userId, Long sessionId) {
 		return interviewSessionRepository.findByIdAndUserId(sessionId, userId)
 				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "세션을 찾을 수 없습니다."));
-	}
-
-	private List<Question> createMockQuestions(InterviewSession session, int totalQuestions, SessionType sessionType,
-			int careerYears) {
-		return java.util.stream.IntStream.rangeClosed(1, totalQuestions)
-				.mapToObj(order -> {
-					QuestionType questionType = switch (sessionType) {
-						case TECHNICAL, GLOBAL_TRADE, KOREAN_STUDIES, BUSINESS, MARKETING,
-							ECONOMICS, ACCOUNTING_TAX, MEDIA_COMM, DESIGN -> QuestionType.TECHNICAL;
-					};
-					String careerLabel = careerYears == 0 ? "신입" : careerYears + "년차";
-					String content = String.format("[%s %s] 모의 질문 %d번입니다. 본인의 경험을 기반으로 답변해주세요.", sessionType,
-							careerLabel, order);
-					// TODO: LLM 연동 후 직무/경력 기반 질문 생성으로 대체
-					return Question.create(session, content, questionType, order, 180);
-				})
-				.toList();
 	}
 
 	@Transactional

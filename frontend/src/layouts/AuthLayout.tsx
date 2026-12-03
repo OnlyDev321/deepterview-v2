@@ -2,7 +2,7 @@ import Footer from "../components/Footer";
 import Header from "../components/Header";
 import Leftside from "../components/auth/Leftside";
 import Rightside from "../components/auth/Rightside";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 const AuthLayout = () => {
   return (
