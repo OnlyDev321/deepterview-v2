@@ -92,7 +92,7 @@
     <div class="diagram-container">
       <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deepterview-architecture-title deepterview-architecture-desc">
         <title id="deepterview-architecture-title">Deepterview v2 Production Architecture</title>
-        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview.me communicating over HTTPS with the Spring Boot API on api.deepterview.me, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
+        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview-v2.vercel.app communicating over HTTPS with the Spring Boot API on backend-production-d723d59f.up.railway.app, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
@@ -114,14 +114,14 @@
               fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
         <rect x="56" y="44" width="184" height="12" rx="2" fill="#15181b"/>
         <text x="148" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.14em">CLIENT · DEEPTERVIEW.ME</text>
+              text-anchor="middle" letter-spacing="0.14em">CLIENT · VERCEL</text>
 
         <!-- Zone 2: Railway API -->
         <rect x="424" y="40" width="296" height="448" rx="8"
               fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
         <rect x="440" y="44" width="212" height="12" rx="2" fill="#15181b"/>
         <text x="546" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.14em">RAILWAY · API.DEEPTERVIEW.ME</text>
+              text-anchor="middle" letter-spacing="0.14em">RAILWAY · SPRING API</text>
 
         <!-- Zone 3: Data & External Services -->
         <rect x="864" y="40" width="296" height="448" rx="8"
@@ -223,7 +223,7 @@
         <rect x="68" y="328" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
         <text x="90" y="337" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VERCEL</text>
         <text x="172" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">React 19 SPA</text>
-        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · Vite 8</text>
+        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview-v2.vercel.app · Vite 8</text>
 
         <!-- Node 3: Security & OAuth2 (backend) -->
         <rect x="444" y="104" width="256" height="80" rx="6" fill="#111417"/>

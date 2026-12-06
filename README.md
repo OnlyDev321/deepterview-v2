@@ -32,6 +32,13 @@ Face analysis runs in the browser with MediaPipe. Interview video is not uploade
 - **Database:** MySQL 8.0.
 - **Hosting:** Vercel for the frontend; Railway for the backend and MySQL.
 
+### Production URLs
+
+- Frontend: [https://deepterview-v2.vercel.app](https://deepterview-v2.vercel.app)
+- API: [https://backend-production-d723d59f.up.railway.app](https://backend-production-d723d59f.up.railway.app)
+
+Both use provider-managed HTTPS on free platform subdomains; no separately registered domain is required.
+
 ## Local Development
 
 ### Backend and MySQL
@@ -61,7 +68,7 @@ For local API calls, copy `frontend/.env.example` to `frontend/.env`:
 VITE_API_URL=http://localhost:8080
 ```
 
-`VITE_*` variables are bundled into the browser and are public; do not put API keys or other secrets in them. For deployment, set `VITE_API_URL` in the Vercel project's environment variables to the Railway backend URL. This value is configured in Vercel, not in `vercel.json`.
+`VITE_*` variables are bundled into the browser and are public; do not put API keys or other secrets in them. The production Vercel environment uses `VITE_API_URL=https://backend-production-d723d59f.up.railway.app`. This value is configured in Vercel, not in `vercel.json`.
 
 ## Configuration
 
@@ -81,7 +88,7 @@ The tracked `backend/src/main/resources/application.yml` contains non-secret def
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` | Kakao OAuth2 settings |
 | `OAUTH2_REDIRECT_SUCCESS_URL` | Frontend OAuth callback route (`/oauth2/success`) |
 
-Railway supplies `PORT`; the backend listens on that port. Set the deployed Vercel URL in `CORS_ALLOWED_ORIGINS`, and set the Railway API origin as Vercel's `VITE_API_URL`.
+Railway supplies `PORT`; the backend listens on that port. Production uses `CORS_ALLOWED_ORIGINS=https://deepterview-v2.vercel.app` and `VITE_API_URL=https://backend-production-d723d59f.up.railway.app`.
 
 ### Google OAuth Setup (Local & Production)
 
@@ -91,7 +98,7 @@ The Google sign-in flow starts at `<backend>/oauth2/authorization/google`, compl
    - Create an OAuth 2.0 Client ID of type **Web application**.
    - Add **Authorized redirect URIs**:
      - Local: `http://localhost:8080/login/oauth2/code/google`
-     - Production (Railway): `https://<railway-domain>/login/oauth2/code/google`
+     - Production (Railway): `https://backend-production-d723d59f.up.railway.app/login/oauth2/code/google`
    - If the **OAuth consent screen** is still in **Testing** status, add your test Google accounts under **Audience / Test users** before signing in.
 2. **Local Backend (`backend/application-secret.yml` or environment variables)**
    - Keep `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and `LLM_API_KEY` on the backend only (either in gitignored `backend/application-secret.yml` or in shell/IDE env vars).
@@ -103,14 +110,14 @@ The Google sign-in flow starts at `<backend>/oauth2/authorization/google`, compl
    ```dotenv
    GOOGLE_CLIENT_ID=<your-google-client-id>
    GOOGLE_CLIENT_SECRET=<your-google-client-secret>
-   GOOGLE_REDIRECT_URI=https://<railway-domain>/login/oauth2/code/google
-   OAUTH2_REDIRECT_SUCCESS_URL=https://<vercel-domain>/oauth2/success
-   CORS_ALLOWED_ORIGINS=https://<vercel-domain>
+   GOOGLE_REDIRECT_URI=https://backend-production-d723d59f.up.railway.app/login/oauth2/code/google
+   OAUTH2_REDIRECT_SUCCESS_URL=https://deepterview-v2.vercel.app/oauth2/success
+   CORS_ALLOWED_ORIGINS=https://deepterview-v2.vercel.app
    ```
    *(Also set `JWT_SECRET`, `LLM_API_KEY`, and `SPRING_DATASOURCE_*` in Railway variables.)*
 4. **Production (Vercel Frontend Environment Variables)**
    ```dotenv
-   VITE_API_URL=https://<railway-domain>
+   VITE_API_URL=https://backend-production-d723d59f.up.railway.app
    ```
    *(Do not add `GOOGLE_CLIENT_SECRET`, `LLM_API_KEY`, or `JWT_SECRET` to Vercel `VITE_*` variables or `frontend/.env`.)*
 
