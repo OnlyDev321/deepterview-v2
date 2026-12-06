@@ -28,6 +28,15 @@ const Sidebar = ({ isOpen = false, onClose }: SidebarProps) => {
   const location = useLocation();
 
   function handleClickSidebarNav(link: string) {
+    if (
+      link !== location.pathname &&
+      sessionStorage.getItem("interviewActive") === "true"
+    ) {
+      const ok = window.confirm(t("header.confirm_leave_interview"));
+      if (!ok) return false;
+      sessionStorage.removeItem("interviewActive");
+    }
+
     if (link === "/dashboard/practice") {
       const activeId = sessionStorage.getItem("activeSessionId");
       navigate(link, {
@@ -36,6 +45,7 @@ const Sidebar = ({ isOpen = false, onClose }: SidebarProps) => {
     } else {
       navigate(link);
     }
+    return true;
   }
 
   return (
@@ -56,17 +66,19 @@ const Sidebar = ({ isOpen = false, onClose }: SidebarProps) => {
           const isNavActive = location.pathname === item.link;
           const isInPracticeRoom = location.pathname === "/dashboard/practice";
           const hasActiveSession = !!sessionStorage.getItem("activeSessionId");
-          const isNavDisabled = isInPracticeRoom
-            ? item.link !== "/dashboard/practice"
-            : item.link === "/dashboard/practice" && !hasActiveSession;
+          const isNavDisabled =
+            item.link === "/dashboard/practice" &&
+            !hasActiveSession &&
+            !isInPracticeRoom;
 
           return (
             <motion.button
               key={item.label}
               onClick={() => {
                 if (isNavDisabled) return;
-                handleClickSidebarNav(item.link);
-                onClose?.();
+                if (handleClickSidebarNav(item.link)) {
+                  onClose?.();
+                }
               }}
               whileHover={isNavDisabled ? {} : { x: 4 }}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group w-full ${

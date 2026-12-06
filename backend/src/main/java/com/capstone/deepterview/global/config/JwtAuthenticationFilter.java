@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import com.capstone.deepterview.global.exception.CustomException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 @Component
 @RequiredArgsConstructor
@@ -32,13 +34,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		String bearer = request.getHeader(HttpHeaders.AUTHORIZATION);
 		if (bearer != null && bearer.startsWith("Bearer ")) {
 			String token = bearer.substring(7);
-			if (jwtTokenProvider.validateToken(token)) {
+			if (jwtTokenProvider.validateAccessToken(token)) {
+			try {
 				Long userId = jwtTokenProvider.getUserId(token);
 				UserDetails userDetails = customUserDetailsService.loadUserByUsername(String.valueOf(userId));
 				UsernamePasswordAuthenticationToken authentication =
 						new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 				authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 				SecurityContextHolder.getContext().setAuthentication(authentication);
+			} catch (CustomException | UsernameNotFoundException e) {
+				SecurityContextHolder.clearContext();
+			}
 			}
 		}
 

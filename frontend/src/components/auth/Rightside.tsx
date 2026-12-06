@@ -1,5 +1,6 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useRef, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import axios from "axios";
 import type { Auth } from "../../types";
 import {
   ArrowRight,
@@ -13,6 +14,9 @@ import iconGoogle from "../../assets/iconGoogle.svg";
 import { AuthContext } from "../../services/AuthContext";
 import { authService } from "../../services/authService";
 
+const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/;
+
 const Rightside = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -20,7 +24,7 @@ const Rightside = () => {
   const { login } = useContext(AuthContext);
 
   const [activeTab, setActiveTab] = useState<Auth>(
-    location.state?.tab || "login",
+    (location.state as { tab?: Auth } | null)?.tab || "login",
   );
   const isRegister = activeTab === "register";
   const [message, setMessage] = useState<string | null>(null);
@@ -29,10 +33,20 @@ const Rightside = () => {
   );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (messageTimerRef.current !== null) {
+        clearTimeout(messageTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const state = location.state as { tab?: Auth; error?: string } | null;
-    if (state?.tab && state.tab !== activeTab) {
+    if (state?.tab) {
       setActiveTab(state.tab);
       setMessage(null);
       setMessageType(null);
@@ -44,41 +58,40 @@ const Rightside = () => {
   }, [location.state]);
 
   const handleTabChange = (tab: Auth) => {
+    if (messageTimerRef.current !== null) {
+      clearTimeout(messageTimerRef.current);
+      messageTimerRef.current = null;
+    }
     setActiveTab(tab);
     setMessage(null);
     setMessageType(null);
   };
 
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmitting) return;
 
-  const handleSubmit = async () => {
+    const formData = new FormData(e.currentTarget);
+    const id = String(formData.get("id") ?? "");
+    const password = String(formData.get("password") ?? "");
+    const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
     setMessage(null);
     setMessageType(null);
+    setIsSubmitting(true);
+
     try {
       if (isRegister) {
-        const form = document.querySelector("form") as HTMLFormElement;
-        const formData = new FormData(form);
-
-        // validate password and confirm password
-        const id = formData.get("id") as string;
-        const password = formData.get("password") as string;
-        const confirmPassword = formData.get("confirmPassword") as string;
-
-        if (!id || id.trim() === "") {
+        if (!id.trim()) {
           setMessage(t("auth.error_id_required"));
           setMessageType("error");
           return;
         }
-        // regex validate password
-        const passwordRegex =
-          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/;
-        if (!passwordRegex.test(password)) {
-          setMessage(
-            t("auth.error_password_rule"),
-          );
+        if (!PASSWORD_REGEX.test(password)) {
+          setMessage(t("auth.error_password_rule"));
           setMessageType("error");
           return;
         }
-        // check confirm password
         if (password !== confirmPassword) {
           setMessage(t("auth.error_password_mismatch"));
           setMessageType("error");
@@ -88,36 +101,31 @@ const Rightside = () => {
         await authService.register(id, password);
         setMessage(t("auth.success_register"));
         setMessageType("success");
-        setTimeout(() => {
+        if (messageTimerRef.current !== null) {
+          clearTimeout(messageTimerRef.current);
+        }
+        messageTimerRef.current = setTimeout(() => {
           setMessage(null);
           setMessageType(null);
+          messageTimerRef.current = null;
         }, 3000);
         setActiveTab("login");
       } else {
-        const form = document.querySelector("form") as HTMLFormElement;
-        const formData = new FormData(form);
-        const id = formData.get("id") as string;
-        const password = formData.get("password") as string;
-
-        if (!id || id.trim() === "") {
+        if (!id.trim()) {
           setMessage(t("auth.error_id_required"));
           setMessageType("error");
           return;
         }
-
-        // validate password (same rule as register)
-        const passwordRegex =
-          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/;
-
-        if (!passwordRegex.test(password)) {
-          setMessage(
-            t("auth.error_password_rule"),
-          );
+        if (!password) {
+          setMessage(t("auth.error_login_failed"));
           setMessageType("error");
           return;
         }
-        
+
         const tokenData = await authService.login(id, password);
+        if (!tokenData?.accessToken || !tokenData?.refreshToken) {
+          throw new Error("Invalid login response");
+        }
         // Save token to localStorage temporarily so getProfile can authorize
         localStorage.setItem("accesstoken", tokenData.accessToken);
         try {
@@ -129,11 +137,19 @@ const Rightside = () => {
           throw profileError;
         }
       }
-    } catch (error: any) {
-      console.log(error);
-      const backendMessage = error?.response?.data?.message;
-      setMessage(backendMessage || (isRegister ? t("auth.error_register_failed") : t("auth.error_login_failed")));
+    } catch (error: unknown) {
+      const backendMessage = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      setMessage(
+        backendMessage ||
+          (isRegister
+            ? t("auth.error_register_failed")
+            : t("auth.error_login_failed")),
+      );
       setMessageType("error");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -154,6 +170,7 @@ const Rightside = () => {
         {/* Tab Switcher */}
         <div className="flex bg-surface-container-lowest p-1.5 rounded-full mb-10 border border-white/5">
           <button
+            type="button"
             onClick={() => handleTabChange("login")}
             className={`flex-1 py-3 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
               activeTab === "login"
@@ -164,6 +181,7 @@ const Rightside = () => {
             {t("auth.tab_login")}
           </button>
           <button
+            type="button"
             onClick={() => handleTabChange("register")}
             className={`flex-1 py-3 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
               activeTab === "register"
@@ -179,10 +197,7 @@ const Rightside = () => {
         <form
           key={activeTab}
           className="space-y-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
+          onSubmit={handleSubmit}
         >
           <div className="flex flex-col gap-2">
             <label className="text-[0.7rem] uppercase tracking-[0.15em] font-bold text-primary/80 ml-4">
@@ -329,10 +344,15 @@ const Rightside = () => {
           )}
           <button
             type="submit"
-            className="w-full bg-primary-container text-on-background font-bold py-4 rounded-2xl glow-button flex items-center justify-center gap-2 group cursor-pointer"
+            disabled={isSubmitting}
+            className="w-full bg-primary-container text-on-background font-bold py-4 rounded-2xl glow-button flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isRegister ? t("auth.btn_register") : t("auth.btn_login")}
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            {isSubmitting ? (
+              <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+            ) : (
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            )}
           </button>
         </form>
 
@@ -340,12 +360,13 @@ const Rightside = () => {
           <p className="text-sm text-on-surface-variant/50">
             {/* 조건부 렌더링: 현재 탭 상태에 따라 질문과 링크 텍스트가 바뀝니다. */}
             {isRegister ? t("auth.prompt_has_account") : t("auth.prompt_no_account")}
-            <a
+            <button
+              type="button"
               onClick={() => handleTabChange(isRegister ? "login" : "register")}
-              className="text-primary font-semibold ml-1 hover:underline underline-offset-4 decoration-primary/30 cursor-pointer"
+              className="text-primary font-semibold ml-1 hover:underline underline-offset-4 decoration-primary/30 cursor-pointer bg-transparent border-0 p-0"
             >
               {isRegister ? t("auth.link_login") : t("auth.link_register")}
-            </a>
+            </button>
           </p>
         </div>
       </div>

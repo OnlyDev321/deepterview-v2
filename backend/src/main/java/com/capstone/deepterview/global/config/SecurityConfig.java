@@ -16,8 +16,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -36,6 +34,8 @@ public class SecurityConfig {
 
 	@Value("${app.cors.allowed-origins}")
 	private String allowedOrigins;
+	@Value("${springdoc.api-docs.enabled:true}")
+	private boolean springdocEnabled;
 
 
 	@Bean
@@ -50,16 +50,21 @@ public class SecurityConfig {
 						.authenticationEntryPoint(securityExceptionHandler)
 						.accessDeniedHandler(securityExceptionHandler)
 				)
-				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/swagger-ui/**", "/swagger-resources/**", "/v3/api-docs/**").permitAll()
-						.requestMatchers("/api/v1/auth/**").permitAll()
-						.requestMatchers("/api/v1/uploads/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/v1/job-categories").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
-						.requestMatchers("/api/v1/public/**").permitAll()
-						.requestMatchers("/oauth2/**", "/login/**").permitAll()
-						.anyRequest().authenticated()
-				)
+				.authorizeHttpRequests(auth -> {
+						if (springdocEnabled) {
+							auth.requestMatchers("/swagger-ui/**", "/swagger-resources/**", "/v3/api-docs/**").permitAll();
+						} else {
+							auth.requestMatchers("/swagger-ui/**", "/swagger-resources/**", "/v3/api-docs/**").denyAll();
+						}
+						auth
+								.requestMatchers("/api/v1/auth/**").permitAll()
+								.requestMatchers("/api/v1/uploads/**").permitAll()
+								.requestMatchers(HttpMethod.GET, "/api/v1/job-categories").permitAll()
+								.requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
+								.requestMatchers("/api/v1/public/**").permitAll()
+								.requestMatchers("/oauth2/**", "/login/**").permitAll()
+								.anyRequest().authenticated();
+				})
 				.oauth2Login(oauth2 -> oauth2
 						.authorizationEndpoint(endpoint -> endpoint
 								.authorizationRequestRepository(httpCookieOAuth2AuthorizationRequestRepository)

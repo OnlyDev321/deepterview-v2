@@ -29,6 +29,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -49,80 +50,85 @@ public class InterviewService {
 	private final FeedbackReportRepository feedbackReportRepository;
 	private final LlmFeedbackService llmFeedbackService;
 	private final JobCategoryTranslationRepository jobCategoryTranslationRepository;
+	private final TransactionTemplate transactionTemplate;
 
-	@Transactional
 	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request) {
 		return createSession(userId, request, null);
 	}
 
-	@Transactional
 	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request, MultipartFile resume) {
-		User user = userRepository.findById(userId)
-				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
-
-		JobCategory jobCategory = jobCategoryRepository.findById(request.jobCategoryId())
-				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "유효하지 않은 직군 카테고리입니다."));
-
-		// careerYears가 0이면 신입으로 취급합니다.
-		int normalizedCareerYears = Math.max(request.careerYears(), 0);
-
-		SessionType normalizedSessionType = request.sessionType() != null
-				? request.sessionType()
-				: SessionType.TECHNICAL;
-
-		AnswerLanguage normalizedLanguage = request.answerLanguage() != null
-				? request.answerLanguage()
-				: AnswerLanguage.KOREAN;
-
 		String resumeText = null;
 		if (resume != null && !resume.isEmpty()) {
 			try {
 				resumeText = DocumentParser.extractText(resume);
-			} catch (IOException e) {
+			} catch (IOException | IllegalArgumentException e) {
 				throw new CustomException(ErrorCode.VALIDATION_ERROR, "이력서 파일 파싱에 실패했습니다: " + e.getMessage());
 			}
 		}
 
-		InterviewSession session = InterviewSession.create(
-				user,
-				jobCategory,
-				request.jobTitle(),
-				normalizedCareerYears,
-				normalizedSessionType,
-				request.totalQuestions(),
-				normalizedLanguage);
+		// careerYears가 0이면 신입으로 취급합니다.
+		int normalizedCareerYears = Math.max(request.careerYears(), 0);
+		SessionType normalizedSessionType = request.sessionType() != null
+				? request.sessionType()
+				: SessionType.TECHNICAL;
+		AnswerLanguage normalizedLanguage = request.answerLanguage() != null
+				? request.answerLanguage()
+				: AnswerLanguage.KOREAN;
 
-		if (resumeText != null) {
-			session.updateResumeContent(resumeText);
-		}
-
-		interviewSessionRepository.save(session);
-
-		List<String> pastQuestions = questionRepository
-				.findPastQuestionContentsByUserAndJobCategory(userId, jobCategory.getId(),
-						PageRequest.of(0, 20));
+		record SessionPrep(String jobCategoryName, List<String> pastQuestions) {}
+		SessionPrep prep = transactionTemplate.execute(status -> {
+			userRepository.findById(userId)
+					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+			JobCategory jobCategory = jobCategoryRepository.findById(request.jobCategoryId())
+					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "유효하지 않은 직군 카테고리입니다."));
+			List<String> pastQuestions = questionRepository
+					.findPastQuestionContentsByUserAndJobCategory(userId, jobCategory.getId(), PageRequest.of(0, 20));
+			return new SessionPrep(jobCategory.getName(), pastQuestions);
+		});
 
 		String initialContent = llmFeedbackService.generateInitialQuestion(
-				jobCategory.getName(),
+				prep.jobCategoryName(),
 				request.jobTitle(),
 				normalizedCareerYears,
 				resumeText,
-				pastQuestions,
+				prep.pastQuestions(),
 				normalizedLanguage
 		);
 
-		Question initialQuestion = Question.create(
-				session,
-				initialContent,
-				QuestionType.TECHNICAL,
-				1,
-				180
-		);
-		questionRepository.save(initialQuestion);
+		final String finalResumeText = resumeText;
+		return transactionTemplate.execute(status -> {
+			User user = userRepository.findById(userId)
+					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+			JobCategory jobCategory = jobCategoryRepository.findById(request.jobCategoryId())
+					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "유효하지 않은 직군 카테고리입니다."));
 
-		List<QuestionResponse> questionResponses = List.of(QuestionResponse.from(initialQuestion));
+			InterviewSession session = InterviewSession.create(
+					user,
+					jobCategory,
+					request.jobTitle(),
+					normalizedCareerYears,
+					normalizedSessionType,
+					request.totalQuestions(),
+					normalizedLanguage);
 
-		return CreateSessionResponse.of(session, questionResponses);
+			if (finalResumeText != null) {
+				session.updateResumeContent(finalResumeText);
+			}
+
+			interviewSessionRepository.save(session);
+
+			Question initialQuestion = Question.create(
+					session,
+					initialContent,
+					QuestionType.TECHNICAL,
+					1,
+					180
+			);
+			questionRepository.save(initialQuestion);
+
+			List<QuestionResponse> questionResponses = List.of(QuestionResponse.from(initialQuestion));
+			return CreateSessionResponse.of(session, questionResponses);
+		});
 	}
 
 	@Transactional(readOnly = true)
@@ -184,7 +190,14 @@ public class InterviewService {
 		InterviewSession session = getOwnedSession(userId, sessionId);
 		LocalDateTime now = LocalDateTime.now();
 		session.softDelete(now);
-		questionRepository.findBySessionIdOrderByOrderNumAsc(sessionId).forEach(question -> question.softDelete(now));
+		questionRepository.findBySessionIdWithAnswerOrderByOrderNumAsc(sessionId).forEach(question -> {
+			question.softDelete(now);
+			if (question.getAnswer() != null && question.getAnswer().getDeletedAt() == null) {
+				question.getAnswer().softDelete(now);
+			}
+		});
+		feedbackReportRepository.findBySession_Id(sessionId)
+				.ifPresent(report -> report.softDelete(now));
 	}
 
 	@Transactional(readOnly = true)
@@ -224,9 +237,13 @@ public class InterviewService {
 				})
 				.toList();
 
+		if (allIds.isEmpty()) {
+			return Map.of();
+		}
+
 		return jobCategoryTranslationRepository.findByJobCategory_IdInAndLanguage(allIds, lang)
 				.stream()
-				.collect(Collectors.toMap(t -> t.getJobCategory().getId(), t -> t));
+				.collect(Collectors.toMap(t -> t.getJobCategory().getId(), t -> t, (a, b) -> a));
 	}
 
 	@Transactional(readOnly = true)

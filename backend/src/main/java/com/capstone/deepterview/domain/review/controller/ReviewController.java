@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -26,8 +27,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.security.Principal;
 
 @Tag(name = "후기 컨트롤러")
 @RestController
@@ -42,16 +41,19 @@ public class ReviewController {
     public ApiResponse<Page<ReviewListResponse>> getReviews(
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ApiResponse.success(reviewService.getReviews(pageable));
+        int safePage = Math.max(0, pageable.getPageNumber());
+        int safeSize = Math.max(1, Math.min(50, pageable.getPageSize()));
+        Pageable safePageable = PageRequest.of(safePage, safeSize, pageable.getSort());
+        return ApiResponse.success(reviewService.getReviews(safePageable));
     }
 
     @GetMapping("/{reviewId}")
     @Operation(summary = "후기 상세 조회 API")
     public ApiResponse<ReviewDetailResponse> getReview(
             @PathVariable Long reviewId,
-            Principal principal
+            @AuthenticationPrincipal UserPrincipal principal
     ) {
-        Long userId = extractUserId(principal);
+        Long userId = principal != null ? principal.getId() : null;
         return ApiResponse.success(reviewService.getReview(reviewId, userId));
     }
 
@@ -102,7 +104,7 @@ public class ReviewController {
             @PathVariable Long reviewId,
             @PathVariable Long commentId
     ) {
-        reviewService.deleteComment(principal.getId(), commentId);
+        reviewService.deleteComment(principal.getId(), reviewId, commentId);
         return ApiResponse.successMessage("댓글이 삭제되었습니다.");
     }
 
@@ -125,14 +127,7 @@ public class ReviewController {
             @PathVariable Long commentId,
             @Valid @RequestBody ToggleReactionRequest request
     ) {
-        return ApiResponse.success(reviewService.toggleReaction(
-                principal.getId(), com.capstone.deepterview.domain.review.domain.ReactionTargetType.COMMENT, commentId, request));
-    }
-
-    private Long extractUserId(Principal principal) {
-        if (principal instanceof UserPrincipal userPrincipal) {
-            return userPrincipal.getId();
-        }
-        return null;
+        return ApiResponse.success(reviewService.toggleCommentReaction(
+                principal.getId(), reviewId, commentId, request));
     }
 }

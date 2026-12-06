@@ -12,6 +12,8 @@ export const reportService = {
   createSessionReport: async (sessionId: number): Promise<SessionReport> => {
     const res = await api.post<ApiResponse<SessionReport>>(
       `/api/v1/sessions/${sessionId}/report`,
+      undefined,
+      { timeout: 90000 },
     );
     return res.data.data;
   },

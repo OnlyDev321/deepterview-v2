@@ -9,7 +9,8 @@ const I18N_TO_LANG: Record<string, string> = {
 
 export const jobCategoryService = {
   getJobCategories: async (uiLang?: string): Promise<JobCategory[]> => {
-    const lang = uiLang ? I18N_TO_LANG[uiLang] || "ko" : "ko";
+    const normalized = (uiLang || "ko").split("-")[0];
+    const lang = I18N_TO_LANG[normalized] || "ko";
     const res = await api.get<ApiResponse<JobCategory[]>>("/api/v1/job-categories", {
       params: { lang },
     });

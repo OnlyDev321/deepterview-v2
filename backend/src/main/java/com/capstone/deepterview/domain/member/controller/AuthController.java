@@ -43,8 +43,8 @@ public class AuthController {
 			summary = "로그인 API",
 			description = "아이디와 비밀번호로 로그인하여 JWT 토큰을 발급받습니다."
 	)
-	public ApiResponse<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-		return ApiResponse.success(authService.login(request));
+	public ResponseEntity<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request) {
+		return noStoreOk(authService.login(request));
 	}
 
 	@PostMapping("/oauth2/exchange")
@@ -55,11 +55,7 @@ public class AuthController {
 	public ResponseEntity<ApiResponse<TokenResponse>> exchangeOAuth2Code(
 			@Valid @RequestBody OAuth2ExchangeRequest request
 	) {
-		TokenResponse tokens = authService.exchangeOAuth2Code(request.code());
-		return ResponseEntity.ok()
-				.cacheControl(CacheControl.noStore())
-				.header(HttpHeaders.PRAGMA, "no-cache")
-				.body(ApiResponse.success(tokens));
+		return noStoreOk(authService.exchangeOAuth2Code(request.code()));
 	}
 
 	@PostMapping("/reissue")
@@ -67,8 +63,8 @@ public class AuthController {
 			summary = "토큰 재발급 API",
 			description = "리프레쉬 토큰으로 액세스 토큰을 재발급합니다."
 	)
-	public ApiResponse<TokenResponse> reissue(@Valid @RequestBody TokenReissueRequest request) {
-		return ApiResponse.success(authService.reissue(request.refreshToken()));
+	public ResponseEntity<ApiResponse<TokenResponse>> reissue(@Valid @RequestBody TokenReissueRequest request) {
+		return noStoreOk(authService.reissue(request.refreshToken()));
 	}
 
 	@PostMapping("/logout")
@@ -79,5 +75,12 @@ public class AuthController {
 	public ApiResponse<Void> logout(@Valid @RequestBody LogoutRequest request) {
 		authService.logout(request.refreshToken());
 		return ApiResponse.successMessage("로그아웃 되었습니다.");
+	}
+
+	private ResponseEntity<ApiResponse<TokenResponse>> noStoreOk(TokenResponse tokens) {
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.header(HttpHeaders.PRAGMA, "no-cache")
+				.body(ApiResponse.success(tokens));
 	}
 }

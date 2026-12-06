@@ -3,6 +3,7 @@ import type { ProfileFormProps } from "../../../types/types";
 
 const ProfileForm = ({ profile, onChange }: ProfileFormProps) => {
   const { t } = useTranslation();
+  const isSocialLogin = Boolean(profile.loginProvider && profile.loginProvider !== "LOCAL");
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
       <div className="space-y-3">
@@ -20,11 +21,11 @@ const ProfileForm = ({ profile, onChange }: ProfileFormProps) => {
 
       <div className="space-y-3">
         <label className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black ml-1">
-          {profile.loginProvider === "GOOGLE" ? t("myinfo.email_label") : t("myinfo.id_label")}
+          {isSocialLogin ? t("myinfo.email_label") : t("myinfo.id_label")}
         </label>
         <input
           type="text"
-          value={profile.loginProvider === "GOOGLE" ? profile.email : profile.loginId}
+          value={isSocialLogin ? profile.email : profile.loginId}
           disabled
           className="w-full bg-[#111417] border border-[#494454]/20 rounded-2xl py-4 px-6 text-[#e1e2e7] opacity-60 cursor-not-allowed outline-none"
         />

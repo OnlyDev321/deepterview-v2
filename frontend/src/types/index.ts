@@ -1,6 +1,11 @@
 export type Auth = "login" | "register";
 export type NavKey = "overview" | "resources";
 
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface User {
   id: number;
   name?: string;
@@ -124,10 +129,10 @@ export interface SessionReport {
   sessionId: number;
   jobTitle: string;
   sessionType: SessionType;
-  speechScore: number;
-  nonverbalScore: number;
-  contentScore: number;
-  overallScore: number;
+  speechScore: number | null;
+  nonverbalScore: number | null;
+  contentScore: number | null;
+  overallScore: number | null;
   grade: "S" | "A" | "B" | "C" | "D";
   strengthSummary?: string;
   weaknessSummary?: string;
@@ -150,7 +155,7 @@ export interface SessionListItem {
   grade?: "S" | "A" | "B" | "C" | "D";
   createdAt: string;
   startedAt?: string;
-  endedAt: string;
+  endedAt: string | null;
 }
 
 export interface SessionListResponse {
@@ -177,6 +182,13 @@ export interface QuestionResponse {
   timeLimitSec: number;
   answerId?: number;
   answerText?: string;
+}
+
+export interface CreateSessionResponse {
+  sessionId: number;
+  status: SessionStatus;
+  questions: QuestionResponse[];
+  createdAt: string;
 }
 
 export interface SessionDetail {

@@ -1,26 +1,52 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { AvatarUploadProps } from "../../../types/types";
-import { Camera } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { getImageUrl } from "../../../lib/api";
+
+const ALLOWED_AVATAR_TYPES = new Set(["image/png", "image/jpeg"]);
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 const AvatarUpload = ({ avatar, onAvatarChange }: AvatarUploadProps) => {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      onAvatarChange(file);
+    e.target.value = "";
+    if (!file) return;
+
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      setUploadError(
+        t("myinfo.avatar_invalid_type", "Only PNG and JPG/JPEG images are allowed."),
+      );
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setUploadError(
+        t("myinfo.avatar_too_large", "Image size must be 5 MB or less."),
+      );
+      return;
+    }
+
+    setUploadError(null);
+    setIsUploading(true);
+    try {
+      await Promise.resolve(onAvatarChange(file));
+    } finally {
+      setIsUploading(false);
     }
   };
+
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="relative group">
         <motion.div
           whileHover={{ scale: 1.05 }}
-          className="w-40 h-40 rounded-full border-4 border-[#cebdff]/20 overflow-hidden bg-[#111417] shadow-[0_0_50px_rgba(206,189,255,0.1)]"
+          className="relative w-40 h-40 rounded-full border-4 border-[#cebdff]/20 overflow-hidden bg-[#111417] shadow-[0_0_50px_rgba(206,189,255,0.1)]"
         >
           <img
             src={getImageUrl(avatar)}
@@ -28,13 +54,20 @@ const AvatarUpload = ({ avatar, onAvatarChange }: AvatarUploadProps) => {
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"
           />
+          {isUploading && (
+            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+              <Loader2 size={28} className="text-[#cebdff] animate-spin" />
+            </div>
+          )}
         </motion.div>
 
         <button
+          type="button"
+          disabled={isUploading}
           onClick={() => fileInputRef.current?.click()}
-          className="absolute bottom-2 right-2 w-10 h-10 bg-[#cebdff] text-[#31057e] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10 cursor-pointer"
+          className="absolute bottom-2 right-2 w-10 h-10 bg-[#cebdff] text-[#31057e] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <Camera size={20} />
+          {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Camera size={20} />}
         </button>
 
         <input
@@ -42,9 +75,15 @@ const AvatarUpload = ({ avatar, onAvatarChange }: AvatarUploadProps) => {
           ref={fileInputRef}
           onChange={handleFileChange}
           className="hidden"
-          accept="image/*"
+          accept="image/png,image/jpeg"
         />
       </div>
+
+      {uploadError && (
+        <p role="alert" className="text-xs font-medium text-red-400 text-center">
+          {uploadError}
+        </p>
+      )}
 
       <div className="text-center ">
         <h3 className="text-xl font-black text-[#e1e2e7] tracking-tight">

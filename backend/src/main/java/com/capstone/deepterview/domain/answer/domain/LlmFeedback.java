@@ -26,13 +26,13 @@ public class LlmFeedback extends BaseTimeEntity {
 	@Column(columnDefinition = "LONGTEXT")
 	private String improvement;
 
-	@Column(name = "followup_question_1", length = 500)
+	@Column(name = "followup_question_1", columnDefinition = "TEXT")
 	private String followupQuestion1;
 
-	@Column(name = "followup_question_2", length = 500)
+	@Column(name = "followup_question_2", columnDefinition = "TEXT")
 	private String followupQuestion2;
 
-	@Column(name = "followup_question_3", length = 500)
+	@Column(name = "followup_question_3", columnDefinition = "TEXT")
 	private String followupQuestion3;
 
 	@Column(name = "model_name", length = 100)

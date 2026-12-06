@@ -8,6 +8,8 @@ export interface InterviewRecordingContextValue {
   stopInterviewSession: () => void;
   markQuestionStart: () => void;
   recordFaceSample: (sample: FaceAnalysisResult) => void;
+  peekNonverbalSummary: () => NonverbalMetricsPayload | null;
+  clearNonverbalSamples: () => void;
   consumeNonverbalSummary: () => NonverbalMetricsPayload | null;
 }
 

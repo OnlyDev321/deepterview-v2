@@ -1,6 +1,9 @@
 package com.capstone.deepterview.domain.notification.service;
 
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -60,30 +63,49 @@ public class NotificationService {
         if (contentOwnerId.equals(actor.getId()))
             return;
 
-        var existing = notificationRepository.findByRecipientIdAndTypeAndReferenceTypeAndReferenceIdAndDeletedAtIsNull(
-                contentOwnerId, type, "REVIEW", reviewId);
+        List<Notification> matching = notificationRepository
+                .findByRecipientIdAndDeletedAtIsNullOrderByCreatedAtDesc(contentOwnerId)
+                .stream()
+                .filter(n -> n.getType() == type
+                        && "REVIEW".equals(n.getReferenceType())
+                        && reviewId.equals(n.getReferenceId()))
+                .toList();
 
-        if (existing.isPresent()) {
-            Notification notification = existing.get();
-            String newContent = buildReactionContent(actor, notification.getActorCount() + 1, referenceName);
+        if (!matching.isEmpty()) {
+            Notification notification = matching.get(0);
+            for (int i = 1; i < matching.size(); i++) {
+                matching.get(i).softDelete();
+            }
+            int nextCount = (notification.getActor() == null || !notification.getActor().getId().equals(actor.getId()))
+                    ? notification.getActorCount() + 1
+                    : notification.getActorCount();
+            String newContent = buildReactionContent(actor, nextCount, referenceName);
             notification.updateForGroupedReaction(actor, newContent);
         } else {
             User recipient = userRepository.findById(contentOwnerId)
                     .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
             Notification notification = Notification.of(
                     recipient, actor, type, "REVIEW", reviewId, 1,
-                    actor.getName() + "님이 회원님의 " + referenceName + "을(를) 좋아합니다");
+                    buildReactionContent(actor, 1, referenceName));
             notificationRepository.save(notification);
         }
     }
 
     @Transactional
     public void notifyMentions(String content, User actor, String referenceType, Long referenceId) {
+        if (content == null || content.isBlank()) {
+            return;
+        }
+        Set<String> mentionedLoginIds = new LinkedHashSet<>();
         Matcher matcher = MENTION_PATTERN.matcher(content);
         while (matcher.find()) {
-            String mentionedLoginId = matcher.group(1);
+            mentionedLoginIds.add(matcher.group(1));
+        }
+
+        Set<Long> notifiedUserIds = new HashSet<>();
+        for (String mentionedLoginId : mentionedLoginIds) {
             userRepository.findByLoginId(mentionedLoginId).ifPresent(mentionedUser -> {
-                if (!mentionedUser.getId().equals(actor.getId())) {
+                if (!mentionedUser.getId().equals(actor.getId()) && notifiedUserIds.add(mentionedUser.getId())) {
                     Notification notification = Notification.of(
                             mentionedUser, actor, NotificationType.MENTION,
                             referenceType, referenceId, 1,

@@ -20,6 +20,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 	public UserDetails loadUserByUsername(String userIdText) throws UsernameNotFoundException {
 		Long userId = Long.valueOf(userIdText);
 		return userRepository.findById(userId)
+				.filter(user -> user.getDeletedAt() == null)
 				.map(UserPrincipal::from)
 				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자입니다."));
 	}

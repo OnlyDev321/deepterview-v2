@@ -39,7 +39,7 @@ public class NonverbalAnalysis extends BaseTimeEntity {
 	@Column(name = "emotion_distribution_json", columnDefinition = "json")
 	private String emotionDistributionJson;
 
-	@Lob
+	@Column(name = "feedback", columnDefinition = "TEXT")
 	private String feedback;
 
 	protected NonverbalAnalysis() {

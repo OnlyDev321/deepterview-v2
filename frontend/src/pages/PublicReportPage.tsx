@@ -23,22 +23,36 @@ const PublicReportPage = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedToken, setLoadedToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openQuestions, setOpenQuestions] = useState<Set<number>>(new Set());
+
+  const isLoading = Boolean(shareToken) && loadedToken !== shareToken;
 
   useEffect(() => {
     if (!shareToken) {
       navigate("/");
       return;
     }
-    setIsLoading(true);
+    let cancelled = false;
     sessionService
       .getPublicReport(shareToken)
-      .then(setSession)
-      .catch(() => setError(t("public.invalid_link_error")))
-      .finally(() => setIsLoading(false));
-  }, [shareToken]);
+      .then((data) => {
+        if (cancelled) return;
+        setSession(data);
+        setError(null);
+        setLoadedToken(shareToken);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSession(null);
+        setError(t("public.invalid_link_error"));
+        setLoadedToken(shareToken);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shareToken, navigate, t]);
 
   const toggleQuestion = (id: number) => {
     setOpenQuestions((prev) => {
@@ -51,17 +65,21 @@ const PublicReportPage = () => {
 
   const formatDuration = (startedAt?: string | Date, endedAt?: string | Date) => {
     if (!startedAt || !endedAt) return "—";
-    const diffMs = new Date(endedAt).getTime() - new Date(startedAt).getTime();
+    const diffMs = Math.max(
+      0,
+      new Date(endedAt).getTime() - new Date(startedAt).getTime(),
+    );
     const totalSeconds = Math.floor(diffMs / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return t("public.duration_format", { minutes, seconds });
   };
 
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
   const localeStr =
-    i18n.language === "ko"
+    normalizedLang === "ko"
       ? "ko-KR"
-      : i18n.language === "vi"
+      : normalizedLang === "vi"
         ? "vi-VN"
         : "en-US";
 

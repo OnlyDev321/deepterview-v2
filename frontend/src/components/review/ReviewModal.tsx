@@ -34,6 +34,7 @@ const EmojiTrigger = ({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const POPUP_GAP = 6;
@@ -47,11 +48,18 @@ const EmojiTrigger = ({
   useEffect(() => {
     if (!open) return;
     updatePos();
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
     window.addEventListener("scroll", updatePos, true);
     window.addEventListener("resize", updatePos);
+    document.addEventListener("mousedown", handleOutsideClick);
     return () => {
       window.removeEventListener("scroll", updatePos, true);
       window.removeEventListener("resize", updatePos);
+      document.removeEventListener("mousedown", handleOutsideClick);
     };
   }, [open, updatePos]);
 
@@ -66,12 +74,15 @@ const EmojiTrigger = ({
 
   return (
     <div
+      ref={wrapperRef}
       className="relative inline-flex"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
       <button
+        type="button"
         ref={buttonRef}
+        onClick={() => onToggle && setOpen((prev) => !prev)}
         className={`flex items-center gap-1 rounded-lg transition-all ${
           compact
             ? "px-1.5 py-0.5 text-[11px] text-[#cbc3d7]/40 hover:text-[#cebdff] hover:bg-[#cebdff]/5"
@@ -87,7 +98,7 @@ const EmojiTrigger = ({
           <motion.div
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            className={`fixed z-[100] flex gap-1 rounded-xl border border-[#494454]/30 bg-[#191c1f] shadow-xl ${
+            className={`fixed z-[100] -translate-y-full flex gap-1 rounded-xl border border-[#494454]/30 bg-[#191c1f] shadow-xl ${
               compact ? "p-1.5" : "p-2"
             }`}
             style={{ top: pos.top, left: pos.left }}
@@ -233,7 +244,7 @@ const CommentItem = ({
             />
           ) : (
             <span className="text-[10px] font-bold text-[#cebdff]">
-              {localComment.authorName[0]}
+              {localComment.authorName?.[0] ?? "?"}
             </span>
           )}
         </div>
@@ -251,7 +262,7 @@ const CommentItem = ({
               </button>
             )}
           </div>
-          <p className="text-sm text-[#cbc3d7]/80 mt-0.5 whitespace-pre">
+          <p className="text-sm text-[#cbc3d7]/80 mt-0.5 whitespace-pre-wrap break-words">
             {localComment.content}
           </p>
 
@@ -299,7 +310,15 @@ const CommentItem = ({
                 type="text"
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleReply()}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    e.keyCode !== 229
+                  ) {
+                    void handleReply();
+                  }
+                }}
                 placeholder={t("review.reply_placeholder")}
                 className="flex-1 bg-[#111417] border border-[#494454]/20 rounded-lg py-1.5 px-3 text-xs text-[#e1e2e7] outline-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all"
               />
@@ -378,11 +397,21 @@ const ReviewModal = ({ reviewId, onClose, onDeleted }: ReviewModalProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setShowAllComments(false);
-    reviewService.getReview(reviewId).then((data) => {
-      setReview(data);
-      setLoading(false);
-    });
+    let cancelled = false;
+    reviewService
+      .getReview(reviewId)
+      .then((data) => {
+        if (cancelled) return;
+        setShowAllComments(false);
+        setReview(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [reviewId]);
 
   const handleComment = async () => {
@@ -480,7 +509,7 @@ const ReviewModal = ({ reviewId, onClose, onDeleted }: ReviewModalProps) => {
                     />
                   ) : (
                     <span className="text-sm font-bold text-[#cebdff]">
-                      {review.authorName[0]}
+                      {review.authorName?.[0] ?? "?"}
                     </span>
                   )}
                 </div>
@@ -589,7 +618,15 @@ const ReviewModal = ({ reviewId, onClose, onDeleted }: ReviewModalProps) => {
                       type="text"
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleComment()}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "Enter" &&
+                          !e.nativeEvent.isComposing &&
+                          e.keyCode !== 229
+                        ) {
+                          void handleComment();
+                        }
+                      }}
                       placeholder={t("review.comment_placeholder")}
                       className="flex-1 bg-[#111417] border border-[#494454]/20 rounded-xl py-2.5 px-4 text-sm text-[#e1e2e7] outline-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all"
                     />

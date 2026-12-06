@@ -9,7 +9,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -22,9 +21,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
 		name = "user_oauth",
-		uniqueConstraints = {
-				@UniqueConstraint(name = "uk_user_oauth_provider", columnNames = {"provider", "provider_id"})
-		}
+		uniqueConstraints = {@UniqueConstraint(name = "uk_user_oauth_provider", columnNames = {"provider", "provider_id"})},
+		indexes = {@jakarta.persistence.Index(name = "idx_user_oauth_refresh_token", columnList = "refresh_token")}
 )
 @SQLRestriction("deleted_at is null")
 public class UserOauth extends BaseTimeEntity {
@@ -44,12 +42,10 @@ public class UserOauth extends BaseTimeEntity {
 	@Column(name = "provider_id", nullable = false, length = 255)
 	private String providerId;
 
-	@Lob
-	@Column(name = "access_token")
+	@Column(name = "access_token", columnDefinition = "TEXT")
 	private String accessToken;
 
-	@Lob
-	@Column(name = "refresh_token")
+	@Column(name = "refresh_token", length = 512)
 	private String refreshToken;
 
 	@Column(name = "token_expires_at")
@@ -89,6 +85,8 @@ public class UserOauth extends BaseTimeEntity {
 		this.refreshToken = null;
 		this.tokenExpiresAt = null;
 	}
+	public void clearTokens() { this.accessToken = null; this.refreshToken = null; this.tokenExpiresAt = null; }
+	public void tombstone(LocalDateTime at) { this.providerId = "withdrawn-" + id; this.deletedAt = at; }
 
 	public void softDelete(LocalDateTime deletedAt) {
 		this.deletedAt = deletedAt;

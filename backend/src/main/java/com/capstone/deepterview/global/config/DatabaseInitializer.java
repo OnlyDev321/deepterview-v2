@@ -3,7 +3,6 @@ package com.capstone.deepterview.global.config;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.capstone.deepterview.domain.interview.domain.JobCategory;
 import com.capstone.deepterview.domain.interview.domain.JobCategoryTranslation;
@@ -24,7 +23,6 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final JobCategoryTranslationRepository jobCategoryTranslationRepository;
 
     @Override
-    @Transactional
     public void run(String... args) {
         log.info("Starting database schema migration checks...");
 
@@ -45,93 +43,133 @@ public class DatabaseInitializer implements CommandLineRunner {
                     e.getMessage());
         }
 
+        widenLegacyColumn("user_oauth", "access_token", "TEXT", false);
+        widenLegacyColumn("user_oauth", "refresh_token", "VARCHAR(512)", true);
+        for (int i = 1; i <= 3; i++) widenLegacyColumn("llm_feedback", "followup_question_" + i, "TEXT", false);
+        ensureIndex("user_oauth", "idx_user_oauth_refresh_token", "`refresh_token`");
+        ensureIndex("reaction", "idx_reaction_target", "`target_type`, `target_id`");
+        ensureIndex("interview_session", "idx_session_user_created", "`user_id`, `created_at`");
+        ensureIndex("question", "idx_question_session_order", "`session_id`, `order_num`");
+        ensureIndex("notification", "idx_notification_recipient_list", "`recipient_id`, `deleted_at`, `created_at`");
+        ensureIndex("notification", "idx_notification_recipient_unread", "`recipient_id`, `is_read`, `deleted_at`");
+        ensureIndex("review", "idx_review_deleted_created", "`deleted_at`, `created_at`");
+        ensureIndex("review_comment", "idx_comment_review_created", "`review_id`, `created_at`");
         seedJobCategories();
     }
 
-    private void seedJobCategories() {
-        log.info("Clearing job categories and re-seeding...");
-        jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 0");
-        jdbcTemplate.execute("TRUNCATE TABLE job_category");
-        jdbcTemplate.execute("TRUNCATE TABLE job_category_translation");
-        jdbcTemplate.execute("SET FOREIGN_KEY_CHECKS = 1");
+    private void widenLegacyColumn(String table, String column, String definition, boolean isVarchar512) {
+        try {
+            String sql = isVarchar512
+                    ? "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ? AND (data_type = 'tinytext' OR (data_type = 'varchar' AND COALESCE(character_maximum_length, 0) < 512))"
+                    : "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ? AND data_type IN ('tinytext','varchar')";
+            Long count = jdbcTemplate.queryForObject(sql, Long.class, table, column);
+            if (count != null && count > 0) {
+                jdbcTemplate.execute("ALTER TABLE `" + table + "` MODIFY COLUMN `" + column + "` " + definition);
+                log.info("Database schema check: Widened {}.{} to {}", table, column, definition);
+            }
+        } catch (Exception e) {
+            log.warn("Database schema check: Could not widen {}.{} ({})", table, column, e.getMessage());
+        }
+    }
 
+    private void ensureIndex(String table, String indexName, String columnsSql) {
+        try {
+            Long tableExists = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?",
+                    Long.class, table);
+            if (tableExists == null || tableExists == 0) {
+                return;
+            }
+            Long idxCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?",
+                    Long.class, table, indexName);
+            if (idxCount != null && idxCount == 0) {
+                jdbcTemplate.execute("CREATE INDEX `" + indexName + "` ON `" + table + "` (" + columnsSql + ")");
+                log.info("Database schema check: Created index {} on {}", indexName, table);
+            }
+        } catch (Exception e) {
+            log.warn("Database schema check: Could not ensure index {} on {} ({})", indexName, table, e.getMessage());
+        }
+    }
+
+    private void seedJobCategories() {
         log.info("Seeding job categories...");
 
         // IT/CS department
-        JobCategory it = jobCategoryRepository.save(
+        JobCategory it = saveCategory(
                 JobCategory.department("IT학과", SessionType.TECHNICAL, "IT 개발 및 기술 학과"));
-        JobCategory frontend = jobCategoryRepository.save(JobCategory.subField("프론트", it, "Frontend Development"));
-        JobCategory backend = jobCategoryRepository.save(JobCategory.subField("백앤드", it, "Backend Development"));
-        JobCategory fullstack = jobCategoryRepository.save(JobCategory.subField("풀스택", it, "Full Stack Development"));
-        JobCategory aiMl = jobCategoryRepository.save(JobCategory.subField("인공지능·머신러닝", it, "AI/ML Engineering"));
-        JobCategory cloudDevops = jobCategoryRepository.save(JobCategory.subField("클라우드·DevOps", it, "Cloud & DevOps"));
-        JobCategory bridgeEng = jobCategoryRepository.save(JobCategory.subField("브릿지 엔지니어", it, "Bridge Engineering"));
-        JobCategory pm = jobCategoryRepository.save(JobCategory.subField("프로젝트 매니저", it, "Project Management"));
-        JobCategory qa = jobCategoryRepository.save(JobCategory.subField("QA 및 테스트 자동화", it, "QA & Test Automation"));
+        JobCategory frontend = saveCategory(JobCategory.subField("프론트", it, "Frontend Development"));
+        JobCategory backend = saveCategory(JobCategory.subField("백엔드", it, "Backend Development"));
+        JobCategory fullstack = saveCategory(JobCategory.subField("풀스택", it, "Full Stack Development"));
+        JobCategory aiMl = saveCategory(JobCategory.subField("인공지능·머신러닝", it, "AI/ML Engineering"));
+        JobCategory cloudDevops = saveCategory(JobCategory.subField("클라우드·DevOps", it, "Cloud & DevOps"));
+        JobCategory bridgeEng = saveCategory(JobCategory.subField("브릿지 엔지니어", it, "Bridge Engineering"));
+        JobCategory pm = saveCategory(JobCategory.subField("프로젝트 매니저", it, "Project Management"));
+        JobCategory qa = saveCategory(JobCategory.subField("QA 및 테스트 자동화", it, "QA & Test Automation"));
 
         // Global Trade department
-        JobCategory globalTrade = jobCategoryRepository.save(
+        JobCategory globalTrade = saveCategory(
                 JobCategory.department("글로벌통상학과", SessionType.GLOBAL_TRADE, "국제 무역 및 통상 학과"));
-        JobCategory intTrade = jobCategoryRepository.save(JobCategory.subField("국제무역", globalTrade, "International Trade"));
-        JobCategory intLogistics = jobCategoryRepository.save(JobCategory.subField("국제물류", globalTrade, "International Logistics"));
-        JobCategory tradePractice = jobCategoryRepository.save(JobCategory.subField("무역실무", globalTrade, "Trade Practice"));
-        JobCategory globalBiz = jobCategoryRepository.save(JobCategory.subField("글로벌비즈니스", globalTrade, "Global Business"));
+        JobCategory intTrade = saveCategory(JobCategory.subField("국제무역", globalTrade, "International Trade"));
+        JobCategory intLogistics = saveCategory(JobCategory.subField("국제물류", globalTrade, "International Logistics"));
+        JobCategory tradePractice = saveCategory(JobCategory.subField("무역실무", globalTrade, "Trade Practice"));
+        JobCategory globalBiz = saveCategory(JobCategory.subField("글로벌비즈니스", globalTrade, "Global Business"));
 
         // Korean Studies department
-        JobCategory koreanStudies = jobCategoryRepository.save(
+        JobCategory koreanStudies = saveCategory(
                 JobCategory.department("한국학과", SessionType.KOREAN_STUDIES, "한국어, 문화, 역사, 문학 학과"));
-        JobCategory korLang = jobCategoryRepository.save(JobCategory.subField("한국어학", koreanStudies, "Korean Language"));
-        JobCategory korCulture = jobCategoryRepository.save(JobCategory.subField("한국문화", koreanStudies, "Korean Culture"));
-        JobCategory korHistory = jobCategoryRepository.save(JobCategory.subField("한국사", koreanStudies, "Korean History"));
-        JobCategory korLit = jobCategoryRepository.save(JobCategory.subField("한국문학", koreanStudies, "Korean Literature"));
+        JobCategory korLang = saveCategory(JobCategory.subField("한국어학", koreanStudies, "Korean Language"));
+        JobCategory korCulture = saveCategory(JobCategory.subField("한국문화", koreanStudies, "Korean Culture"));
+        JobCategory korHistory = saveCategory(JobCategory.subField("한국사", koreanStudies, "Korean History"));
+        JobCategory korLit = saveCategory(JobCategory.subField("한국문학", koreanStudies, "Korean Literature"));
 
         // Business department
-        JobCategory business = jobCategoryRepository.save(
+        JobCategory business = saveCategory(
                 JobCategory.department("경영학과", SessionType.BUSINESS, "경영 및 마케팅 학과"));
-        JobCategory marketing = jobCategoryRepository.save(JobCategory.subField("마케팅", business, "Marketing"));
-        JobCategory hr = jobCategoryRepository.save(JobCategory.subField("인사관리", business, "Human Resources Management"));
-        JobCategory finance = jobCategoryRepository.save(JobCategory.subField("재무관리", business, "Financial Management"));
-        JobCategory accounting = jobCategoryRepository.save(JobCategory.subField("회계", business, "Accounting"));
+        JobCategory marketing = saveCategory(JobCategory.subField("마케팅", business, "Marketing"));
+        JobCategory hr = saveCategory(JobCategory.subField("인사관리", business, "Human Resources Management"));
+        JobCategory finance = saveCategory(JobCategory.subField("재무관리", business, "Financial Management"));
+        JobCategory accounting = saveCategory(JobCategory.subField("회계", business, "Accounting"));
 
         // Marketing department
-        JobCategory marketingDept = jobCategoryRepository.save(
+        JobCategory marketingDept = saveCategory(
                 JobCategory.department("마케팅학과", SessionType.MARKETING, "마케팅 전문 학과"));
-        JobCategory digitalMkt = jobCategoryRepository.save(JobCategory.subField("디지털마케팅", marketingDept, "Digital Marketing"));
-        JobCategory brandMgt = jobCategoryRepository.save(JobCategory.subField("브랜드관리", marketingDept, "Brand Management"));
-        JobCategory consumerBeh = jobCategoryRepository.save(JobCategory.subField("소비자행동", marketingDept, "Consumer Behavior"));
-        JobCategory marketRes = jobCategoryRepository.save(JobCategory.subField("시장조사", marketingDept, "Market Research"));
+        JobCategory digitalMkt = saveCategory(JobCategory.subField("디지털마케팅", marketingDept, "Digital Marketing"));
+        JobCategory brandMgt = saveCategory(JobCategory.subField("브랜드관리", marketingDept, "Brand Management"));
+        JobCategory consumerBeh = saveCategory(JobCategory.subField("소비자행동", marketingDept, "Consumer Behavior"));
+        JobCategory marketRes = saveCategory(JobCategory.subField("시장조사", marketingDept, "Market Research"));
 
         // Economics department
-        JobCategory economics = jobCategoryRepository.save(
+        JobCategory economics = saveCategory(
                 JobCategory.department("경제학과", SessionType.ECONOMICS, "경제 학과"));
-        JobCategory microEcon = jobCategoryRepository.save(JobCategory.subField("미시경제학", economics, "Microeconomics"));
-        JobCategory macroEcon = jobCategoryRepository.save(JobCategory.subField("거시경제학", economics, "Macroeconomics"));
-        JobCategory finEcon = jobCategoryRepository.save(JobCategory.subField("금융경제학", economics, "Financial Economics"));
-        JobCategory intEcon = jobCategoryRepository.save(JobCategory.subField("국제경제학", economics, "International Economics"));
+        JobCategory microEcon = saveCategory(JobCategory.subField("미시경제학", economics, "Microeconomics"));
+        JobCategory macroEcon = saveCategory(JobCategory.subField("거시경제학", economics, "Macroeconomics"));
+        JobCategory finEcon = saveCategory(JobCategory.subField("금융경제학", economics, "Financial Economics"));
+        JobCategory intEcon = saveCategory(JobCategory.subField("국제경제학", economics, "International Economics"));
 
         // Accounting & Tax department
-        JobCategory accountingTax = jobCategoryRepository.save(
+        JobCategory accountingTax = saveCategory(
                 JobCategory.department("회계·세무학과", SessionType.ACCOUNTING_TAX, "회계 및 세무 학과"));
-        JobCategory finAcct = jobCategoryRepository.save(JobCategory.subField("재무회계", accountingTax, "Financial Accounting"));
-        JobCategory mgmtAcct = jobCategoryRepository.save(JobCategory.subField("관리회계", accountingTax, "Management Accounting"));
-        JobCategory taxation = jobCategoryRepository.save(JobCategory.subField("세무", accountingTax, "Taxation"));
-        JobCategory auditing = jobCategoryRepository.save(JobCategory.subField("회계감사", accountingTax, "Auditing"));
+        JobCategory finAcct = saveCategory(JobCategory.subField("재무회계", accountingTax, "Financial Accounting"));
+        JobCategory mgmtAcct = saveCategory(JobCategory.subField("관리회계", accountingTax, "Management Accounting"));
+        JobCategory taxation = saveCategory(JobCategory.subField("세무", accountingTax, "Taxation"));
+        JobCategory auditing = saveCategory(JobCategory.subField("회계감사", accountingTax, "Auditing"));
 
         // Media & Communication department
-        JobCategory mediaComm = jobCategoryRepository.save(
+        JobCategory mediaComm = saveCategory(
                 JobCategory.department("미디어·커뮤니케이션학과", SessionType.MEDIA_COMM, "미디어 및 커뮤니케이션 학과"));
-        JobCategory adPr = jobCategoryRepository.save(JobCategory.subField("광고홍보", mediaComm, "Advertising & PR"));
-        JobCategory digitalMedia = jobCategoryRepository.save(JobCategory.subField("디지털미디어", mediaComm, "Digital Media"));
-        JobCategory broadcast = jobCategoryRepository.save(JobCategory.subField("방송·영상", mediaComm, "Broadcasting & Video"));
-        JobCategory contentPlan = jobCategoryRepository.save(JobCategory.subField("콘텐츠기획", mediaComm, "Content Planning"));
+        JobCategory adPr = saveCategory(JobCategory.subField("광고홍보", mediaComm, "Advertising & PR"));
+        JobCategory digitalMedia = saveCategory(JobCategory.subField("디지털미디어", mediaComm, "Digital Media"));
+        JobCategory broadcast = saveCategory(JobCategory.subField("방송·영상", mediaComm, "Broadcasting & Video"));
+        JobCategory contentPlan = saveCategory(JobCategory.subField("콘텐츠기획", mediaComm, "Content Planning"));
 
         // Design department
-        JobCategory design = jobCategoryRepository.save(
+        JobCategory design = saveCategory(
                 JobCategory.department("디자인학과", SessionType.DESIGN, "디자인 학과"));
-        JobCategory uiUx = jobCategoryRepository.save(JobCategory.subField("UI/UX 디자인", design, "UI/UX Design"));
-        JobCategory visualDesign = jobCategoryRepository.save(JobCategory.subField("시각디자인", design, "Visual Design"));
-        JobCategory webDesign = jobCategoryRepository.save(JobCategory.subField("웹디자인", design, "Web Design"));
-        JobCategory industrialDesign = jobCategoryRepository.save(JobCategory.subField("산업디자인", design, "Industrial Design"));
+        JobCategory uiUx = saveCategory(JobCategory.subField("UI/UX 디자인", design, "UI/UX Design"));
+        JobCategory visualDesign = saveCategory(JobCategory.subField("시각디자인", design, "Visual Design"));
+        JobCategory webDesign = saveCategory(JobCategory.subField("웹디자인", design, "Web Design"));
+        JobCategory industrialDesign = saveCategory(JobCategory.subField("산업디자인", design, "Industrial Design"));
 
         log.info("Seeded {} job categories successfully.", jobCategoryRepository.count());
 
@@ -256,12 +294,29 @@ public class DatabaseInitializer implements CommandLineRunner {
 
         for (int i = 0; i < categories.length; i++) {
             JobCategory cat = (JobCategory) categories[i];
-            jobCategoryTranslationRepository.save(
-                    JobCategoryTranslation.create(cat, "en", enData[i][0], enData[i][1]));
-            jobCategoryTranslationRepository.save(
-                    JobCategoryTranslation.create(cat, "vi", viData[i][0], viData[i][1]));
+            String[] en = enData[i];
+            String[] vi = viData[i];
+            jobCategoryTranslationRepository.findByJobCategory_IdAndLanguage(cat.getId(), "en")
+                    .orElseGet(() -> jobCategoryTranslationRepository.save(JobCategoryTranslation.create(cat, "en", en[0], en[1])));
+            jobCategoryTranslationRepository.findByJobCategory_IdAndLanguage(cat.getId(), "vi")
+                    .orElseGet(() -> jobCategoryTranslationRepository.save(JobCategoryTranslation.create(cat, "vi", vi[0], vi[1])));
         }
 
         log.info("Seeded {} translations successfully.", jobCategoryTranslationRepository.count());
     }
+    private JobCategory saveCategory(JobCategory candidate) {
+        java.util.Optional<JobCategory> existing = candidate.getParent() == null
+                ? jobCategoryRepository.findFirstByNameAndParentIsNull(candidate.getName())
+                : jobCategoryRepository.findFirstByNameAndParent_Id(candidate.getName(), candidate.getParent().getId());
+        if (existing.isEmpty() && candidate.getParent() != null && "백엔드".equals(candidate.getName())) {
+            existing = jobCategoryRepository.findFirstByNameAndParent_Id("백앤드", candidate.getParent().getId());
+            if (existing.isPresent()) {
+                JobCategory legacy = existing.get();
+                legacy.rename("백엔드");
+                return jobCategoryRepository.save(legacy);
+            }
+        }
+        return existing.orElseGet(() -> jobCategoryRepository.save(candidate));
+    }
+
 }

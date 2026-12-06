@@ -50,6 +50,7 @@ const ProcessingLayout = () => {
   const [progress, setProgress] = useState<AnalysisProgress | null>(null);
   const [displayPercent, setDisplayPercent] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (!sessionId) {
@@ -82,7 +83,8 @@ const ProcessingLayout = () => {
           if (!mounted) return;
           doNavigate();
         } else {
-          setDisplayPercent((prev) => Math.min(prev + 8, 90));
+          const nextPercent = Math.min(100, Math.max(0, data.progressPercent ?? 0));
+          setDisplayPercent((prev) => Math.max(prev, nextPercent));
         }
       } catch {
         /* ignore */
@@ -91,7 +93,9 @@ const ProcessingLayout = () => {
 
     void (async () => {
       const result = await runSessionAnalysisPipeline(sessionId, {
-        onProgress: setPipelineProgress,
+        onProgress: (p) => {
+          if (mounted) setPipelineProgress(p);
+        },
         cancelledRef: localCancelledRef,
       });
 
@@ -122,7 +126,7 @@ const ProcessingLayout = () => {
       localCancelledRef.current = true;
       clearInterval(pollInterval);
     };
-  }, [sessionId, navigate]);
+  }, [sessionId, navigate, retryCount]);
 
   const progressPercent = progress?.reportReady ? 100 : displayPercent;
 
@@ -249,26 +253,16 @@ const ProcessingLayout = () => {
           <button
             type="button"
             onClick={() => {
+              if (!hasFailed) return;
               setHasFailed(false);
+              setDisplayPercent(0);
               setPipelineProgress({
                 phase: "polling",
                 message: t("processing.retrying"),
                 completedAnswers: 0,
                 totalAnswers: 0,
               });
-              const retryCancelledRef = { current: false };
-              void runSessionAnalysisPipeline(sessionId, { onProgress: setPipelineProgress, cancelledRef: retryCancelledRef }).then(
-                (result) => {
-                  if (result.success) {
-                    navigate("/dashboard/history", {
-                      replace: true,
-                      state: { focusSessionId: sessionId },
-                    });
-                  } else {
-                    setHasFailed(true);
-                  }
-                },
-              );
+              setRetryCount((c) => c + 1);
             }}
             className="w-full px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-all cursor-pointer"
           >

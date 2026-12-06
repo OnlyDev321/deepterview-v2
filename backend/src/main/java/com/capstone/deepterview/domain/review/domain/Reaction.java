@@ -20,7 +20,7 @@ import lombok.Getter;
 @Entity
 @Table(name = "reaction", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"user_id", "target_type", "target_id"})
-})
+}, indexes = {@jakarta.persistence.Index(name = "idx_reaction_target", columnList = "target_type, target_id")})
 public class Reaction extends BaseTimeEntity {
 
     @Id

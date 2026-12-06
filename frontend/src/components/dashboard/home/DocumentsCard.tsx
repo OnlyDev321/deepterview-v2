@@ -8,18 +8,50 @@ type DocumentsCardProps = {
   setObjective: React.Dispatch<React.SetStateAction<File[] | null>>;
 };
 
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = /\.(pdf|docx)$/i;
+const ALLOWED_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
 const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleClickClickToUpload = () => {
     fileInputRef.current?.click();
   };
 
+  const processFile = (selectedFile: File) => {
+    const hasValidExt = ALLOWED_EXTENSIONS.test(selectedFile.name);
+    const hasValidMime = !selectedFile.type || ALLOWED_MIME_TYPES.has(selectedFile.type);
+    if (!hasValidExt || !hasValidMime) {
+      setFileError(t("documents.upload_hint"));
+      return;
+    }
+    if (selectedFile.size > MAX_RESUME_BYTES) {
+      setFileError(`${t("documents.upload_hint")} (Max 5 MB)`);
+      return;
+    }
+
+    setFileError(null);
+    setObjective([selectedFile]);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      Array.from(e.target.files).forEach(processFile);
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) {
+      processFile(file);
     }
   };
 
@@ -36,22 +68,14 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      Array.from(e.dataTransfer.files).forEach(processFile);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
     }
   };
 
-  const processFile = (selectedFile: File) => {
-    setObjective((prev: File[] | null) => {
-      if (prev === null) {
-        return [selectedFile];
-      }
-
-      return [...prev, selectedFile];
-    });
-  };
-
   const handleDelete = (index: number) => {
+    setFileError(null);
     setObjective((prev: File[] | null) => {
       if (prev === null) {
         return null;
@@ -66,6 +90,10 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
       fileInputRef.current.value = "";
     }
   };
+
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
+  const dateLocale =
+    normalizedLang === "ko" ? "ko-KR" : normalizedLang === "vi" ? "vi-VN" : "en-US";
 
   return (
     <motion.div
@@ -87,8 +115,8 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
           ref={fileInputRef}
           onChange={handleFileChange}
           className="hidden"
-          accept=".pdf,.doc,.docx"
-          multiple
+          accept=".pdf,.docx"
+          multiple={false}
         />
 
         <motion.div
@@ -114,6 +142,12 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
           </p>
         </motion.div>
 
+        {fileError && (
+          <p role="alert" className="text-xs font-medium text-red-400 mt-3 text-center">
+            {fileError}
+          </p>
+        )}
+
         {objective !== null && objective?.length > 0 && (
           <div className="space-y-4">
             <p className="text-xs tracking-widest text-[#cbc3d7]/70 font-bold mt-4">
@@ -136,11 +170,12 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
                       {file.name}
                     </p>
                     <p className="text-xs font-medium text-[#cbc3d7]/60 mt-1">
-                      {file.size} • {file.lastModified}
+                      {formatFileSize(file.size)} • {new Date(file.lastModified).toLocaleDateString(dateLocale)}
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleDelete(index)}
                   className="text-[#cbc3d7]/30 hover:text-red-400 transition-colors p-1 shrink-0 cursor-pointer"
                 >

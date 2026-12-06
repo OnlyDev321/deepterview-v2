@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Play,
@@ -9,12 +9,15 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { sessionService } from "../../../services/sessionService";
 import { useInterviewRecording } from "../../../contexts/useInterviewRecording";
+import type { SessionStatus } from "../../../types";
 
 interface VideoFeedProps {
   sessionId?: number;
+  sessionStatus?: SessionStatus;
+  answeredCount?: number;
   hasMoreQuestions?: boolean;
   remainingQuestions?: number;
   onStartInterview?: () => void;
@@ -25,6 +28,8 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
   (
     {
       sessionId,
+      sessionStatus,
+      answeredCount = 0,
       hasMoreQuestions = true,
       remainingQuestions = 0,
       onStartInterview,
@@ -38,6 +43,11 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
     const [showEndConfirm, setShowEndConfirm] = useState(false);
     const [hasShownComplete, setHasShownComplete] = useState(false);
 
+    const onEndInterviewRef = useRef(onEndInterview);
+    useEffect(() => {
+      onEndInterviewRef.current = onEndInterview;
+    }, [onEndInterview]);
+
     const { t } = useTranslation();
     const navigate = useNavigate();
     const {
@@ -49,7 +59,6 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
     useEffect(() => {
       let interval: ReturnType<typeof setInterval> | null = null;
       if (isRecording) {
-        setRecordingTime(0);
         interval = setInterval(() => {
           setRecordingTime((prev) => prev + 1);
         }, 1000);
@@ -74,12 +83,14 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
     useEffect(() => {
       let isMounted = true;
       let activeStream: MediaStream | null = null;
+      const videoElement =
+        ref && typeof ref === "object" && "current" in ref ? ref.current : null;
 
       async function setupCamera() {
         try {
           const mediaStream = await navigator.mediaDevices.getUserMedia({
             video: true,
-            audio: true,
+            audio: false,
           });
 
           if (!isMounted) {
@@ -89,8 +100,8 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
 
           activeStream = mediaStream;
           setIsVideoOn(true);
-          if (ref && "current" in ref && ref.current) {
-            ref.current.srcObject = mediaStream;
+          if (videoElement) {
+            videoElement.srcObject = mediaStream;
           }
         } catch (err) {
           console.error("Error accessing camera:", err);
@@ -100,7 +111,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
         }
       }
 
-      setupCamera();
+      void setupCamera();
 
       return () => {
         isMounted = false;
@@ -109,26 +120,33 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
           activeStream.getTracks().forEach((track) => track.stop());
         }
 
-        if (ref && "current" in ref && ref.current) {
-          ref.current.srcObject = null;
+        if (videoElement) {
+          videoElement.srcObject = null;
         }
 
-        if (onEndInterview) {
-          onEndInterview();
-        }
+        onEndInterviewRef.current?.();
       };
-    }, []);
+    }, [ref]);
 
-    // Automatically stop session recording flag when there are no more questions left
+    // Automatically stop session recording & release Face HUD when all questions are answered
     useEffect(() => {
       if (isRecording && !hasMoreQuestions) {
         stopInterviewSession();
+        onEndInterviewRef.current?.();
         setHasShownComplete(true);
       }
     }, [isRecording, hasMoreQuestions, stopInterviewSession]);
 
+    const isFinishedStatus =
+      sessionStatus === "COMPLETED" || sessionStatus === "ABORTED";
+    const showCompleteOverlay =
+      hasShownComplete ||
+      (!hasMoreQuestions && sessionStatus === "IN_PROGRESS");
+
     const startRecording = async () => {
-      if (sessionId) {
+      if (isFinishedStatus || !hasMoreQuestions) return;
+
+      if (sessionId && sessionStatus !== "IN_PROGRESS") {
         try {
           await sessionService.startSession(sessionId);
         } catch (err) {
@@ -138,15 +156,17 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
         }
       }
 
+      setRecordingTime(0);
       startInterviewSession();
-      if (onStartInterview) {
-        onStartInterview();
-      }
+      onStartInterview?.();
     };
 
     const handleEndClick = () => {
       if (isEnding) return;
-      if (hasMoreQuestions && isRecording) {
+      if (
+        hasMoreQuestions &&
+        (isRecording || sessionStatus === "IN_PROGRESS")
+      ) {
         setShowEndConfirm(true);
       } else {
         void stopRecordingAndNavigate();
@@ -159,35 +179,44 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
       setShowEndConfirm(false);
 
       try {
-        stopInterviewSession();
-
-        if (sessionId) {
-          try {
-            await sessionService.endSession(sessionId);
-          } catch (err) {
-            console.error("Failed to end session via API:", err);
-            alert(t("video.alert_end_failed"));
-            setIsEnding(false);
-            return;
-          }
-
+        if (!sessionId || sessionStatus === "READY") {
+          stopInterviewSession();
           sessionStorage.removeItem("activeSessionId");
-
-          if (onEndInterview) {
-            onEndInterview();
-          }
-
-          navigate("/dashboard/practice/processing", {
-            state: { sessionId },
-          });
+          sessionStorage.removeItem("interviewActive");
+          onEndInterviewRef.current?.();
+          navigate("/dashboard");
           return;
         }
 
-        if (onEndInterview) {
-          onEndInterview();
+        if (isFinishedStatus) {
+          stopInterviewSession();
+          sessionStorage.removeItem("activeSessionId");
+          sessionStorage.removeItem("interviewActive");
+          onEndInterviewRef.current?.();
+          navigate("/dashboard/history");
+          return;
         }
 
-        navigate("/dashboard/history");
+        try {
+          await sessionService.endSession(sessionId);
+        } catch (err) {
+          console.error("Failed to end session via API:", err);
+          alert(t("video.alert_end_failed"));
+          return;
+        }
+
+        stopInterviewSession();
+        sessionStorage.removeItem("activeSessionId");
+        sessionStorage.removeItem("interviewActive");
+        onEndInterviewRef.current?.();
+
+        if (answeredCount === 0) {
+          navigate("/dashboard/history");
+        } else {
+          navigate("/dashboard/practice/processing", {
+            state: { sessionId },
+          });
+        }
       } finally {
         setIsEnding(false);
       }
@@ -231,25 +260,39 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
 
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4">
           <motion.button
-            whileHover={!isRecording && hasMoreQuestions ? { scale: 1.05 } : {}}
-            whileTap={!isRecording && hasMoreQuestions ? { scale: 0.95 } : {}}
+            whileHover={
+              !isRecording && hasMoreQuestions && !isFinishedStatus
+                ? { scale: 1.05 }
+                : {}
+            }
+            whileTap={
+              !isRecording && hasMoreQuestions && !isFinishedStatus
+                ? { scale: 0.95 }
+                : {}
+            }
             onClick={startRecording}
-            disabled={isRecording || isEnding || !hasMoreQuestions}
+            disabled={
+              isRecording || isEnding || !hasMoreQuestions || isFinishedStatus
+            }
             className={`px-6 py-4 rounded-full font-bold flex items-center gap-2 shadow-lg transition-all cursor-pointer ${
-              isRecording || !hasMoreQuestions
+              isRecording || !hasMoreQuestions || isFinishedStatus
                 ? "bg-[#191c1f] text-emerald-400 border border-emerald-500/30 shadow-none cursor-not-allowed opacity-80"
                 : "bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/30 hover:shadow-emerald-500/50"
             }`}
           >
             <Play
               size={20}
-              fill={isRecording || !hasMoreQuestions ? "none" : "currentColor"}
+              fill={
+                isRecording || !hasMoreQuestions || isFinishedStatus
+                  ? "none"
+                  : "currentColor"
+              }
               className={isRecording ? "animate-pulse text-emerald-400" : ""}
             />
             <span className="text-xs uppercase tracking-wider">
               {isRecording
                 ? t("video.btn_recording")
-                : !hasMoreQuestions
+                : !hasMoreQuestions || isFinishedStatus
                   ? t("video.btn_completed")
                   : t("video.btn_start")}
             </span>
@@ -260,7 +303,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
             whileTap={{ scale: 0.95 }}
             disabled={isEnding}
             animate={
-              hasShownComplete
+              showCompleteOverlay
                 ? {
                     boxShadow: [
                       "0 0 0px rgba(239,68,68,0.4)",
@@ -272,7 +315,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
                 : {}
             }
             transition={
-              hasShownComplete
+              showCompleteOverlay
                 ? { repeat: Infinity, duration: 1.4, ease: "easeInOut" }
                 : {}
             }
@@ -285,7 +328,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
 
         {/* Session Complete Overlay */}
         <AnimatePresence>
-          {hasShownComplete && (
+          {showCompleteOverlay && (
             <motion.div
               key="session-complete-overlay"
               initial={{ opacity: 0 }}
@@ -367,14 +410,14 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
                     <X size={16} className="text-[#cbc3d7]" />
                   </button>
                 </div>
-                <p
-                  className="text-sm text-[#cbc3d7]/70 leading-relaxed mb-2"
-                  dangerouslySetInnerHTML={{
-                    __html: t("video.end_remaining", {
-                      count: remainingQuestions,
-                    }),
-                  }}
-                />
+                <p className="text-sm text-[#cbc3d7]/70 leading-relaxed mb-2">
+                  <Trans
+                    i18nKey="video.end_remaining"
+                    values={{ count: remainingQuestions }}
+                    components={{ strong: <strong /> }}
+                    parent={null}
+                  />
+                </p>
                 <p className="text-sm text-[#cbc3d7]/50 leading-relaxed mb-6">
                   {t("video.end_confirm")}
                 </p>

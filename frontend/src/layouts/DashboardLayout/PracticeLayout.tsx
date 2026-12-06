@@ -53,8 +53,13 @@ const PracticeLayout = () => {
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isInterviewStarted, setIsInterviewStarted] = useState(false);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const tRef = useRef(t);
 
-  // Sync interview state to sessionStorage so Header (outside this tree) can read it
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
+  // Sync interview state to sessionStorage so Header/Sidebar (outside this tree) can read it
   useEffect(() => {
     if (isInterviewStarted) {
       sessionStorage.setItem("interviewActive", "true");
@@ -62,6 +67,13 @@ const PracticeLayout = () => {
       sessionStorage.removeItem("interviewActive");
     }
   }, [isInterviewStarted]);
+
+  // Ensure interviewActive flag is cleared if PracticeLayout unmounts mid-interview
+  useEffect(() => {
+    return () => {
+      sessionStorage.removeItem("interviewActive");
+    };
+  }, []);
 
   // Prevent tab close / refresh during interview
   useEffect(() => {
@@ -94,7 +106,7 @@ const PracticeLayout = () => {
       } catch (err) {
         console.error("Failed to load session:", err);
         if (!cancelled) {
-          alert(t("practice.loading_error"));
+          alert(tRef.current("practice.loading_error"));
           navigate("/dashboard");
         }
       } finally {
@@ -123,11 +135,27 @@ const PracticeLayout = () => {
     (session?.totalQuestions ?? 0) - answeredCount,
   );
 
-  const handleQuestionAnswered = useCallback(() => {
-    void sessionService
-      .getSessionDetail(sessionId!)
-      .then(setSession)
-      .catch(console.error);
+  const handleStartInterview = useCallback(() => {
+    setIsInterviewStarted(true);
+    setSession((prev) =>
+      prev && prev.status === "READY"
+        ? { ...prev, status: "IN_PROGRESS" }
+        : prev,
+    );
+  }, []);
+
+  const handleEndInterview = useCallback(() => {
+    setIsInterviewStarted(false);
+  }, []);
+
+  const handleQuestionAnswered = useCallback(async () => {
+    if (!sessionId) return;
+    try {
+      const detail = await sessionService.getSessionDetail(sessionId);
+      setSession(detail);
+    } catch (err) {
+      console.error("Failed to refresh session detail:", err);
+    }
   }, [sessionId]);
 
   if (!sessionId || isLoadingSession) {
@@ -174,10 +202,12 @@ const PracticeLayout = () => {
             <VideoFeed
               ref={videoRef}
               sessionId={sessionId}
+              sessionStatus={session?.status}
+              answeredCount={answeredCount}
               hasMoreQuestions={hasMoreQuestions}
               remainingQuestions={remainingQuestions}
-              onStartInterview={() => setIsInterviewStarted(true)}
-              onEndInterview={() => setIsInterviewStarted(false)}
+              onStartInterview={handleStartInterview}
+              onEndInterview={handleEndInterview}
             />
           </motion.div>
 

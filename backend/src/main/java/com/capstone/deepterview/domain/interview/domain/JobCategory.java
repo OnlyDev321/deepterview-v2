@@ -79,6 +79,7 @@ public class JobCategory extends BaseTimeEntity {
 	public void deactivate() {
 		this.active = false;
 	}
+	public void rename(String name) { this.name = name; }
 
 	public void softDelete(LocalDateTime deletedAt) {
 		this.deletedAt = deletedAt;

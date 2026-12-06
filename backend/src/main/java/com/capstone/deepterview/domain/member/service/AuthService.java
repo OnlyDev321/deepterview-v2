@@ -19,6 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 
 @Slf4j
 @Service
@@ -33,6 +37,8 @@ public class AuthService {
 
 	@Transactional
 	public void register(RegisterRequest request) {
+		String resolvedEmail = request.id().contains("@") ? request.id() : request.id() + "@local.deepterview.org";
+		if (userRepository.existsByEmail(resolvedEmail)) throw new CustomException(ErrorCode.CONFLICT, "이미 등록된 이메일입니다.");
 		if (userRepository.existsByLoginId(request.id())) {
 			throw new CustomException(ErrorCode.CONFLICT, "이미 존재하는 아이디입니다.");
 		}
@@ -45,6 +51,7 @@ public class AuthService {
 	@Transactional
 	public TokenResponse login(LoginRequest request) {
 		User user = userRepository.findByLoginId(request.id())
+				.filter(u -> u.getDeletedAt() == null)
 				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "아이디 또는 비밀번호가 일치하지 않습니다."));
 
 		if (user.getPassword() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
@@ -66,6 +73,7 @@ public class AuthService {
 		log.debug("issueTokensAndSaveRefresh 진입 - userId: {}, provider: {}", userId, provider);
 
 		User user = userRepository.findById(userId)
+				.filter(u -> u.getDeletedAt() == null)
 				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자입니다."));
 
 		UserOauth userOauth = userOauthRepository.findByProviderAndProviderId(provider, providerId)
@@ -75,9 +83,9 @@ public class AuthService {
 
 		String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getEmail());
 		String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
-		LocalDateTime expiresAt = LocalDateTime.now().plusNanos(jwtTokenProvider.getRefreshTokenExpirationMs() * 1_000_000);
+		LocalDateTime expiresAt = LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getRefreshTokenExpirationMs()));
 
-		userOauth.updateTokens(accessToken, refreshToken, expiresAt);
+		userOauth.updateTokens(null, hash(refreshToken), expiresAt);
 		log.debug("issueTokensAndSaveRefresh - 토큰 저장 완료 - userId: {}", userId);
 
 		return new TokenResponse(accessToken, refreshToken);
@@ -95,23 +103,26 @@ public class AuthService {
 			throw new CustomException(ErrorCode.UNAUTHORIZED, "refreshToken이 아닙니다.");
 		}
 
-		UserOauth userOauth = userOauthRepository.findByRefreshTokenAndTokenExpiresAtAfter(refreshToken, LocalDateTime.now())
+		UserOauth userOauth = userOauthRepository.findByRefreshTokenAndTokenExpiresAtAfter(hash(refreshToken), LocalDateTime.now())
 				.orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED, "만료되었거나 로그아웃된 refreshToken 입니다."));
 
 		User user = userOauth.getUser();
+		if (user.getDeletedAt() != null) {
+			throw new CustomException(ErrorCode.UNAUTHORIZED, "탈퇴한 사용자입니다.");
+		}
 		String newAccessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getEmail());
 		String newRefreshToken = jwtTokenProvider.createRefreshToken(user.getId());
-		LocalDateTime expiresAt = LocalDateTime.now().plusNanos(jwtTokenProvider.getRefreshTokenExpirationMs() * 1_000_000);
-		userOauth.updateTokens(newAccessToken, newRefreshToken, expiresAt);
+		LocalDateTime expiresAt = LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getRefreshTokenExpirationMs()));
+		userOauth.updateTokens(null, hash(newRefreshToken), expiresAt);
 
 		return new TokenResponse(newAccessToken, newRefreshToken);
 	}
 
 	@Transactional
 	public void logout(String refreshToken) {
-		UserOauth userOauth = userOauthRepository.findByRefreshToken(refreshToken)
+		UserOauth userOauth = userOauthRepository.findByRefreshToken(hash(refreshToken))
 				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "존재하지 않는 refreshToken 입니다."));
-		userOauth.clearRefreshToken();
+		userOauth.clearTokens();
 	}
 
 	@Transactional
@@ -128,10 +139,15 @@ public class AuthService {
 
 		String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getEmail());
 		String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
-		LocalDateTime expiresAt = LocalDateTime.now().plusNanos(jwtTokenProvider.getRefreshTokenExpirationMs() * 1_000_000);
-		userOauth.updateTokens(accessToken, refreshToken, expiresAt);
+		LocalDateTime expiresAt = LocalDateTime.now().plus(Duration.ofMillis(jwtTokenProvider.getRefreshTokenExpirationMs()));
+		userOauth.updateTokens(null, hash(refreshToken), expiresAt);
 
 		return new TokenResponse(accessToken, refreshToken);
+	}
+
+	private String hash(String token) {
+		try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))); }
+		catch (Exception e) { throw new IllegalStateException(e); }
 	}
 }
 

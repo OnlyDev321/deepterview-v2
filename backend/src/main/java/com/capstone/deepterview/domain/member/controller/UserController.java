@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -58,7 +59,7 @@ public class UserController {
 	)
 	public ApiResponse<MeResponse> updateProfile(
 			@AuthenticationPrincipal UserPrincipal principal,
-			@RequestBody UpdateProfileRequest request
+		@Valid @RequestBody UpdateProfileRequest request
 	) {
 		return ApiResponse.success(memberService.updateProfile(principal.getId(), request));
 	}

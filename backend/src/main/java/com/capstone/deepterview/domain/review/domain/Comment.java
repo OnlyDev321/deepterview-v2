@@ -21,7 +21,7 @@ import java.util.List;
 
 @Getter
 @Entity
-@Table(name = "review_comment")
+@Table(name = "review_comment", indexes = {@jakarta.persistence.Index(name = "idx_comment_review_created", columnList = "review_id, created_at")})
 @SQLRestriction("deleted_at is null")
 public class Comment extends BaseTimeEntity {
 

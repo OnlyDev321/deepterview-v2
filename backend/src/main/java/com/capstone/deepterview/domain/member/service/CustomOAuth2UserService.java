@@ -14,11 +14,13 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 @Slf4j
@@ -28,9 +30,9 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
 	private final UserRepository userRepository;
 	private final UserOauthRepository userOauthRepository;
+	private final TransactionTemplate transactionTemplate;
 
 	@Override
-	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
 		try {
 			String registrationId = userRequest.getClientRegistration().getRegistrationId();
@@ -50,7 +52,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 		}
 	}
 
-	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public Map<String, Object> upsertOAuthUser(String registrationId, Map<String, Object> rawAttributes) {
 		OAuthUserInfo userInfo = extractUserInfo(registrationId, rawAttributes);
 		if (userInfo.email() == null || userInfo.email().isBlank()
@@ -60,36 +61,80 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 			);
 		}
 
-		OAuthProvider provider = OAuthProvider.valueOf(registrationId.toUpperCase());
-		String displayName = (userInfo.name() == null || userInfo.name().isBlank())
+		OAuthProvider provider;
+		try {
+			provider = OAuthProvider.valueOf(registrationId.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new OAuth2AuthenticationException(
+					new OAuth2Error("unsupported_provider", "지원하지 않는 OAuth provider 입니다.", null)
+			);
+		}
+
+		String fallbackDisplayName = (userInfo.name() == null || userInfo.name().isBlank())
 				? userInfo.email().split("@")[0]
 				: userInfo.name();
 
-		User user = userRepository.findByEmail(userInfo.email())
-				.map(existingUser -> {
-					String currentImage = existingUser.getProfileImageUrl();
-					String nextImage = (currentImage == null || currentImage.isEmpty())
-							? userInfo.profileImageUrl()
-							: currentImage;
-					existingUser.updateProfile(displayName, nextImage);
-					return existingUser;
-				})
-				.orElseGet(() -> userRepository.save(User.of(userInfo.email(), displayName, userInfo.profileImageUrl())));
-		log.debug("OAuth2 user 저장 완료 - userId: {}", user.getId());
+		return transactionTemplate.execute(status -> {
+			User user = userOauthRepository.findByProviderAndProviderId(provider, userInfo.providerId())
+					.map(existingOauth -> {
+						User linkedUser = existingOauth.getUser();
+						preserveExistingProfile(linkedUser, fallbackDisplayName, userInfo.profileImageUrl());
+						return linkedUser;
+					})
+					.orElseGet(() -> createOrRejectUnlinkedUser(provider, userInfo, fallbackDisplayName));
 
-		userOauthRepository.findByProviderAndProviderId(provider, userInfo.providerId())
-				.orElseGet(() -> userOauthRepository.save(
-						UserOauth.of(user, provider, userInfo.providerId(), null, null, null))
+			log.debug("OAuth2 user 저장 완료 - userId: {}", user.getId());
+
+			Map<String, Object> attributes = new HashMap<>();
+			attributes.put("userId", user.getId());
+			attributes.put("email", user.getEmail());
+			attributes.put("name", user.getName());
+			attributes.put("profileImageUrl", user.getProfileImageUrl());
+			attributes.put("provider", provider.name());
+			attributes.put("providerId", userInfo.providerId());
+			return attributes;
+		});
+	}
+
+	private User createOrRejectUnlinkedUser(OAuthProvider provider, OAuthUserInfo userInfo, String fallbackDisplayName) {
+		Optional<User> existingByEmail = userRepository.findByEmail(userInfo.email());
+		User user;
+		if (existingByEmail.isPresent()) {
+			User existingUser = existingByEmail.get();
+			if (isLocalAccount(existingUser)) {
+				throw new OAuth2AuthenticationException(
+						new OAuth2Error("account_conflict", "이미 일반 계정으로 가입된 이메일입니다. 기존 계정으로 로그인해 주세요.", null)
 				);
+			}
+			preserveExistingProfile(existingUser, fallbackDisplayName, userInfo.profileImageUrl());
+			user = existingUser;
+		} else {
+			user = userRepository.save(User.of(userInfo.email(), fallbackDisplayName, userInfo.profileImageUrl()));
+		}
 
-		Map<String, Object> attributes = new HashMap<>();
-		attributes.put("userId", user.getId());
-		attributes.put("email", user.getEmail());
-		attributes.put("name", user.getName());
-		attributes.put("profileImageUrl", user.getProfileImageUrl());
-		attributes.put("provider", provider.name());
-		attributes.put("providerId", userInfo.providerId());
-		return attributes;
+		userOauthRepository.save(UserOauth.of(user, provider, userInfo.providerId(), null, null, null));
+		return user;
+	}
+
+	private boolean isLocalAccount(User user) {
+		if (user.getPassword() != null || (user.getLoginId() != null && !user.getLoginId().isBlank())) {
+			return true;
+		}
+		return userOauthRepository.findFirstByUser_Id(user.getId())
+				.map(oauth -> oauth.getProvider() == OAuthProvider.LOCAL)
+				.orElse(false);
+	}
+
+	private void preserveExistingProfile(User user, String fallbackDisplayName, String fallbackImageUrl) {
+		String nextName = (user.getName() == null || user.getName().isBlank())
+				? fallbackDisplayName
+				: user.getName();
+		String nextImage = (user.getProfileImageUrl() == null || user.getProfileImageUrl().isBlank())
+				? fallbackImageUrl
+				: user.getProfileImageUrl();
+		if (!Objects.equals(user.getName(), nextName) || !Objects.equals(user.getProfileImageUrl(), nextImage)) {
+			user.updateProfile(nextName, nextImage);
+		}
 	}
 
 	@SuppressWarnings("unchecked")

@@ -8,7 +8,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -22,6 +26,26 @@ public class SpeechMetricsService {
 			AnswerLanguage.ENGLISH, new String[]{"um", "uh", "like", "you know", "actually", "basically"},
 			AnswerLanguage.VIETNAMESE, new String[]{"ừ", "ờ", "à", "thì", "kiểu như", "nói chung"}
 	);
+
+	private record FillerPattern(String word, Pattern pattern) {}
+
+	private static final Map<AnswerLanguage, List<FillerPattern>> FILLER_PATTERNS;
+
+	static {
+		Map<AnswerLanguage, List<FillerPattern>> compiled = new EnumMap<>(AnswerLanguage.class);
+		FILLER_WORDS.forEach((lang, words) -> {
+			List<FillerPattern> patterns = new ArrayList<>(words.length);
+			for (String filler : words) {
+				String expression = "(?<![\\p{L}\\p{N}])"
+						+ Pattern.quote(filler.toLowerCase(Locale.ROOT))
+						+ "(?![\\p{L}\\p{N}])";
+				patterns.add(new FillerPattern(filler, Pattern.compile(expression)));
+			}
+			compiled.put(lang, List.copyOf(patterns));
+		});
+		FILLER_PATTERNS = Collections.unmodifiableMap(compiled);
+	}
+
 	private final SpeechAnalysisRepository speechAnalysisRepository;
 	private final ObjectMapper objectMapper;
 
@@ -30,12 +54,13 @@ public class SpeechMetricsService {
 			return;
 		}
 
+		AnswerLanguage safeLang = language != null ? language : AnswerLanguage.KOREAN;
 		String[] words = transcript.trim().split("\\s+");
 		float wpm = words.length * 60f / Math.max(durationSec, 1);
-		Map<String, Integer> fillers = countFillers(transcript, language);
+		Map<String, Integer> fillers = countFillers(transcript, safeLang);
 		int fillerCount = fillers.values().stream().mapToInt(Integer::intValue).sum();
 		float paceScore = paceScore(wpm);
-		String feedback = feedback(language, paceScore, fillerCount);
+		String feedback = feedback(safeLang, paceScore, fillerCount);
 		String fillerJson;
 		try {
 			fillerJson = objectMapper.writeValueAsString(fillers);
@@ -59,14 +84,19 @@ public class SpeechMetricsService {
 	}
 
 	private Map<String, Integer> countFillers(String transcript, AnswerLanguage language) {
+		AnswerLanguage safeLang = language != null ? language : AnswerLanguage.KOREAN;
 		Map<String, Integer> counts = new LinkedHashMap<>();
 		String normalized = transcript.toLowerCase(Locale.ROOT);
-		for (String filler : FILLER_WORDS.getOrDefault(language, FILLER_WORDS.get(AnswerLanguage.KOREAN))) {
-			String expression = "(?<![\\p{L}\\p{N}])" + Pattern.quote(filler.toLowerCase(Locale.ROOT)) + "(?![\\p{L}\\p{N}])";
-			Matcher matcher = Pattern.compile(expression).matcher(normalized);
+		List<FillerPattern> patterns = FILLER_PATTERNS.getOrDefault(safeLang, FILLER_PATTERNS.get(AnswerLanguage.KOREAN));
+		for (FillerPattern fp : patterns) {
+			Matcher matcher = fp.pattern().matcher(normalized);
 			int count = 0;
-			while (matcher.find()) count++;
-			if (count > 0) counts.put(filler, count);
+			while (matcher.find()) {
+				count++;
+			}
+			if (count > 0) {
+				counts.put(fp.word(), count);
+			}
 		}
 		return counts;
 	}
@@ -78,7 +108,8 @@ public class SpeechMetricsService {
 	}
 
 	private String feedback(AnswerLanguage language, float paceScore, int fillerCount) {
-		return switch (language) {
+		AnswerLanguage safeLang = language != null ? language : AnswerLanguage.KOREAN;
+		return switch (safeLang) {
 			case ENGLISH -> paceScore >= 80
 					? "Your speaking pace is clear. Keep filler words in check (" + fillerCount + " detected)."
 					: "Try to speak closer to 110–150 words per minute and reduce filler words (" + fillerCount + " detected).";

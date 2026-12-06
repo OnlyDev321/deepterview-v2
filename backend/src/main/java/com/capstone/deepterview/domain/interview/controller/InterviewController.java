@@ -54,7 +54,9 @@ public class InterviewController {
 			@RequestParam(required = false) SessionStatus status,
 			@RequestParam(required = false) Long jobCategoryId,
 			@RequestParam(required = false) Integer days) {
-		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+		int safePage = Math.max(0, page);
+		int safeSize = Math.max(1, Math.min(50, size));
+		Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
 		return ApiResponse.success(interviewService.getSessions(principal.getId(), status, jobCategoryId, days, pageable));
 	}
 

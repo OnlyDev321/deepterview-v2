@@ -19,8 +19,10 @@ import com.capstone.deepterview.global.exception.CustomException;
 import com.capstone.deepterview.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Objects;
@@ -29,14 +31,15 @@ import java.util.Optional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class ReportService {
 
     private final InterviewSessionRepository interviewSessionRepository;
     private final FeedbackReportRepository feedbackReportRepository;
     private final AnswerRepository answerRepository;
     private final LlmFeedbackService llmFeedbackService;
+    private final TransactionTemplate transactionTemplate;
 
+    @Transactional(readOnly = true)
     public SessionReportResponse getReport(Long userId, Long sessionId) {
         InterviewSession session = getOwnedSession(userId, sessionId);
         if (session.getStatus() != SessionStatus.COMPLETED) {
@@ -47,46 +50,107 @@ public class ReportService {
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "종합 리포트가 아직 생성되지 않았습니다."));
     }
 
-    @Transactional
     public SessionReportResponse generateOrGetReport(Long userId, Long sessionId) {
-        InterviewSession session = getOwnedSession(userId, sessionId);
+        record ReportPrep(
+                SessionReportResponse existingReport,
+                InterviewSession session,
+                List<Answer> answers,
+                AnswerLanguage language,
+                Float speechScore,
+                Float nonverbalScore,
+                Float contentScore,
+                Float overallScore,
+                Grade grade
+        ) {}
 
-        Optional<FeedbackReport> existing = feedbackReportRepository.findBySession_Id(sessionId);
-        if (existing.isPresent()) {
-            return SessionReportResponse.of(existing.get());
+        ReportPrep prep = transactionTemplate.execute(tx -> {
+            InterviewSession session = getOwnedSession(userId, sessionId);
+
+            Optional<FeedbackReport> existing = feedbackReportRepository.findBySession_Id(sessionId);
+            if (existing.isPresent()) {
+                return new ReportPrep(SessionReportResponse.of(existing.get()), null, null, null, null, null, null, null, null);
+            }
+
+            if (session.getStatus() != SessionStatus.COMPLETED) {
+                throw new CustomException(ErrorCode.VALIDATION_ERROR, "완료된 세션만 리포트를 생성할 수 있습니다.");
+            }
+
+            List<Answer> answers = answerRepository.findBySessionIdWithQuestionOrderByOrderNum(sessionId);
+            if (answers.isEmpty()) {
+                throw new CustomException(ErrorCode.VALIDATION_ERROR, "리포트를 생성하려면 최소 1개 이상의 답변이 필요합니다.");
+            }
+
+            // Initialize fields needed outside transaction for LLM prompt building
+            session.getJobTitle();
+            session.getSessionType();
+            AnswerLanguage language = session.getAnswerLanguage() != null ? session.getAnswerLanguage() : AnswerLanguage.KOREAN;
+            answers.forEach(a -> {
+                if (a.getQuestion() != null) {
+                    a.getQuestion().getContent();
+                }
+                if (a.getLlmFeedback() != null) {
+                    a.getLlmFeedback().getStrength();
+                    a.getLlmFeedback().getWeakness();
+                    a.getLlmFeedback().getImprovement();
+                }
+                if (a.getStarAnalysis() != null) {
+                    a.getStarAnalysis().getTotalScore();
+                }
+            });
+
+            Float speechScore = computeSpeechScore(answers);
+            Float nonverbalScore = computeNonverbalScore(answers);
+            Float contentScore = computeContentScore(answers);
+            Float overallScore = computeOverallScore(speechScore, nonverbalScore, contentScore);
+            Grade grade = computeGrade(overallScore);
+
+            return new ReportPrep(null, session, answers, language, speechScore, nonverbalScore, contentScore, overallScore, grade);
+        });
+
+        if (prep.existingReport() != null) {
+            return prep.existingReport();
         }
 
-        if (session.getStatus() != SessionStatus.COMPLETED) {
-            throw new CustomException(ErrorCode.VALIDATION_ERROR, "완료된 세션만 리포트를 생성할 수 있습니다.");
+        LlmReportSummary summary;
+        try {
+            summary = llmFeedbackService.generateReportSummary(prep.session(), prep.answers(), prep.language());
+        } catch (CustomException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("LLM 종합 리포트 요약 생성 실패 sessionId={}", sessionId, e);
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR,
+                    "AI 리포트 요약을 일시적으로 생성할 수 없습니다. 잠시 후 다시 시도해 주세요.");
         }
 
-        List<Answer> answers = answerRepository.findBySessionIdWithQuestionOrderByOrderNum(sessionId);
+        try {
+            return transactionTemplate.execute(tx -> {
+                Optional<FeedbackReport> concurrent = feedbackReportRepository.findBySession_Id(sessionId);
+                if (concurrent.isPresent()) {
+                    return SessionReportResponse.of(concurrent.get());
+                }
 
-        if (answers.isEmpty()) {
-            throw new CustomException(ErrorCode.VALIDATION_ERROR, "리포트를 생성하려면 최소 1개 이상의 답변이 필요합니다.");
+                InterviewSession managedSession = interviewSessionRepository.getReferenceById(sessionId);
+                FeedbackReport report = feedbackReportRepository.save(FeedbackReport.create(
+                        managedSession,
+                        prep.speechScore(),
+                        prep.nonverbalScore(),
+                        prep.contentScore(),
+                        prep.overallScore(),
+                        prep.grade(),
+                        summary.strengthSummary(),
+                        summary.weaknessSummary(),
+                        summary.improvementPriority(),
+                        summary.aiSummary()));
+
+                return SessionReportResponse.of(report);
+            });
+        } catch (DataIntegrityViolationException e) {
+            return transactionTemplate.execute(tx ->
+                    feedbackReportRepository.findBySession_Id(sessionId)
+                            .map(SessionReportResponse::of)
+                            .orElseThrow(() -> e)
+            );
         }
-
-        Float speechScore = computeSpeechScore(answers);
-        Float nonverbalScore = computeNonverbalScore(answers);
-        Float contentScore = computeContentScore(answers);
-        Float overallScore = computeOverallScore(speechScore, nonverbalScore, contentScore);
-        Grade grade = computeGrade(overallScore);
-
-        LlmReportSummary summary = generateReportSummarySafely(session, answers);
-
-        FeedbackReport report = feedbackReportRepository.save(FeedbackReport.create(
-                session,
-                speechScore,
-                nonverbalScore,
-                contentScore,
-                overallScore,
-                grade,
-                summary.strengthSummary(),
-                summary.weaknessSummary(),
-                summary.improvementPriority(),
-                summary.aiSummary()));
-
-        return SessionReportResponse.of(report);
     }
 
     private Float computeSpeechScore(List<Answer> answers) {
@@ -128,8 +192,8 @@ public class ReportService {
                 .map(Answer::getStarAnalysis)
                 .filter(Objects::nonNull)
                 .map(StarAnalysis::getTotalScore)
-                .filter(Objects::nonNull)
-                .map(s -> s / 40f * 100f) // totalScore 최대 40점 → 0~100 정규화
+                .filter(score -> score != null && Float.isFinite(score))
+                .map(s -> Math.max(0f, Math.min(40f, s)) / 40f * 100f) // totalScore 최대 40점 → 0~100 정규화
                 .toList();
         return scores.isEmpty() ? null
                 : (float) scores.stream().mapToDouble(Float::doubleValue).average().orElse(0);
@@ -165,32 +229,6 @@ public class ReportService {
         if (score >= 65)
             return Grade.C;
         return Grade.D;
-    }
-
-    private LlmReportSummary generateReportSummarySafely(InterviewSession session, List<Answer> answers) {
-        try {
-            return llmFeedbackService.generateReportSummary(session, answers, session.getAnswerLanguage());
-        } catch (Exception e) {
-            log.error("LLM 종합 리포트 요약 생성 실패 sessionId={}", session.getId(), e);
-            var lang = session.getAnswerLanguage();
-            String fallbackStrength = lang == AnswerLanguage.KOREAN ? "답변 데이터가 저장되었습니다. AI 요약은 일시적으로 생성할 수 없습니다." :
-                    lang == AnswerLanguage.ENGLISH ? "Answer data has been saved. AI summary is temporarily unavailable." :
-                    "Dữ liệu câu trả lời đã được lưu. Tóm tắt AI tạm thời không khả dụng.";
-            String fallbackWeakness = lang == AnswerLanguage.KOREAN ? "LLM API 연결 또는 API 키 설정을 확인해 주세요." :
-                    lang == AnswerLanguage.ENGLISH ? "Please check the LLM API connection or API key configuration." :
-                    "Vui lòng kiểm tra kết nối API LLM hoặc cấu hình khóa API.";
-            String fallbackImprovement = lang == AnswerLanguage.KOREAN ? "LLM API 설정 후 리포트를 다시 생성해 주세요." :
-                    lang == AnswerLanguage.ENGLISH ? "Please configure the API and regenerate the report." :
-                    "Vui lòng cấu hình API và tạo lại báo cáo.";
-            String fallbackAiSummary = lang == AnswerLanguage.KOREAN ? "면접 세션 기록 완료 (AI 요약 보류)" :
-                    lang == AnswerLanguage.ENGLISH ? "Interview session recorded (AI summary pending)" :
-                    "Phiên phỏng vấn đã ghi lại (tóm tắt AI đang chờ xử lý)";
-            return new LlmReportSummary(
-                    fallbackStrength,
-                    fallbackWeakness,
-                    fallbackImprovement,
-                    fallbackAiSummary);
-        }
     }
 
     private InterviewSession getOwnedSession(Long userId, Long sessionId) {

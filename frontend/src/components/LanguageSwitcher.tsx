@@ -25,7 +25,8 @@ const LanguageSwitcher = () => {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  const current = LANGUAGES.find((l) => l.code === i18n.language) ?? LANGUAGES[0];
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
+  const current = LANGUAGES.find((l) => l.code === normalizedLang) ?? LANGUAGES[0];
 
   const handleChange = (code: LangCode) => {
     i18n.changeLanguage(code);
@@ -48,7 +49,7 @@ const LanguageSwitcher = () => {
               key={lang.code}
               onClick={() => handleChange(lang.code)}
               className={`w-full px-4 py-2.5 text-xs text-left transition cursor-pointer ${
-                i18n.language === lang.code
+                normalizedLang === lang.code
                   ? "text-[#cebdff] bg-white/5"
                   : "text-white hover:bg-white/10"
               }`}

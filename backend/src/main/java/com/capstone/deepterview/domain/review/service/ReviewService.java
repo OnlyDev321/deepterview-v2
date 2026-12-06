@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -121,6 +122,9 @@ public class ReviewService {
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
         Comment parent = commentRepository.findById(parentId)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
+        if (!parent.getReview().getId().equals(reviewId)) {
+            throw new CustomException(ErrorCode.VALIDATION_ERROR, "해당 게시글의 댓글이 아닙니다.");
+        }
 
         Comment actualParent = parent;
         String content = request.content();
@@ -136,20 +140,61 @@ public class ReviewService {
     }
 
     @Transactional
-    public void deleteComment(Long userId, Long commentId) {
+    public void deleteComment(Long userId, Long reviewId, Long commentId) {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
+        if (!comment.getReview().getId().equals(reviewId)) {
+            throw new CustomException(ErrorCode.VALIDATION_ERROR, "해당 게시글의 댓글이 아닙니다.");
+        }
         if (!comment.getAuthor().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "자신의 댓글만 삭제할 수 있습니다.");
         }
-        comment.softDelete(LocalDateTime.now());
+        softDeleteCommentTree(comment, LocalDateTime.now());
+    }
+
+    @Transactional
+    public ReactionSummary toggleCommentReaction(Long userId, Long reviewId, Long commentId, ToggleReactionRequest request) {
+        return toggleReactionInternal(userId, ReactionTargetType.COMMENT, commentId, reviewId, request);
     }
 
     @Transactional
     public ReactionSummary toggleReaction(Long userId, ReactionTargetType targetType, Long targetId, ToggleReactionRequest request) {
+        return toggleReactionInternal(userId, targetType, targetId, null, request);
+    }
+
+    private ReactionSummary toggleReactionInternal(Long userId, ReactionTargetType targetType, Long targetId,
+                                                   Long expectedReviewId, ToggleReactionRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
-        Emoji emoji = Emoji.valueOf(request.emoji());
+        Emoji emoji;
+        try {
+            emoji = Emoji.valueOf(request.emoji().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new CustomException(ErrorCode.VALIDATION_ERROR, "유효하지 않은 이모지입니다.");
+        }
+
+        Long contentOwnerId;
+        String referenceName;
+        NotificationType notificationType;
+        Long notificationReviewId;
+        if (targetType == ReactionTargetType.REVIEW) {
+            Review review = reviewRepository.findById(targetId)
+                    .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
+            contentOwnerId = review.getAuthor().getId();
+            referenceName = "게시글";
+            notificationType = NotificationType.REVIEW_REACTION;
+            notificationReviewId = targetId;
+        } else {
+            Comment comment = commentRepository.findById(targetId)
+                    .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
+            if (expectedReviewId != null && !comment.getReview().getId().equals(expectedReviewId)) {
+                throw new CustomException(ErrorCode.VALIDATION_ERROR, "해당 게시글의 댓글이 아닙니다.");
+            }
+            contentOwnerId = comment.getAuthor().getId();
+            referenceName = "댓글";
+            notificationType = NotificationType.COMMENT_REACTION;
+            notificationReviewId = comment.getReview().getId();
+        }
 
         var existing = reactionRepository.findByUserIdAndTargetTypeAndTargetId(userId, targetType, targetId);
         boolean shouldNotify = false;
@@ -168,21 +213,20 @@ public class ReviewService {
         }
 
         if (shouldNotify) {
-            if (targetType == ReactionTargetType.REVIEW) {
-                Review review = reviewRepository.findById(targetId)
-                        .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
-                notificationService.notifyReactionToggled(user, review.getAuthor().getId(),
-                        "bài viết", NotificationType.REVIEW_REACTION, targetId);
-            } else {
-                Comment comment = commentRepository.findById(targetId)
-                        .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
-                notificationService.notifyReactionToggled(user, comment.getAuthor().getId(),
-                        "bình luận", NotificationType.COMMENT_REACTION, comment.getReview().getId());
-            }
+            notificationService.notifyReactionToggled(user, contentOwnerId, referenceName, notificationType, notificationReviewId);
         }
 
         List<Reaction> reactions = reactionRepository.findByTargetTypeAndTargetId(targetType, targetId);
         return ReactionSummary.of(reactions, userId);
+    }
+
+    private void softDeleteCommentTree(Comment comment, LocalDateTime deletedAt) {
+        if (comment.getDeletedAt() == null) {
+            comment.softDelete(deletedAt);
+        }
+        for (Comment reply : comment.getReplies()) {
+            softDeleteCommentTree(reply, deletedAt);
+        }
     }
 
     private Map<String, Long> loadReactionCounts(ReactionTargetType targetType, Long targetId) {

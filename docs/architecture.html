@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deepterview v2 · System Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:      #111417;
+      --color-paper-2:    #191c1f;
+      --color-ink:        #e1e2e7;
+      --color-muted:      #cbc3d7;
+      --color-soft:       #9d96ad;
+      --color-rule:       rgba(225, 226, 231, 0.12);
+      --color-accent:     #cebdff;
+      --color-link:       #7bd0ff;
+      --font-sans:        'Inter', system-ui, sans-serif;
+      --font-serif:       'Instrument Serif', serif;
+      --font-mono:        'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.6rem, 2.4vw + 0.75rem, 2.15rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: var(--color-muted);
+      margin-bottom: 1.75rem;
+    }
+
+    .colophon {
+      margin-top: 1.5rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--color-rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-soft);
+    }
+
+    svg { width: 100%; min-width: 1200px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Deepterview v2 · Living Diagram</p>
+    <h1>Deepterview v2 Production Architecture</h1>
+    <p class="subtitle">Browser-side MediaPipe &amp; Web Speech client on Vercel connected to Spring Boot 3.5, MySQL 8.0, and SSU FactChat on Railway.</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deepterview-architecture-title deepterview-architecture-desc">
+        <title id="deepterview-architecture-title">Deepterview v2 Production Architecture</title>
+        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview.me communicating over HTTPS with the Spring Boot API on api.deepterview.me, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
+          </marker>
+        </defs>
+
+        <!-- Clean Deepterview obsidian paper -->
+        <rect width="100%" height="100%" fill="#111417"/>
+
+        <!-- ZONES (drawn first, behind arrows and nodes) -->
+        <!-- Zone 1: Client & Edge -->
+        <rect x="40" y="40" width="264" height="448" rx="8"
+              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+        <rect x="56" y="44" width="184" height="12" rx="2" fill="#15181b"/>
+        <text x="148" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">CLIENT · DEEPTERVIEW.ME</text>
+
+        <!-- Zone 2: Railway API -->
+        <rect x="424" y="40" width="296" height="448" rx="8"
+              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+        <rect x="440" y="44" width="212" height="12" rx="2" fill="#15181b"/>
+        <text x="546" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">RAILWAY · API.DEEPTERVIEW.ME</text>
+
+        <!-- Zone 3: Data & External Services -->
+        <rect x="864" y="40" width="296" height="448" rx="8"
+              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+        <rect x="880" y="44" width="144" height="12" rx="2" fill="#15181b"/>
+        <text x="952" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.14em">DATA &amp; EXTERNAL</text>
+
+        <!-- CONNECTORS (drawn before nodes, 100% orthogonal & zero crossings) -->
+        <!-- C1: Candidate Browser -> React 19 SPA -->
+        <line x1="172" y1="184" x2="172" y2="320" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- C2: Candidate Browser -> Security & OAuth2 -->
+        <line x1="284" y1="144" x2="444" y2="144" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- C3: React 19 SPA -> Interview & Eval Core (primary flow) -->
+        <line x1="284" y1="360" x2="444" y2="360" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- C4: Security & OAuth2 -> Interview & Eval Core -->
+        <line x1="572" y1="184" x2="572" y2="320" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- C5: Security & OAuth2 -> Google / Kakao OAuth2 -->
+        <line x1="700" y1="116" x2="884" y2="116" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- C6: Security & OAuth2 -> MySQL 8.0 -->
+        <path d="M 700,164 H 752 Q 760,164 760,172 V 196 Q 760,204 768,204 H 884"
+              fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- C7: Interview & Eval Core -> MySQL 8.0 -->
+        <path d="M 700,340 H 752 Q 760,340 760,332 V 248 Q 760,240 768,240 H 884"
+              fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- C8: Interview & Eval Core -> SSU FactChat Gateway (primary AI flow) -->
+        <path d="M 700,360 H 788 Q 796,360 796,352 V 332 Q 796,324 804,324 H 884"
+              fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- C9: Interview & Eval Core -> Avatar Storage (static volume) -->
+        <path d="M 700,380 H 752 Q 760,380 760,388 V 420 Q 760,428 768,428 H 884"
+              fill="none" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- ARROW LABELS (opaque paper mask, 8px gap from connector stroke, all <= 14 chars) -->
+        <!-- Label C1 -->
+        <rect x="180" y="244" width="68" height="12" rx="2" fill="#15181b"/>
+        <text x="214" y="253" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">LOAD SPA</text>
+
+        <!-- Label C2 -->
+        <rect x="316" y="124" width="96" height="12" rx="2" fill="#111417"/>
+        <text x="364" y="133" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">OAUTH2 / JWT</text>
+
+        <!-- Label C3 -->
+        <rect x="312" y="340" width="104" height="12" rx="2" fill="#111417"/>
+        <text x="364" y="349" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">REST + METRICS</text>
+
+        <!-- Label C4 -->
+        <rect x="580" y="244" width="88" height="12" rx="2" fill="#15181b"/>
+        <text x="624" y="253" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">AUTH CONTEXT</text>
+
+        <!-- Label C5 -->
+        <rect x="740" y="96" width="104" height="12" rx="2" fill="#111417"/>
+        <text x="792" y="105" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">OIDC CALLBACK</text>
+
+        <!-- Label C6 -->
+        <rect x="776" y="184" width="80" height="12" rx="2" fill="#111417"/>
+        <text x="816" y="193" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">TOKEN HASH</text>
+
+        <!-- Label C7 -->
+        <rect x="780" y="220" width="72" height="12" rx="2" fill="#111417"/>
+        <text x="816" y="229" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">JPA / SQL</text>
+
+        <!-- Label C8 -->
+        <rect x="804" y="304" width="60" height="12" rx="2" fill="#111417"/>
+        <text x="834" y="313" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">CHAT LLM</text>
+
+        <!-- Label C9 -->
+        <rect x="784" y="408" width="64" height="12" rx="2" fill="#111417"/>
+        <text x="816" y="417" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
+              text-anchor="middle" letter-spacing="0.06em">AVATARS</text>
+
+        <!-- NODES (8 total <= 9 budget; opaque paper mask + styled box) -->
+        <!-- Node 1: Candidate Browser (input) -->
+        <rect x="60" y="104" width="224" height="80" rx="6" fill="#111417"/>
+        <rect x="60" y="104" width="224" height="80" rx="6" fill="rgba(203,195,215,0.10)" stroke="#9d96ad" stroke-width="1"/>
+        <rect x="68" y="112" width="36" height="12" rx="2" fill="transparent" stroke="rgba(157,150,173,0.45)" stroke-width="0.8"/>
+        <text x="86" y="121" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+        <text x="172" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Candidate Browser</text>
+        <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MediaPipe HUD · Web Speech</text>
+
+        <!-- Node 2: React 19 SPA (edge/external) -->
+        <rect x="60" y="320" width="224" height="80" rx="6" fill="#111417"/>
+        <rect x="60" y="320" width="224" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+        <rect x="68" y="328" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+        <text x="90" y="337" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VERCEL</text>
+        <text x="172" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">React 19 SPA</text>
+        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · Vite 8</text>
+
+        <!-- Node 3: Security & OAuth2 (backend) -->
+        <rect x="444" y="104" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="444" y="104" width="256" height="80" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+        <rect x="452" y="112" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+        <text x="470" y="121" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+        <text x="572" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Security &amp; OAuth2</text>
+        <text x="572" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">JWT · Signed Cookie · CORS</text>
+
+        <!-- Node 4: Interview & Eval Core (focal accent #1) -->
+        <rect x="444" y="320" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="444" y="320" width="256" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+        <rect x="452" y="328" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+        <text x="470" y="337" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="572" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Interview &amp; Eval Core</text>
+        <text x="572" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Spring Boot 3.5 · Speech · PDF</text>
+
+        <!-- Node 5: Google / Kakao OAuth2 (external) -->
+        <rect x="884" y="76" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="884" y="76" width="256" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+        <rect x="892" y="84" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+        <text x="910" y="93" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OIDC</text>
+        <text x="1012" y="118" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Google / Kakao OAuth2</text>
+        <text x="1012" y="136" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">One-Time Code Exchange</text>
+
+        <!-- Node 6: MySQL 8.0 (store) -->
+        <rect x="884" y="180" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="884" y="180" width="256" height="80" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+        <rect x="892" y="188" width="28" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+        <text x="906" y="197" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="1012" y="222" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">MySQL 8.0</text>
+        <text x="1012" y="240" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway · 16 JPA Tables</text>
+
+        <!-- Node 7: SSU FactChat Gateway (focal accent #2) -->
+        <rect x="884" y="284" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="884" y="284" width="256" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+        <rect x="892" y="292" width="32" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+        <text x="908" y="301" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="1012" y="326" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">SSU FactChat Gateway</text>
+        <text x="1012" y="344" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI API · claude-haiku-5-5</text>
+
+        <!-- Node 8: Avatar Storage (store) -->
+        <rect x="884" y="388" width="256" height="80" rx="6" fill="#111417"/>
+        <rect x="884" y="388" width="256" height="80" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+        <rect x="892" y="396" width="32" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+        <text x="908" y="405" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VOL</text>
+        <text x="1012" y="430" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Avatar Storage</text>
+        <text x="1012" y="448" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway Volume · /uploads</text>
+
+        <!-- LEGEND STRIP (horizontal bottom strip outside diagram area) -->
+        <line x1="40" y1="516" x2="1160" y2="516" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+        <text x="40" y="536" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="552" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+        <text x="60" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Focal AI / Core</text>
+
+        <rect x="176" y="552" width="14" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+        <text x="196" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Backend API</text>
+
+        <rect x="296" y="552" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+        <text x="316" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Data store</text>
+
+        <rect x="408" y="552" width="14" height="10" rx="2" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+        <text x="428" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Edge / OAuth</text>
+
+        <rect x="532" y="552" width="14" height="10" rx="2" fill="rgba(203,195,215,0.10)" stroke="#9d96ad" stroke-width="1"/>
+        <text x="552" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Client</text>
+
+        <line x1="628" y1="557" x2="656" y2="557" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="664" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">HTTPS / OAuth</text>
+
+        <line x1="780" y1="557" x2="808" y2="557" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="816" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Primary AI flow</text>
+
+        <line x1="944" y1="557" x2="972" y2="557" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="980" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Volume / static</text>
+      </svg>
+    </div>
+
+    <div class="colophon">
+      <span>deepterview-v2 · docs/architecture.html</span>
+      <span>Palette: Deepterview Dark (#111417 · #cebdff · #7bd0ff) · Last synced: 2026-12-07</span>
+    </div>
+  </div>
+</body>
+</html>

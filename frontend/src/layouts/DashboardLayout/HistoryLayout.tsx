@@ -61,6 +61,10 @@ const HistoryLayout = () => {
   const [shareState, setShareState] = useState<{ shareToken: string; shareEnabled: boolean } | null>(null);
   const [jobCategories, setJobCategories] = useState<JobCategory[]>([]);
 
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
+  const dateLocale =
+    normalizedLang === "ko" ? "ko-KR" : normalizedLang === "vi" ? "vi-VN" : "en-US";
+
   // Filters: sessionStorage persists across navigation (not across tabs)
   const STORAGE_KEY = "historyFilters";
   const loadFilter = (key: string, fallback: string) => {
@@ -75,8 +79,8 @@ const HistoryLayout = () => {
   const initDays = () => {
     const url = searchParams.get("days");
     if (url) return url;
-    const saved = loadFilter("days", "0");
-    return saved === "null" ? "0" : saved;
+    const saved = loadFilter("days", "all");
+    return saved === "null" ? "all" : saved;
   };
   const initCategory = () => {
     const url = searchParams.get("category");
@@ -100,29 +104,30 @@ const HistoryLayout = () => {
   const selectedDays = daysParam === "all" || daysParam === "null" ? null : parseDays(daysParam);
   const selectedJobCategoryId = categoryParam === "all" || categoryParam === "null" ? null : parseCategory(categoryParam);
 
-  const updateFilter = (key: string, val: string) => {
+  const updateFilter = useCallback((key: string, val: string) => {
     const params = new URLSearchParams(searchParams);
     params.set(key, val);
     setSearchParams(params, { replace: true });
     saveFilter(key, val);
-  };
+  }, [searchParams, setSearchParams]);
 
   const setDaysFilter = useCallback((days: number | null) => {
     const val = days == null ? "all" : String(days);
     setDaysParamState(val);
     updateFilter("days", val);
-  }, [searchParams, setSearchParams]);
+  }, [updateFilter]);
 
   const setCategoryFilter = useCallback((categoryId: number | null) => {
     const val = categoryId == null ? "all" : String(categoryId);
     setCategoryParamState(val);
     updateFilter("category", val);
-  }, [searchParams, setSearchParams]);
+  }, [updateFilter]);
 
-  const loadSessionsList = async (
+  const loadSessionsList = useCallback(async (
     shouldAutoSelect: boolean = true,
     categoryId?: number | null,
-    days?: number | null
+    days?: number | null,
+    preferredSessionId?: number,
   ) => {
     try {
       setIsLoadingList(true);
@@ -133,12 +138,18 @@ const HistoryLayout = () => {
       const completedSessions = res.content || [];
       setSessions(completedSessions);
 
-      if (shouldAutoSelect && completedSessions.length > 0) {
-        setSelectedSessionId(completedSessions[0].sessionId);
+      if (preferredSessionId) {
+        setSelectedSessionId(preferredSessionId);
       } else if (completedSessions.length === 0) {
         setSelectedSessionId(null);
         setSessionDetail(null);
         setSessionReport(null);
+      } else if (shouldAutoSelect) {
+        setSelectedSessionId((prev) =>
+          prev != null && completedSessions.some((s) => s.sessionId === prev)
+            ? prev
+            : completedSessions[0].sessionId,
+        );
       }
     } catch (err: unknown) {
       console.error("Failed to load sessions:", err);
@@ -146,13 +157,13 @@ const HistoryLayout = () => {
     } finally {
       setIsLoadingList(false);
     }
-  };
+  }, [selectedJobCategoryId, selectedDays, t]);
 
   const loadSessionData = useCallback(async (sessionId: number) => {
     try {
       setIsLoadingDetail(true);
       const [detail, report] = await Promise.all([
-        sessionService.getSessionDetail(sessionId, i18n.language),
+        sessionService.getSessionDetail(sessionId, normalizedLang),
         reportService.getSessionReport(sessionId).catch(() => null),
       ]);
 
@@ -163,23 +174,27 @@ const HistoryLayout = () => {
     } finally {
       setIsLoadingDetail(false);
     }
-  }, []);
+  }, [normalizedLang]);
 
   useEffect(() => {
-    void loadSessionsList(!focusSessionId);
-    void jobCategoryService.getJobCategories(i18n.language).then(setJobCategories).catch(console.error);
-  }, [i18n.language]);
-
-  useEffect(() => {
-    void loadSessionsList(true, selectedJobCategoryId, selectedDays);
-  }, [selectedJobCategoryId, selectedDays]);
+    let cancelled = false;
+    void jobCategoryService
+      .getJobCategories(normalizedLang)
+      .then((data) => {
+        if (!cancelled) setJobCategories(data);
+      })
+      .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedLang]);
 
   useEffect(() => {
     if (focusSessionId) {
-      setSelectedSessionId(focusSessionId);
       window.history.replaceState({}, document.title);
     }
-  }, [focusSessionId]);
+    void loadSessionsList(!focusSessionId, selectedJobCategoryId, selectedDays, focusSessionId);
+  }, [focusSessionId, selectedJobCategoryId, selectedDays, loadSessionsList]);
 
   useEffect(() => {
     if (!selectedSessionId) return;
@@ -210,7 +225,7 @@ const HistoryLayout = () => {
       id: String(s.sessionId),
       company: t("common.company_name"),
       role: s.jobTitle,
-      date: new Date(s.createdAt).toLocaleDateString(i18n.language === "ko" ? "ko-KR" : i18n.language === "vi" ? "vi-VN" : "en-US", {
+      date: new Date(s.createdAt).toLocaleDateString(dateLocale, {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -218,14 +233,16 @@ const HistoryLayout = () => {
       duration: (() => {
         const startTime = s.startedAt || s.createdAt;
         if (!s.endedAt || !startTime) return t("history.duration_zero");
-        const diffMs =
-          new Date(s.endedAt).getTime() - new Date(startTime).getTime();
+        const diffMs = Math.max(
+          0,
+          new Date(s.endedAt).getTime() - new Date(startTime).getTime(),
+        );
         const totalSeconds = Math.floor(diffMs / 1000);
         const minutes = Math.floor(totalSeconds / 60);
         const seconds = totalSeconds % 60;
         return t("history.duration_format", { minutes, seconds });
       })(),
-      score: s.overallScore ? Math.round(s.overallScore) : 0,
+      score: s.overallScore != null ? Math.round(s.overallScore) : 0,
       questionCount: 0,
       qaPairs: [],
     }));
@@ -254,7 +271,7 @@ const HistoryLayout = () => {
       company: t("common.company_name"),
       role: sessionDetail.jobTitle,
       date: sessionDetail.startedAt
-        ? new Date(sessionDetail.startedAt).toLocaleDateString(i18n.language === "ko" ? "ko-KR" : i18n.language === "vi" ? "vi-VN" : "en-US", {
+        ? new Date(sessionDetail.startedAt).toLocaleDateString(dateLocale, {
             year: "numeric",
             month: "long",
             day: "numeric",
@@ -265,17 +282,20 @@ const HistoryLayout = () => {
       duration: (() => {
         if (!sessionDetail.startedAt || !sessionDetail.endedAt)
           return t("history.duration_zero");
-        const diffMs =
+        const diffMs = Math.max(
+          0,
           new Date(sessionDetail.endedAt).getTime() -
-          new Date(sessionDetail.startedAt).getTime();
+            new Date(sessionDetail.startedAt).getTime(),
+        );
         const totalSeconds = Math.floor(diffMs / 1000);
         const minutes = Math.floor(totalSeconds / 60);
         const seconds = totalSeconds % 60;
         return t("history.duration_format", { minutes, seconds });
       })(),
-      score: sessionReport?.overallScore
-        ? Math.round(sessionReport.overallScore)
-        : 0,
+      score:
+        sessionReport?.overallScore != null
+          ? Math.round(sessionReport.overallScore)
+          : 0,
       questionCount: sessionDetail.totalQuestions,
       qaPairs: mappedPairs,
     };
@@ -283,13 +303,10 @@ const HistoryLayout = () => {
 
   // Navigations
   const handleNavigateToAnalysis = (answerId: number) => {
-    if (selectedSessionId) {
-      navigate(
-        `/dashboard/history/${selectedSessionId}/analytics?answerId=${answerId}`,
-      );
-    } else {
-      navigate(`/dashboard/analytics?answerId=${answerId}`);
-    }
+    if (!selectedSessionId) return;
+    navigate(
+      `/dashboard/history/${selectedSessionId}/analytics?answerId=${answerId}`,
+    );
   };
 
   const handleViewReport = () => {

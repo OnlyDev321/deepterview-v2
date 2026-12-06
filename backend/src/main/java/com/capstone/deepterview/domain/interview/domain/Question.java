@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Entity
-@Table(name = "question")
+@Table(name = "question", indexes = {@Index(name = "idx_question_session_order", columnList = "session_id, order_num")})
 @SQLRestriction("deleted_at is null")
 public class Question extends BaseTimeEntity {
 

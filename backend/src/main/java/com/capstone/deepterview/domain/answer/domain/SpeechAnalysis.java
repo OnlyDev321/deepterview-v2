@@ -34,7 +34,7 @@ public class SpeechAnalysis extends BaseTimeEntity {
 	@Column(name = "clarity_score")
 	private Float clarityScore;
 
-	@Lob
+	@Column(name = "feedback", columnDefinition = "TEXT")
 	private String feedback;
 
 	protected SpeechAnalysis() {

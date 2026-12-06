@@ -10,11 +10,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class NonverbalFeedbackService {
+	private static final int MAX_EMOTION_DISTRIBUTION_ENTRIES = 10;
+	private static final int MAX_EMOTION_KEY_LENGTH = 32;
+
 	private final NonverbalAnalysisRepository nonverbalAnalysisRepository;
 	private final ObjectMapper objectMapper;
 
@@ -27,9 +32,10 @@ public class NonverbalFeedbackService {
 		Float headStability = clamp(metrics.headStabilityScore());
 
 		String distributionJson = null;
-		if (metrics.emotionDistribution() != null) {
+		Map<String, Double> sanitizedDistribution = sanitizeEmotionDistribution(metrics.emotionDistribution());
+		if (!sanitizedDistribution.isEmpty()) {
 			try {
-				distributionJson = objectMapper.writeValueAsString(metrics.emotionDistribution());
+				distributionJson = objectMapper.writeValueAsString(sanitizedDistribution);
 			} catch (Exception ignored) {
 				// Omit invalid distribution map while preserving numeric metrics.
 			}
@@ -48,7 +54,37 @@ public class NonverbalFeedbackService {
 	}
 
 	private Float clamp(Float score) {
-		return score == null ? null : Math.max(0f, Math.min(100f, score));
+		if (score == null || !Float.isFinite(score)) {
+			return null;
+		}
+		return Math.max(0f, Math.min(100f, score));
+	}
+
+	private Map<String, Double> sanitizeEmotionDistribution(Map<String, Double> raw) {
+		if (raw == null || raw.isEmpty()) {
+			return Map.of();
+		}
+		Map<String, Double> sanitized = new LinkedHashMap<>();
+		for (Map.Entry<String, Double> entry : raw.entrySet()) {
+			String key = entry.getKey();
+			Double value = entry.getValue();
+			if (key == null || key.isBlank() || value == null
+					|| !Double.isFinite(value) || !Float.isFinite(value.floatValue())) {
+				continue;
+			}
+			String normalizedKey = key.trim().toUpperCase(Locale.ROOT);
+			if ("SURPRISED".equals(normalizedKey)) {
+				normalizedKey = "SURPRISE";
+			}
+			if (normalizedKey.length() > MAX_EMOTION_KEY_LENGTH) {
+				normalizedKey = normalizedKey.substring(0, MAX_EMOTION_KEY_LENGTH);
+			}
+			if (!sanitized.containsKey(normalizedKey) && sanitized.size() >= MAX_EMOTION_DISTRIBUTION_ENTRIES) {
+				continue;
+			}
+			sanitized.merge(normalizedKey, value, Double::sum);
+		}
+		return sanitized;
 	}
 
 	private Emotion normalizeEmotion(String value) {

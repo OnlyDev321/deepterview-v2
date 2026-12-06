@@ -75,6 +75,11 @@ public class JwtTokenProvider {
 		}
 	}
 
+	public boolean validateAccessToken(String token) {
+		try { return validateToken(token) && "ACCESS".equals(parseClaims(token).get("type", String.class)); }
+		catch (Exception e) { return false; }
+	}
+
 	public Claims parseClaims(String token) {
 		return Jwts.parserBuilder()
 				.setSigningKey(secretKey)

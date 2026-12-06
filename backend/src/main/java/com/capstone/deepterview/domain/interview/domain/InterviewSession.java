@@ -16,7 +16,7 @@ import static com.capstone.deepterview.domain.interview.domain.AnswerLanguage.KO
 
 @Getter
 @Entity
-@Table(name = "interview_session")
+@Table(name = "interview_session", indexes = {@Index(name = "idx_session_user_created", columnList = "user_id, created_at")})
 @SQLRestriction("deleted_at is null")
 public class InterviewSession extends BaseTimeEntity {
 

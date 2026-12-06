@@ -15,11 +15,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LlmFeedbackService {
+
+    private static final Pattern CODE_FENCE_OPEN_PATTERN = Pattern.compile("(?i)```(?:[a-z0-9_-]+)?\\s*");
+    private static final Pattern CODE_FENCE_CLOSE_PATTERN = Pattern.compile("```\\s*");
 
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
@@ -451,13 +455,14 @@ public class LlmFeedbackService {
     );
 
     public LlmAnalysisResult generateAnalysis(String transcript, String questionText, AnswerLanguage lang) {
-        String promptTemplate = ANALYSIS_PROMPTS.getOrDefault(lang, ANALYSIS_PROMPTS.get(AnswerLanguage.KOREAN));
+        AnswerLanguage safeLang = safeLang(lang);
+        String promptTemplate = ANALYSIS_PROMPTS.getOrDefault(safeLang, ANALYSIS_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(questionText, transcript);
 
         String response;
         try {
             response = chatClient.prompt()
-                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
                     .user(prompt)
                     .call()
                     .content();
@@ -477,58 +482,67 @@ public class LlmFeedbackService {
             if (parsed.feedback() == null || (parsed.feedback().strength() == null && parsed.feedback().weakness() == null && parsed.feedback().improvement() == null)) {
                 throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 분석 응답 형식이 올바르지 않습니다.");
             }
-            return parsed;
+            return new LlmAnalysisResult(parsed.feedback(), sanitizeStar(parsed.star()));
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("Failed to parse LLM analysis JSON, falling back to raw feedback text: {}", e.getMessage());
-            var feedbackPart = new LlmAnalysisResult.FeedbackPart(cleaned, null, null, List.of());
-            return new LlmAnalysisResult(feedbackPart, null);
+            log.warn("Failed to parse LLM analysis JSON: {}", e.getMessage());
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 분석 응답 형식이 올바르지 않습니다.");
         }
     }
 
     public LlmReportSummary generateReportSummary(InterviewSession session, List<Answer> answers, AnswerLanguage lang) {
+        AnswerLanguage safeLang = safeLang(lang);
         StringBuilder qaSection = new StringBuilder();
         AtomicInteger index = new AtomicInteger(1);
 
-        answers.forEach(answer -> {
-            int i = index.getAndIncrement();
-            qaSection.append("### Q").append(i).append(". ")
-                    .append(answer.getQuestion().getContent()).append("\n");
-            qaSection.append(label(lang, LABEL_ANSWER))
-                    .append(answer.getTranscript() != null ? answer.getTranscript() : "(none)").append("\n");
+        if (answers != null) {
+            answers.forEach(answer -> {
+                int i = index.getAndIncrement();
+                qaSection.append("### Q").append(i).append(". ")
+                        .append(answer.getQuestion().getContent()).append("\n");
+                qaSection.append(label(safeLang, LABEL_ANSWER))
+                        .append(answer.getTranscript() != null ? answer.getTranscript() : "(none)").append("\n");
 
-            if (answer.getLlmFeedback() != null) {
-                var f = answer.getLlmFeedback();
-                qaSection.append(label(lang, LABEL_STRENGTH)).append(f.getStrength()).append("\n");
-                qaSection.append(label(lang, LABEL_WEAKNESS)).append(f.getWeakness()).append("\n");
-                qaSection.append(label(lang, LABEL_IMPROVEMENT)).append(f.getImprovement()).append("\n");
-            }
-            if (answer.getStarAnalysis() != null) {
-                var s = answer.getStarAnalysis();
-                qaSection.append(String.format(
-                        label(lang, LABEL_STAR_SCORE),
-                        s.getTotalScore() != null ? s.getTotalScore() : 0f));
-            }
-            qaSection.append("\n");
-        });
+                if (answer.getLlmFeedback() != null) {
+                    var f = answer.getLlmFeedback();
+                    qaSection.append(label(safeLang, LABEL_STRENGTH)).append(f.getStrength()).append("\n");
+                    qaSection.append(label(safeLang, LABEL_WEAKNESS)).append(f.getWeakness()).append("\n");
+                    qaSection.append(label(safeLang, LABEL_IMPROVEMENT)).append(f.getImprovement()).append("\n");
+                }
+                if (answer.getStarAnalysis() != null) {
+                    var s = answer.getStarAnalysis();
+                    qaSection.append(String.format(
+                            Locale.ROOT,
+                            label(safeLang, LABEL_STAR_SCORE),
+                            s.getTotalScore() != null ? s.getTotalScore() : 0f));
+                }
+                qaSection.append("\n");
+            });
+        }
 
-        String promptTemplate = REPORT_PROMPTS.getOrDefault(lang, REPORT_PROMPTS.get(AnswerLanguage.KOREAN));
+        String promptTemplate = REPORT_PROMPTS.getOrDefault(safeLang, REPORT_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(
                 session.getJobTitle(),
                 session.getSessionType(),
-                answers.size(),
+                answers != null ? answers.size() : 0,
                 qaSection
         );
 
-        String response = chatClient.prompt()
-                .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
-                .user(prompt)
-                .call()
-                .content();
+        String response;
+        try {
+            response = chatClient.prompt()
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .user(prompt)
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            log.error("LLM report summary call failed sessionId={}", session.getId(), e);
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 리포트 요약을 일시적으로 생성할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+        }
 
         if (response == null || response.isBlank()) {
-            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "LLM 리포트 응답이 비어 있습니다.");
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 리포트 요약을 일시적으로 생성할 수 없습니다. 잠시 후 다시 시도해 주세요.");
         }
 
         String cleaned = extractJsonObject(response);
@@ -543,18 +557,40 @@ public class LlmFeedbackService {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            return new LlmReportSummary(cleaned, null, null, null);
+            log.warn("Failed to parse LLM report summary JSON sessionId={}: {}", session.getId(), e.getMessage());
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 리포트 요약을 일시적으로 생성할 수 없습니다. 잠시 후 다시 시도해 주세요.");
         }
+    }
+
+    private LlmAnalysisResult.StarPart sanitizeStar(LlmAnalysisResult.StarPart star) {
+        if (star == null) {
+            return null;
+        }
+        return new LlmAnalysisResult.StarPart(
+                clampStarScore(star.situationScore()),
+                clampStarScore(star.taskScore()),
+                clampStarScore(star.actionScore()),
+                clampStarScore(star.resultScore()),
+                star.situationFeedback(),
+                star.taskFeedback(),
+                star.actionFeedback(),
+                star.resultFeedback()
+        );
+    }
+
+    private Float clampStarScore(Float score) {
+        if (score == null || !Float.isFinite(score)) {
+            return null;
+        }
+        return Math.max(0f, Math.min(10f, score));
     }
 
     private String extractJsonObject(String raw) {
         if (raw == null || raw.isBlank()) {
             return "{}";
         }
-        String cleaned = raw
-                .replaceAll("```json\\s*", "")
-                .replaceAll("```\\s*", "")
-                .trim();
+        String cleaned = CODE_FENCE_OPEN_PATTERN.matcher(raw).replaceAll("");
+        cleaned = CODE_FENCE_CLOSE_PATTERN.matcher(cleaned).replaceAll("").trim();
         int start = cleaned.indexOf('{');
         int end = cleaned.lastIndexOf('}');
         if (start >= 0 && end > start) {
@@ -564,22 +600,23 @@ public class LlmFeedbackService {
     }
 
     public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang) {
+        AnswerLanguage safeLang = safeLang(lang);
         String careerLabel = careerYears == 0
-                ? CAREER_LABEL.getOrDefault(lang, CAREER_LABEL.get(AnswerLanguage.KOREAN))
-                : careerYears + CAREER_YEARS.getOrDefault(lang, CAREER_YEARS.get(AnswerLanguage.KOREAN));
-        String conditions = buildConditions(pastQuestions, lang,
-                mainCondition(lang, false));
+                ? CAREER_LABEL.getOrDefault(safeLang, CAREER_LABEL.get(AnswerLanguage.KOREAN))
+                : careerYears + CAREER_YEARS.getOrDefault(safeLang, CAREER_YEARS.get(AnswerLanguage.KOREAN));
+        String conditions = buildConditions(pastQuestions, safeLang,
+                mainCondition(safeLang, false));
 
-        String promptTemplate = INITIAL_QUESTION_PROMPTS.getOrDefault(lang, INITIAL_QUESTION_PROMPTS.get(AnswerLanguage.KOREAN));
+        String promptTemplate = INITIAL_QUESTION_PROMPTS.getOrDefault(safeLang, INITIAL_QUESTION_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(
                 jobCategory, jobTitle, careerLabel,
-                formatPastQuestionsSection(pastQuestions, lang),
+                formatPastQuestionsSection(pastQuestions, safeLang),
                 conditions
         );
 
         try {
             String response = chatClient.prompt()
-                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
                     .user(prompt)
                     .call()
                     .content();
@@ -587,33 +624,34 @@ public class LlmFeedbackService {
                 return response.trim();
             }
         } catch (Exception e) {
-            // Fallback in case of AI service errors
+            log.warn("LLM initial question generation failed, using fallback: {}", e.getMessage());
         }
-        String fallback = FALLBACK_INITIAL.getOrDefault(lang, FALLBACK_INITIAL.get(AnswerLanguage.KOREAN));
+        String fallback = FALLBACK_INITIAL.getOrDefault(safeLang, FALLBACK_INITIAL.get(AnswerLanguage.KOREAN));
         return String.format(fallback, jobCategory, careerLabel);
     }
 
     public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, String resumeContent, List<String> pastQuestions, AnswerLanguage lang) {
+        AnswerLanguage safeLang = safeLang(lang);
         if (resumeContent == null || resumeContent.trim().isEmpty()) {
-            return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, lang);
+            return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang);
         }
 
         String careerLabel = careerYears == 0
-                ? CAREER_LABEL.getOrDefault(lang, CAREER_LABEL.get(AnswerLanguage.KOREAN))
-                : careerYears + CAREER_YEARS.getOrDefault(lang, CAREER_YEARS.get(AnswerLanguage.KOREAN));
-        String conditions = buildConditions(pastQuestions, lang,
-                mainCondition(lang, true));
+                ? CAREER_LABEL.getOrDefault(safeLang, CAREER_LABEL.get(AnswerLanguage.KOREAN))
+                : careerYears + CAREER_YEARS.getOrDefault(safeLang, CAREER_YEARS.get(AnswerLanguage.KOREAN));
+        String conditions = buildConditions(pastQuestions, safeLang,
+                mainCondition(safeLang, true));
 
-        String promptTemplate = INITIAL_QUESTION_RESUME_PROMPTS.getOrDefault(lang, INITIAL_QUESTION_RESUME_PROMPTS.get(AnswerLanguage.KOREAN));
+        String promptTemplate = INITIAL_QUESTION_RESUME_PROMPTS.getOrDefault(safeLang, INITIAL_QUESTION_RESUME_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(
                 jobCategory, jobTitle, careerLabel, resumeContent,
-                formatPastQuestionsSection(pastQuestions, lang),
+                formatPastQuestionsSection(pastQuestions, safeLang),
                 conditions
         );
 
         try {
             String response = chatClient.prompt()
-                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
                     .user(prompt)
                     .call()
                     .content();
@@ -621,20 +659,21 @@ public class LlmFeedbackService {
                 return response.trim();
             }
         } catch (Exception e) {
-            // Fallback in case of AI service errors
+            log.warn("LLM initial question (with resume) generation failed, falling back: {}", e.getMessage());
         }
-        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, lang);
+        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang);
     }
 
     private String mainCondition(AnswerLanguage lang, boolean hasResume) {
+        AnswerLanguage safeLang = safeLang(lang);
         if (hasResume) {
-            return switch (lang) {
+            return switch (safeLang) {
                 case KOREAN -> "- 지원자의 이력서/포트폴리오에 기재된 주요 프로젝트, 기술 스택, 경험을 분석하여 해당 직무(상세 직무명 및 경력)에 가장 중요하고 검증이 필요한 핵심 기술 질문 1개만 정중하고 자연스러운 구어체 말투로 생성해 주세요.";
                 case ENGLISH -> "- Analyze the candidate's resume/portfolio (key projects, tech stack, experience) and generate 1 core technical question that is most important and needs verification for the given job and career level. Write in a polite, natural conversational tone.";
                 case VIETNAMESE -> "- Phân tích sơ yếu lý lịch/portfolio của ứng viên (dự án chính, công nghệ, kinh nghiệm) và tạo 1 câu hỏi kỹ thuật cốt lõi quan trọng nhất cần xác minh cho công việc và cấp độ kinh nghiệm đã cho. Viết bằng giọng điệu lịch sự, tự nhiên.";
             };
         }
-        return switch (lang) {
+        return switch (safeLang) {
             case KOREAN -> "- 지원자의 이력서가 없으므로 해당 직무와 경력 연차에 맞는 핵심적이고 실제 면접에서 자주 나오는 핵심 기술 질문 1개만 정중하고 자연스러운 구어체 말투로 생성해 주세요.";
             case ENGLISH -> "- Since there is no resume, generate 1 core technical question that is appropriate for the job and career level and commonly asked in real interviews. Write in a polite, natural conversational tone.";
             case VIETNAMESE -> "- Vì không có sơ yếu lý lịch, hãy tạo 1 câu hỏi kỹ thuật cốt lõi phù hợp với công việc và cấp độ kinh nghiệm, thường được hỏi trong các buổi phỏng vấn thực tế. Viết bằng giọng điệu lịch sự, tự nhiên.";
@@ -643,7 +682,8 @@ public class LlmFeedbackService {
 
     private String formatPastQuestionsSection(List<String> pastQuestions, AnswerLanguage lang) {
         if (pastQuestions == null || pastQuestions.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder(PAST_QUESTIONS_HEADER.getOrDefault(lang, PAST_QUESTIONS_HEADER.get(AnswerLanguage.KOREAN)));
+        AnswerLanguage safeLang = safeLang(lang);
+        StringBuilder sb = new StringBuilder(PAST_QUESTIONS_HEADER.getOrDefault(safeLang, PAST_QUESTIONS_HEADER.get(AnswerLanguage.KOREAN)));
         for (int i = 0; i < pastQuestions.size(); i++) {
             sb.append(i + 1).append(". ").append(pastQuestions.get(i)).append("\n");
         }
@@ -651,17 +691,23 @@ public class LlmFeedbackService {
     }
 
     private String buildConditions(List<String> pastQuestions, AnswerLanguage lang, String mainCondition) {
+        AnswerLanguage safeLang = safeLang(lang);
         StringBuilder sb = new StringBuilder();
-        if (!pastQuestions.isEmpty()) {
-            sb.append(PAST_QUESTIONS_DUPLICATE.getOrDefault(lang, PAST_QUESTIONS_DUPLICATE.get(AnswerLanguage.KOREAN)));
+        if (pastQuestions != null && !pastQuestions.isEmpty()) {
+            sb.append(PAST_QUESTIONS_DUPLICATE.getOrDefault(safeLang, PAST_QUESTIONS_DUPLICATE.get(AnswerLanguage.KOREAN)));
         }
         sb.append(mainCondition).append("\n");
-        sb.append(NO_EXTRA_TEXT.getOrDefault(lang, NO_EXTRA_TEXT.get(AnswerLanguage.KOREAN)));
+        sb.append(NO_EXTRA_TEXT.getOrDefault(safeLang, NO_EXTRA_TEXT.get(AnswerLanguage.KOREAN)));
         return sb.toString();
     }
 
+    private static AnswerLanguage safeLang(AnswerLanguage lang) {
+        return lang != null ? lang : AnswerLanguage.KOREAN;
+    }
+
     private static String label(AnswerLanguage lang, Map<AnswerLanguage, String> map) {
-        return map.getOrDefault(lang, map.get(AnswerLanguage.KOREAN));
+        AnswerLanguage safeLang = safeLang(lang);
+        return map.getOrDefault(safeLang, map.get(AnswerLanguage.KOREAN));
     }
 
     private static boolean isTimeoutResponse(String userResponse) {
@@ -675,16 +721,17 @@ public class LlmFeedbackService {
     }
 
     public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang) {
+        AnswerLanguage safeLang = safeLang(lang);
         if (isTimeoutResponse(userResponse)) {
-            return FALLBACK_TIMEOUT.getOrDefault(lang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
+            return FALLBACK_TIMEOUT.getOrDefault(safeLang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
         }
 
-        String promptTemplate = FOLLOW_UP_PROMPTS.getOrDefault(lang, FOLLOW_UP_PROMPTS.get(AnswerLanguage.KOREAN));
+        String promptTemplate = FOLLOW_UP_PROMPTS.getOrDefault(safeLang, FOLLOW_UP_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(previousQuestion, userResponse);
 
         try {
             String response = chatClient.prompt()
-                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
                     .user(prompt)
                     .call()
                     .content();
@@ -692,26 +739,27 @@ public class LlmFeedbackService {
                 return response.trim();
             }
         } catch (Exception e) {
-            // Fallback in case of AI service errors
+            log.warn("LLM follow-up question generation failed, using fallback: {}", e.getMessage());
         }
-        return FALLBACK_FOLLOW_UPS.getOrDefault(lang, FALLBACK_FOLLOW_UPS.get(AnswerLanguage.KOREAN));
+        return FALLBACK_FOLLOW_UPS.getOrDefault(safeLang, FALLBACK_FOLLOW_UPS.get(AnswerLanguage.KOREAN));
     }
 
     public String generateFollowUpQuestion(String previousQuestion, String userResponse, String resumeContent, AnswerLanguage lang) {
+        AnswerLanguage safeLang = safeLang(lang);
         if (resumeContent == null || resumeContent.trim().isEmpty()) {
-            return generateFollowUpQuestion(previousQuestion, userResponse, lang);
+            return generateFollowUpQuestion(previousQuestion, userResponse, safeLang);
         }
 
         if (isTimeoutResponse(userResponse)) {
-            return FALLBACK_TIMEOUT.getOrDefault(lang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
+            return FALLBACK_TIMEOUT.getOrDefault(safeLang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
         }
 
-        String promptTemplate = FOLLOW_UP_RESUME_PROMPTS.getOrDefault(lang, FOLLOW_UP_RESUME_PROMPTS.get(AnswerLanguage.KOREAN));
+        String promptTemplate = FOLLOW_UP_RESUME_PROMPTS.getOrDefault(safeLang, FOLLOW_UP_RESUME_PROMPTS.get(AnswerLanguage.KOREAN));
         String prompt = promptTemplate.formatted(resumeContent, previousQuestion, userResponse);
 
         try {
             String response = chatClient.prompt()
-                    .system(SYSTEM_PROMPTS.getOrDefault(lang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                    .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
                     .user(prompt)
                     .call()
                     .content();
@@ -719,8 +767,8 @@ public class LlmFeedbackService {
                 return response.trim();
             }
         } catch (Exception e) {
-            // Fallback in case of AI service errors
+            log.warn("LLM follow-up question (with resume) generation failed, falling back: {}", e.getMessage());
         }
-        return generateFollowUpQuestion(previousQuestion, userResponse, lang);
+        return generateFollowUpQuestion(previousQuestion, userResponse, safeLang);
     }
 }

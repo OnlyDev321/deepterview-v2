@@ -13,7 +13,7 @@ const MyinfoLayout = () => {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<UserProfile>({
     name: "",
-    email: "kimdongju123@gmail.com",
+    email: "",
     loginId: "",
     profileImageUrl: "",
     bio: "",
@@ -21,7 +21,7 @@ const MyinfoLayout = () => {
   });
   const [isSaving, setIsSaving] = useState(false);
   const navigate = useNavigate();
-  const { logout, setUser } = useContext(AuthContext);
+  const { logout, user, setUser } = useContext(AuthContext);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -53,6 +53,15 @@ const MyinfoLayout = () => {
     try {
       const avatarUrl = await authService.uploadAvatar(file);
       handleFieldChange("profileImageUrl", avatarUrl);
+      if (user) {
+        const nextUser = { ...user, profileImageUrl: avatarUrl };
+        setUser(nextUser);
+        try {
+          localStorage.setItem("user", JSON.stringify(nextUser));
+        } catch {
+          /* noop */
+        }
+      }
     } catch (error) {
       console.error("Failed to upload avatar:", error);
       alert(t("myinfo.avatar_upload_failed"));

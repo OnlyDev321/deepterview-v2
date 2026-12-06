@@ -9,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.List;
 @Getter
 @Entity
 @Table(name = "user")
-@SQLRestriction("deleted_at is null")
 public class User extends BaseTimeEntity {
 
 	@Id
@@ -69,6 +67,12 @@ public class User extends BaseTimeEntity {
 
 	public void softDelete(java.time.LocalDateTime deletedAt) {
 		this.deletedAt = deletedAt;
+		this.name = "탈퇴한 사용자";
+		this.email = "withdrawn-" + id + "@deleted.deepterview.invalid";
+		this.loginId = "withdrawn-" + id;
+		this.profileImageUrl = null;
+		this.bio = null;
+		this.password = null;
 	}
 
 	public void updateProfile(String name, String profileImageUrl) {

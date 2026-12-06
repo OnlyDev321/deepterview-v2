@@ -14,14 +14,13 @@ import {
   AtSign,
   Reply,
 } from "lucide-react";
-import { useState, useContext, useEffect, useRef, useCallback } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../services/AuthContext";
 import { sessionService } from "../services/sessionService";
 import { notificationService } from "../services/notificationService";
 import {
   getNotifications as getSessionNotifications,
-  getUnreadCount as getSessionUnreadCount,
   markAsRead as markSessionRead,
   markAllAsRead as markAllSessionRead,
   dismissAll as dismissAllSession,
@@ -59,15 +58,17 @@ const Header = ({
   const [isOpen, setIsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [sessionNotifs, setSessionNotifs] = useState<AnalysisNotification[]>(
-    [],
+    () => getSessionNotifications(),
   );
   const [reviewNotifs, setReviewNotifs] = useState<NotificationResponse[]>([]);
   const [notifTitles, setNotifTitles] = useState<Record<number, string>>({});
   const [loadingTitles, setLoadingTitles] = useState(false);
   const [reviewUnread, setReviewUnread] = useState(0);
   const notifRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
 
-  const dateLocale = localeMap[i18n.language] || "ko-KR";
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
+  const dateLocale = localeMap[normalizedLang] || "ko-KR";
 
   const getNotifContent = (n: NotificationResponse) => {
     const keyMap: Record<string, string> = {
@@ -96,39 +97,95 @@ const Header = ({
     return n.content;
   };
 
-  const refreshNotifications = useCallback(async () => {
-    setSessionNotifs(getSessionNotifications());
-    try {
-      const [reviews, unread] = await Promise.all([
-        notificationService.getNotifications(),
-        notificationService.getUnreadCount(),
-      ]);
-      setReviewNotifs(reviews);
-      setReviewUnread(unread);
-    } catch {
-      // backend not available
-    }
-  }, []);
-
   useEffect(() => {
-    if (!isLogged) return;
-    refreshNotifications();
-    const handle = setInterval(refreshNotifications, 5000);
-    return () => clearInterval(handle);
-  }, [isLogged, refreshNotifications]);
+    if (!isLogged || !isDashBoardPage) return;
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
+    let cancelled = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const fetchNotifs = async () => {
+      if (document.hidden || cancelled) return;
+      const localNotifs = getSessionNotifications();
+      try {
+        const [reviews, unread] = await Promise.all([
+          notificationService.getNotifications(),
+          notificationService.getUnreadCount(),
+        ]);
+        if (cancelled) return;
+        setSessionNotifs(localNotifs);
+        setReviewNotifs(reviews);
+        setReviewUnread(unread);
+      } catch {
+        if (!cancelled) {
+          setSessionNotifs(localNotifs);
+        }
       }
     };
-    if (notifOpen) document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [notifOpen]);
 
-  const unreadCount = getSessionUnreadCount() + reviewUnread;
+    const startPolling = () => {
+      if (intervalId !== null) return;
+      intervalId = setInterval(() => {
+        void fetchNotifs();
+      }, 15000);
+    };
+
+    const stopPolling = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopPolling();
+      } else {
+        void fetchNotifs();
+        startPolling();
+      }
+    };
+
+    if (!document.hidden) {
+      void fetchNotifs();
+      startPolling();
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isLogged, isDashBoardPage]);
+
+  // Close dropdowns on outside click or Escape
+  useEffect(() => {
+    if (!notifOpen && !isOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (notifOpen && notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (isOpen && avatarRef.current && !avatarRef.current.contains(target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notifOpen, isOpen]);
+
+  const unreadCount =
+    sessionNotifs.filter((n) => !n.read).length + reviewUnread;
 
   const handleBellClick = async () => {
     const next = !notifOpen;
@@ -139,19 +196,22 @@ const Header = ({
       const ids = notifs.map((n) => n.sessionId);
       if (ids.length > 0) {
         setLoadingTitles(true);
-        const titles: Record<number, string> = {};
-        await Promise.all(
-          ids.map(async (id) => {
-            try {
-              const detail = await sessionService.getSessionDetail(id);
-              titles[id] = detail.jobTitle;
-            } catch {
-              titles[id] = t("header.session_title_fallback", { id });
-            }
-          }),
-        );
-        setNotifTitles((prev) => ({ ...prev, ...titles }));
-        setLoadingTitles(false);
+        try {
+          const titles: Record<number, string> = {};
+          await Promise.all(
+            ids.map(async (id) => {
+              try {
+                const detail = await sessionService.getSessionDetail(id, normalizedLang);
+                titles[id] = detail.jobTitle;
+              } catch {
+                titles[id] = t("header.session_title_fallback", { id });
+              }
+            }),
+          );
+          setNotifTitles((prev) => ({ ...prev, ...titles }));
+        } finally {
+          setLoadingTitles(false);
+        }
       }
     }
   };
@@ -166,6 +226,7 @@ const Header = ({
   const handleSessionNotifClick = (n: AnalysisNotification) => {
     if (!confirmLeaveInterview()) return;
     markSessionRead(n.id);
+    setSessionNotifs(getSessionNotifications());
     setNotifOpen(false);
     navigate("/dashboard/history", {
       state: { focusSessionId: n.sessionId },
@@ -175,33 +236,45 @@ const Header = ({
   const handleReviewNotifClick = async (n: NotificationResponse) => {
     if (!confirmLeaveInterview()) return;
     if (!n.isRead) {
-      await notificationService.markAsRead(n.id);
-      setReviewNotifs((prev) =>
-        prev.map((r) => (r.id === n.id ? { ...r, isRead: true } : r)),
-      );
-      setReviewUnread((prev) => Math.max(0, prev - 1));
+      try {
+        await notificationService.markAsRead(n.id);
+        setReviewNotifs((prev) =>
+          prev.map((r) => (r.id === n.id ? { ...r, isRead: true } : r)),
+        );
+        setReviewUnread((prev) => Math.max(0, prev - 1));
+      } catch (err) {
+        console.error("Failed to mark notification as read:", err);
+      }
     }
     setNotifOpen(false);
     navigate("/", { state: { openReviewId: n.referenceId } });
   };
 
   const handleMarkAllRead = async () => {
-    await Promise.all([
-      notificationService.markAllAsRead(),
-      Promise.resolve(markAllSessionRead()),
-    ]);
-    setReviewNotifs((prev) => prev.map((r) => ({ ...r, isRead: true })));
-    setReviewUnread(0);
-    setSessionNotifs(getSessionNotifications());
+    try {
+      await Promise.all([
+        notificationService.markAllAsRead(),
+        Promise.resolve(markAllSessionRead()),
+      ]);
+      setReviewNotifs((prev) => prev.map((r) => ({ ...r, isRead: true })));
+      setReviewUnread(0);
+      setSessionNotifs(getSessionNotifications());
+    } catch (err) {
+      console.error("Failed to mark all notifications as read:", err);
+    }
   };
 
   const handleDismissAll = async () => {
-    await notificationService.deleteAllNotifications();
-    dismissAllSession();
-    setReviewNotifs([]);
-    setSessionNotifs([]);
-    setNotifTitles({});
-    setReviewUnread(0);
+    try {
+      await notificationService.deleteAllNotifications();
+      dismissAllSession();
+      setReviewNotifs([]);
+      setSessionNotifs([]);
+      setNotifTitles({});
+      setReviewUnread(0);
+    } catch (err) {
+      console.error("Failed to dismiss all notifications:", err);
+    }
   };
 
   const NOTIF_ICONS: Record<string, React.ReactNode> = {
@@ -259,7 +332,10 @@ const Header = ({
           )}
           <button
             className="text-xl font-bold tracking-tight text-[#cebdff] cursor-pointer"
-            onClick={() => navigate("/")}
+            onClick={() => {
+              if (!confirmLeaveInterview()) return;
+              navigate("/");
+            }}
           >
             Deepterview
           </button>
@@ -498,7 +574,7 @@ const Header = ({
               )}
             </div>
 
-            <div className="relative">
+            <div className="relative" ref={avatarRef}>
               <button
                 onClick={() => setIsOpen((prev) => !prev)}
                 className="flex items-center justify-center w-10 h-10 rounded-full bg-[rgba(155,127,237,0.15)] hover:bg-[rgba(155,127,237,0.25)] transition cursor-pointer overflow-hidden"
@@ -521,6 +597,7 @@ const Header = ({
                 <div className="absolute right-0 mt-2 w-44 rounded-xl bg-[rgba(15,23,42,0.95)] border border-white/10 shadow-lg backdrop-blur-md overflow-hidden">
                   <button
                     onClick={() => {
+                      if (!confirmLeaveInterview()) return;
                       navigate("/dashboard/myinfo");
                       setIsOpen(false);
                     }}
@@ -532,6 +609,7 @@ const Header = ({
 
                   <button
                     onClick={() => {
+                      if (!confirmLeaveInterview()) return;
                       logout();
                       navigate("/");
                       setIsOpen(false);

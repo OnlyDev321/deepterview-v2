@@ -1,17 +1,19 @@
-import api from "../lib/api";
+import api, { API_BASE_URL } from "../lib/api";
 import axios from "axios";
 import type {
   AnalysisProgress,
   ApiResponse,
-  SessionListResponse,
   CreateSessionRequest,
+  CreateSessionResponse,
   SessionDetail,
+  SessionListResponse,
   SessionStatus,
 } from "../types";
 
 const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "",
+  baseURL: API_BASE_URL,
   withCredentials: false,
+  timeout: 20000,
 });
 
 export const sessionService = {
@@ -35,7 +37,10 @@ export const sessionService = {
     return res.data.data;
   },
 
-  createSession: async (request: CreateSessionRequest, resumeFile?: File): Promise<SessionDetail> => {
+  createSession: async (
+    request: CreateSessionRequest,
+    resumeFile?: File,
+  ): Promise<CreateSessionResponse> => {
     if (resumeFile) {
       const formData = new FormData();
       formData.append(
@@ -44,20 +49,22 @@ export const sessionService = {
       );
       formData.append("resume", resumeFile);
 
-      const res = await api.post<ApiResponse<SessionDetail>>(
+      const res = await api.post<ApiResponse<CreateSessionResponse>>(
         "/api/v1/sessions",
         formData,
         {
           headers: {
             "Content-Type": "multipart/form-data",
           },
+          timeout: 90000,
         }
       );
       return res.data.data;
     } else {
-      const res = await api.post<ApiResponse<SessionDetail>>(
+      const res = await api.post<ApiResponse<CreateSessionResponse>>(
         "/api/v1/sessions",
-        request
+        request,
+        { timeout: 90000 }
       );
       return res.data.data;
     }
@@ -105,7 +112,7 @@ export const sessionService = {
 
   getPublicReport: async (shareToken: string): Promise<SessionDetail> => {
     const res = await publicApi.get<ApiResponse<SessionDetail>>(
-      `/api/v1/public/sessions/${shareToken}`
+      `/api/v1/public/sessions/${encodeURIComponent(shareToken)}`
     );
     return res.data.data;
   },

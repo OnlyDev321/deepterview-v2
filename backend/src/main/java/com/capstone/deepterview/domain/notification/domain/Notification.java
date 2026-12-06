@@ -14,12 +14,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
 @Getter
 @Entity
-@Table(name = "notification")
+@Table(name = "notification", indexes = {
+        @jakarta.persistence.Index(name = "idx_notification_recipient_deleted_created", columnList = "recipient_id, deleted_at, created_at"),
+        @jakarta.persistence.Index(name = "idx_notification_recipient_read_deleted", columnList = "recipient_id, is_read, deleted_at")
+})
+@SQLRestriction("deleted_at is null")
 public class Notification extends BaseTimeEntity {
 
     @Id
@@ -84,7 +89,7 @@ public class Notification extends BaseTimeEntity {
     }
 
     public void updateForGroupedReaction(User newActor, String newContent) {
-        if (!this.actor.getId().equals(newActor.getId())) {
+		if (this.actor == null || !this.actor.getId().equals(newActor.getId())) {
             this.actorCount++;
         }
         this.actor = newActor;
