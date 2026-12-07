@@ -17,15 +17,21 @@ const Footer = () => {
           <nav className="flex flex-wrap gap-x-10 gap-y-2" aria-label="Footer">
             {(
               [
-                { label: t("footer.privacy"), key: "privacy" },
-                { label: t("footer.terms"), key: "terms" },
-                { label: t("footer.support"), key: "support" },
-                { label: t("footer.contact"), key: "contact" },
+                { label: t("footer.privacy"), href: "/privacy-policy.html" },
+                { label: t("footer.terms"), href: "/terms-of-service.html" },
+                {
+                  label: t("footer.support"),
+                  href: "mailto:onlydev.321@gmail.com?subject=Deepterview%20support",
+                },
+                {
+                  label: t("footer.contact"),
+                  href: "mailto:onlydev.321@gmail.com?subject=Deepterview%20contact",
+                },
               ] as const
-            ).map(({ label, key }) => (
+            ).map(({ label, href }) => (
               <a
-                key={key}
-                href={`#${key}`}
+                key={href}
+                href={href}
                 className="text-xs uppercase tracking-[1.2px] text-[#475569] transition hover:text-[#94a3b8]"
               >
                 {label}

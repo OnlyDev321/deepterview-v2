@@ -37,6 +37,8 @@ Face analysis runs in the browser with MediaPipe. Interview video is not uploade
 - Frontend: [https://deepterview.me](https://deepterview.me)
 - `www` redirects to the frontend with HTTP 308: [https://www.deepterview.me](https://www.deepterview.me)
 - API: [https://api.deepterview.me](https://api.deepterview.me)
+- Privacy Policy: [https://deepterview.me/privacy-policy.html](https://deepterview.me/privacy-policy.html)
+- Terms of Service: [https://deepterview.me/terms-of-service.html](https://deepterview.me/terms-of-service.html)
 
 The domain was registered through the GitHub Student Pack. Vercel and Railway provide HTTPS for the frontend and API hosts.
 
@@ -101,7 +103,8 @@ The Google sign-in flow starts at `<backend>/oauth2/authorization/google`, compl
    - Add **Authorized redirect URIs**:
      - Local: `http://localhost:8080/login/oauth2/code/google`
      - Production (Railway): `https://api.deepterview.me/login/oauth2/code/google`
-   - If the **OAuth consent screen** is still in **Testing** status, add your test Google accounts under **Audience / Test users** before signing in.
+   - Set the Audience to **External**. While publishing status is **Testing**, only accounts listed under **Audience / Test users** can authorize the app. Set the app to **In production** for public Google-account sign-in.
+   - In **Branding**, use `https://deepterview.me` as the homepage, `https://deepterview.me/privacy-policy.html` as the privacy policy, and `https://deepterview.me/terms-of-service.html` as the terms of service. The production homepage links to both policies.
 2. **Local Backend (`backend/application-secret.yml` or environment variables)**
    - Keep `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `JWT_SECRET`, and `LLM_API_KEY` on the backend only (either in gitignored `backend/application-secret.yml` or in shell/IDE env vars).
    - Local defaults in `application.yml` already use:
