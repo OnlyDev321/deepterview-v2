@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, BrowserRouter } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { MotionConfig } from "motion/react";
+import { Analytics } from "@vercel/analytics/react";
 import Landing from "./pages/Landing";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PublicRoute from "./components/auth/PublicRoute";
@@ -90,6 +91,11 @@ function App() {
         <Suspense fallback={<AppFallback />}>
           <AppContent />
         </Suspense>
+        <Analytics
+          beforeSend={(event) =>
+            event.url.includes("/oauth2/success") ? null : event
+          }
+        />
       </BrowserRouter>
     </MotionConfig>
   );

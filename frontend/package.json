@@ -12,6 +12,7 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.35",
     "@tailwindcss/vite": "^4.2.2",
+    "@vercel/analytics": "^2.0.1",
     "axios": "^1.16.0",
     "i18next": "^26.3.3",
     "i18next-browser-languagedetector": "^8.2.1",
