@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -136,15 +137,17 @@ const TestimonialsSection = () => {
         </p>
       )}
 
-      {selectedReviewId && (
-        <ReviewModal
-          reviewId={selectedReviewId}
-          onClose={() => setSelectedReviewId(null)}
-          onDeleted={(id) =>
-            setReviews((prev) => prev.filter((r) => r.id !== id))
-          }
-        />
-      )}
+      {selectedReviewId &&
+        createPortal(
+          <ReviewModal
+            reviewId={selectedReviewId}
+            onClose={() => setSelectedReviewId(null)}
+            onDeleted={(id) =>
+              setReviews((prev) => prev.filter((r) => r.id !== id))
+            }
+          />,
+          document.body,
+        )}
 
       {showWriteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

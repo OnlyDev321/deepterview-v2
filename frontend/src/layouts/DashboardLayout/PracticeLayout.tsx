@@ -86,7 +86,8 @@ const PracticeLayout = () => {
   }, [isInterviewStarted]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const analysisResult = useFaceAnalysis(videoRef, isInterviewStarted);
+  const [cameraReady, setCameraReady] = useState(false);
+  const analysisResult = useFaceAnalysis(videoRef, isInterviewStarted && cameraReady);
 
   useEffect(() => {
     if (!sessionId) {
@@ -177,7 +178,7 @@ const PracticeLayout = () => {
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 min-h-screen items-stretch"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6, duration: 0.6 }}
+        transition={{ duration: 0.22 }}
       >
         <div className="col-span-1 lg:col-span-8 space-y-8">
           {/* Reload warning — shown once interview starts */}
@@ -197,10 +198,11 @@ const PracticeLayout = () => {
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
+            transition={{ duration: 0.22 }}
           >
             <VideoFeed
               ref={videoRef}
+              onCameraReady={setCameraReady}
               sessionId={sessionId}
               sessionStatus={session?.status}
               answeredCount={answeredCount}
@@ -214,7 +216,7 @@ const PracticeLayout = () => {
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1, duration: 0.6 }}
+            transition={{ duration: 0.22 }}
           >
             <Transcript
               isInterviewStarted={isInterviewStarted}
@@ -230,7 +232,7 @@ const PracticeLayout = () => {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.2, duration: 0.5 }}
+            transition={{ duration: 0.22 }}
             className="h-fit"
           >
             <EmotionAnalysis
@@ -243,7 +245,7 @@ const PracticeLayout = () => {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.3, duration: 0.5 }}
+            transition={{ duration: 0.22 }}
             className="h-fit"
           >
             <PerformanceVitals

@@ -1,5 +1,6 @@
 {
   "common.company_name": "Deepterview",
+  "common.loading": "Đang tải...",
   "header.overview": "Tổng quan",
   "header.resources": "Tài nguyên",
   "header.dashboard": "Bảng điều khiển",
@@ -42,6 +43,7 @@
   "session_setup.language_korean": "한국어",
   "session_setup.language_english": "English",
   "session_setup.language_vietnamese": "Tiếng Việt",
+  "session_setup.categories_load_error": "Không thể tải danh sách vị trí.",
 
   "documents.title": "Tài liệu",
   "documents.drop_here": "Thả tệp vào đây hoặc nhấp để tải lên",
@@ -310,6 +312,10 @@
   "history.report_loading": "Đang tải báo cáo AI...",
   "history.analysis_in_progress": "AI Đang Phân tích",
   "history.analysis_in_progress_desc": "Đang phân tích câu trả lời để tạo báo cáo. Vui lòng chờ.",
+  "history.stale_report": "Báo cáo này thiếu dữ liệu. Hãy tạo lại để tính đủ các câu trả lời hợp lệ.",
+  "pipeline.incomplete": "Chưa phân tích được câu {{questions}}. Hãy thử lại để hoàn thành phần còn thiếu.",
+  "history.regenerate": "Tạo lại báo cáo",
+  "history.detail_error": "Không tải được thông tin buổi phỏng vấn.",
   "history.no_report": "Chưa có Báo cáo Tổng hợp",
   "history.no_report_desc": "Sau khi AI phân tích xong, điểm tổng hợp và tóm tắt sẽ được tạo.",
   "history.create_report": "Tạo Báo cáo",

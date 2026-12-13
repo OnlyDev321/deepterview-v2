@@ -1,9 +1,6 @@
 package com.capstone.deepterview.domain.report.service;
 
 import com.capstone.deepterview.domain.answer.domain.Answer;
-import com.capstone.deepterview.domain.answer.domain.NonverbalAnalysis;
-import com.capstone.deepterview.domain.answer.domain.SpeechAnalysis;
-import com.capstone.deepterview.domain.answer.domain.StarAnalysis;
 import com.capstone.deepterview.domain.answer.repository.AnswerRepository;
 import com.capstone.deepterview.domain.interview.domain.AnswerLanguage;
 import com.capstone.deepterview.domain.interview.domain.InterviewSession;
@@ -17,6 +14,7 @@ import com.capstone.deepterview.global.ai.LlmFeedbackService;
 import com.capstone.deepterview.global.ai.LlmReportSummary;
 import com.capstone.deepterview.global.exception.CustomException;
 import com.capstone.deepterview.global.exception.ErrorCode;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -38,6 +37,7 @@ public class ReportService {
     private final AnswerRepository answerRepository;
     private final LlmFeedbackService llmFeedbackService;
     private final TransactionTemplate transactionTemplate;
+    private final EntityManager entityManager;
 
     @Transactional(readOnly = true)
     public SessionReportResponse getReport(Long userId, Long sessionId) {
@@ -46,7 +46,7 @@ public class ReportService {
             throw new CustomException(ErrorCode.VALIDATION_ERROR, "세션이 완료되지 않아 리포트를 조회할 수 없습니다.");
         }
         return feedbackReportRepository.findBySession_Id(sessionId)
-                .map(SessionReportResponse::of)
+                .map(report -> SessionReportResponse.of(report, report.needsRegeneration(eligibleAnswers(sessionId))))
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "종합 리포트가 아직 생성되지 않았습니다."));
     }
 
@@ -55,56 +55,30 @@ public class ReportService {
                 SessionReportResponse existingReport,
                 InterviewSession session,
                 List<Answer> answers,
-                AnswerLanguage language,
-                Float speechScore,
-                Float nonverbalScore,
-                Float contentScore,
-                Float overallScore,
-                Grade grade
+                AnswerLanguage language
         ) {}
 
         ReportPrep prep = transactionTemplate.execute(tx -> {
             InterviewSession session = getOwnedSession(userId, sessionId);
 
-            Optional<FeedbackReport> existing = feedbackReportRepository.findBySession_Id(sessionId);
-            if (existing.isPresent()) {
-                return new ReportPrep(SessionReportResponse.of(existing.get()), null, null, null, null, null, null, null, null);
-            }
-
             if (session.getStatus() != SessionStatus.COMPLETED) {
                 throw new CustomException(ErrorCode.VALIDATION_ERROR, "완료된 세션만 리포트를 생성할 수 있습니다.");
             }
 
-            List<Answer> answers = answerRepository.findBySessionIdWithQuestionOrderByOrderNum(sessionId);
+            List<Answer> answers = eligibleAnswers(sessionId);
             if (answers.isEmpty()) {
                 throw new CustomException(ErrorCode.VALIDATION_ERROR, "리포트를 생성하려면 최소 1개 이상의 답변이 필요합니다.");
             }
+            if (answers.stream().anyMatch(a -> !a.isAnalysisReady())) {
+                throw new CustomException(ErrorCode.CONFLICT, "답변 분석이 완료되지 않았습니다.");
+            }
+            Optional<FeedbackReport> existing = feedbackReportRepository.findBySession_Id(sessionId);
+            if (existing.isPresent() && !existing.get().needsRegeneration(answers)) {
+                return new ReportPrep(SessionReportResponse.of(existing.get(), false), null, null, null);
+            }
 
-            // Initialize fields needed outside transaction for LLM prompt building
-            session.getJobTitle();
-            session.getSessionType();
             AnswerLanguage language = session.getAnswerLanguage() != null ? session.getAnswerLanguage() : AnswerLanguage.KOREAN;
-            answers.forEach(a -> {
-                if (a.getQuestion() != null) {
-                    a.getQuestion().getContent();
-                }
-                if (a.getLlmFeedback() != null) {
-                    a.getLlmFeedback().getStrength();
-                    a.getLlmFeedback().getWeakness();
-                    a.getLlmFeedback().getImprovement();
-                }
-                if (a.getStarAnalysis() != null) {
-                    a.getStarAnalysis().getTotalScore();
-                }
-            });
-
-            Float speechScore = computeSpeechScore(answers);
-            Float nonverbalScore = computeNonverbalScore(answers);
-            Float contentScore = computeContentScore(answers);
-            Float overallScore = computeOverallScore(speechScore, nonverbalScore, contentScore);
-            Grade grade = computeGrade(overallScore);
-
-            return new ReportPrep(null, session, answers, language, speechScore, nonverbalScore, contentScore, overallScore, grade);
+            return new ReportPrep(null, session, answers, language);
         });
 
         if (prep.existingReport() != null) {
@@ -124,111 +98,82 @@ public class ReportService {
 
         try {
             return transactionTemplate.execute(tx -> {
-                Optional<FeedbackReport> concurrent = feedbackReportRepository.findBySession_Id(sessionId);
-                if (concurrent.isPresent()) {
-                    return SessionReportResponse.of(concurrent.get());
+                InterviewSession managedSession = getOwnedSession(userId, sessionId);
+                List<Answer> current = eligibleAnswers(sessionId);
+                if (current.size() != prep.answers().size() || current.stream().anyMatch(a -> !a.isAnalysisReady())) {
+                    throw new CustomException(ErrorCode.CONFLICT, "답변 분석이 완료되지 않았습니다.");
                 }
+                Float speechScore = computeSpeechScore(current);
+                Float nonverbalScore = computeNonverbalScore(current);
+                Float contentScore = computeContentScore(current);
+                Float overallScore = computeOverallScore(speechScore, nonverbalScore, contentScore);
+                Grade grade = computeGrade(overallScore);
 
-                InterviewSession managedSession = interviewSessionRepository.getReferenceById(sessionId);
-                FeedbackReport report = feedbackReportRepository.save(FeedbackReport.create(
-                        managedSession,
-                        prep.speechScore(),
-                        prep.nonverbalScore(),
-                        prep.contentScore(),
-                        prep.overallScore(),
-                        prep.grade(),
-                        summary.strengthSummary(),
-                        summary.weaknessSummary(),
-                        summary.improvementPriority(),
-                        summary.aiSummary()));
-
-                return SessionReportResponse.of(report);
+                Optional<FeedbackReport> concurrent = feedbackReportRepository.findBySession_Id(sessionId);
+                FeedbackReport report;
+                if (concurrent.isPresent()) {
+                    report = concurrent.get();
+                    if (!report.needsRegeneration(current)) return SessionReportResponse.of(report, false);
+                    LocalDateTime previousUpdatedAt = report.getUpdatedAt();
+                    // Update in place only after the new summary succeeded. The session key is unique.
+                    report.replace(speechScore, nonverbalScore, contentScore, overallScore,
+                            grade, summary.strengthSummary(), summary.weaknessSummary(),
+                            summary.improvementPriority(), summary.aiSummary());
+                    FeedbackReport saved = feedbackReportRepository.saveAndFlush(report);
+                    LocalDateTime latestPartAt = FeedbackReport.latestAnalysisTimestamp(current);
+                    if (saved.getUpdatedAt() == null
+                            || Objects.equals(previousUpdatedAt, saved.getUpdatedAt())
+                            || (latestPartAt != null && latestPartAt.isAfter(saved.getUpdatedAt()))) {
+                        // Hibernate skips @PreUpdate when all fields match the loaded snapshot.
+                        LocalDateTime now = LocalDateTime.now();
+                        LocalDateTime refreshedAt = (latestPartAt != null && latestPartAt.isAfter(now))
+                                ? latestPartAt : now;
+                        entityManager.createQuery("update FeedbackReport r set r.updatedAt = :now where r.id = :id")
+                                .setParameter("now", refreshedAt)
+                                .setParameter("id", saved.getId())
+                                .executeUpdate();
+                    }
+                    return SessionReportResponse.of(saved, false);
+                } else {
+                    report = FeedbackReport.create(managedSession, speechScore, nonverbalScore,
+                            contentScore, overallScore, grade, summary.strengthSummary(),
+                            summary.weaknessSummary(), summary.improvementPriority(), summary.aiSummary());
+                    return SessionReportResponse.of(feedbackReportRepository.save(report), false);
+                }
             });
         } catch (DataIntegrityViolationException e) {
             return transactionTemplate.execute(tx ->
                     feedbackReportRepository.findBySession_Id(sessionId)
-                            .map(SessionReportResponse::of)
+                            .filter(report -> !report.needsRegeneration(eligibleAnswers(sessionId)))
+                            .map(report -> SessionReportResponse.of(report, false))
                             .orElseThrow(() -> e)
             );
         }
     }
 
+    private List<Answer> eligibleAnswers(Long sessionId) {
+        return answerRepository.findBySessionIdWithQuestionOrderByOrderNum(sessionId)
+                .stream().filter(Answer::isAnalysisEligible).toList();
+    }
+
     private Float computeSpeechScore(List<Answer> answers) {
-        List<Float> scores = answers.stream()
-                .map(Answer::getSpeechAnalysis)
-                .filter(Objects::nonNull)
-                .map(s -> {
-                    float sum = 0;
-                    int count = 0;
-                    if (s.getPaceScore() != null) {
-                        sum += s.getPaceScore();
-                        count++;
-                    }
-                    if (s.getClarityScore() != null) {
-                        sum += s.getClarityScore();
-                        count++;
-                    }
-                    return count > 0 ? sum / count : null;
-                })
-                .filter(Objects::nonNull)
-                .toList();
-        return scores.isEmpty() ? null
-                : (float) scores.stream().mapToDouble(Float::doubleValue).average().orElse(0);
+        return FeedbackReport.computeSpeechScore(answers);
     }
 
     private Float computeNonverbalScore(List<Answer> answers) {
-        List<Float> scores = answers.stream()
-                .map(Answer::getNonverbalAnalysis)
-                .filter(Objects::nonNull)
-                .map(NonverbalAnalysis::getEyeContactScore)
-                .filter(Objects::nonNull)
-                .toList();
-        return scores.isEmpty() ? null
-                : (float) scores.stream().mapToDouble(Float::doubleValue).average().orElse(0);
+        return FeedbackReport.computeNonverbalScore(answers);
     }
 
     private Float computeContentScore(List<Answer> answers) {
-        List<Float> scores = answers.stream()
-                .map(Answer::getStarAnalysis)
-                .filter(Objects::nonNull)
-                .map(StarAnalysis::getTotalScore)
-                .filter(score -> score != null && Float.isFinite(score))
-                .map(s -> Math.max(0f, Math.min(40f, s)) / 40f * 100f) // totalScore 최대 40점 → 0~100 정규화
-                .toList();
-        return scores.isEmpty() ? null
-                : (float) scores.stream().mapToDouble(Float::doubleValue).average().orElse(0);
+        return FeedbackReport.computeContentScore(answers);
     }
 
     private Float computeOverallScore(Float speech, Float nonverbal, Float content) {
-        float weightedSum = 0;
-        float totalWeight = 0;
-        if (speech != null) {
-            weightedSum += speech * 0.3f;
-            totalWeight += 0.3f;
-        }
-        if (nonverbal != null) {
-            weightedSum += nonverbal * 0.3f;
-            totalWeight += 0.3f;
-        }
-        if (content != null) {
-            weightedSum += content * 0.4f;
-            totalWeight += 0.4f;
-        }
-        return totalWeight == 0 ? null : weightedSum / totalWeight;
+        return FeedbackReport.computeOverallScore(speech, nonverbal, content);
     }
 
     private Grade computeGrade(Float score) {
-        if (score == null)
-            return Grade.D;
-        if (score >= 95)
-            return Grade.S;
-        if (score >= 85)
-            return Grade.A;
-        if (score >= 75)
-            return Grade.B;
-        if (score >= 65)
-            return Grade.C;
-        return Grade.D;
+        return FeedbackReport.computeGrade(score);
     }
 
     private InterviewSession getOwnedSession(Long userId, Long sessionId) {

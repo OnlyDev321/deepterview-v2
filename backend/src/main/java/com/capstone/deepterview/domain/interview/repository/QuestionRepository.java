@@ -12,7 +12,16 @@ import java.util.Optional;
 public interface QuestionRepository extends JpaRepository<Question, Long> {
 	List<Question> findBySessionIdOrderByOrderNumAsc(Long sessionId);
 
-	@Query("SELECT q FROM Question q LEFT JOIN FETCH q.answer WHERE q.session.id = :sessionId ORDER BY q.orderNum ASC")
+	@Query("""
+			SELECT q FROM Question q
+			LEFT JOIN FETCH q.answer a
+			LEFT JOIN FETCH a.speechAnalysis
+			LEFT JOIN FETCH a.starAnalysis
+			LEFT JOIN FETCH a.nonverbalAnalysis
+			LEFT JOIN FETCH a.llmFeedback
+			WHERE q.session.id = :sessionId
+			ORDER BY q.orderNum ASC
+			""")
 	List<Question> findBySessionIdWithAnswerOrderByOrderNumAsc(@Param("sessionId") Long sessionId);
 
 	@Query("SELECT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.user WHERE q.id = :id")

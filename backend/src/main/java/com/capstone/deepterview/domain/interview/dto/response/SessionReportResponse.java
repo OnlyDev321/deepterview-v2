@@ -19,9 +19,10 @@ public record SessionReportResponse(
 		String weaknessSummary,
 		String improvementPriority,
 		String aiSummary,
-		LocalDateTime createdAt
+		LocalDateTime createdAt,
+		boolean needsRegeneration
 ) {
-	public static SessionReportResponse of(FeedbackReport report) {
+	public static SessionReportResponse of(FeedbackReport report, boolean needsRegeneration) {
 		var session = report.getSession();
 		return new SessionReportResponse(
 				session.getId(),
@@ -36,7 +37,8 @@ public record SessionReportResponse(
 				report.getWeaknessSummary(),
 				report.getImprovementPriority(),
 				report.getAiSummary(),
-				report.getCreatedAt()
+				report.getCreatedAt(),
+				needsRegeneration
 		);
 	}
 }

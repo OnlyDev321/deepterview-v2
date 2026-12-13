@@ -1,5 +1,4 @@
-import api, { API_BASE_URL } from "../lib/api";
-import axios from "axios";
+import api, { publicApi } from "../lib/api";
 import type {
   AnalysisProgress,
   ApiResponse,
@@ -9,12 +8,6 @@ import type {
   SessionListResponse,
   SessionStatus,
 } from "../types";
-
-const publicApi = axios.create({
-  baseURL: API_BASE_URL,
-  withCredentials: false,
-  timeout: 20000,
-});
 
 export const sessionService = {
   getSessions: async (

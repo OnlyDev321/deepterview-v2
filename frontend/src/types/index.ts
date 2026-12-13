@@ -126,6 +126,7 @@ export interface JobCategory {
 // Session Report Service Types
 // -------------------------------------------------------------
 export interface SessionReport {
+  needsRegeneration?: boolean;
   sessionId: number;
   jobTitle: string;
   sessionType: SessionType;
@@ -175,6 +176,8 @@ export interface CreateSessionRequest {
 }
 
 export interface QuestionResponse {
+  analysisEligible?: boolean;
+  analysisReady?: boolean;
   id: number;
   orderNum: number;
   content: string;
@@ -280,6 +283,7 @@ export interface NotificationResponse {
 }
 
 export interface AnalysisProgress {
+  eligibleAnswers?: number;
   sessionId: number;
   totalAnswers: number;
   speechAnalyzed: number;

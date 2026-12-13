@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import {
@@ -16,10 +16,8 @@ import InterviewTimeline from "../../components/dashboard/history/InterviewTimel
 import ShareModal from "../../components/dashboard/history/ShareModal";
 
 import { sessionService } from "../../services/sessionService";
-import { reportService } from "../../services/reportService";
 import { jobCategoryService } from "../../services/jobCategoryService";
-import { runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
-import { isAnalyzing } from "../../lib/analysisTracker";
+import { findReport, runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
 import JobCategoryFilter from "../../components/dashboard/history/JobCategoryFilter";
 import DateFilter from "../../components/dashboard/history/DateFilter";
 import type {
@@ -42,7 +40,7 @@ const HistoryLayout = () => {
 
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(
-    null,
+    focusSessionId ?? null,
   );
   const [sessionDetail, setSessionDetail] = useState<SessionDetail | null>(
     null,
@@ -52,13 +50,20 @@ const HistoryLayout = () => {
   );
   const [isLoadingList, setIsLoadingList] = useState(true);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
-  const [isCreatingReport, setIsCreatingReport] = useState(false);
+  const [creatingId, setCreatingId] = useState<number | null>(null);
+  const [failedId, setFailedId] = useState<number | null>(null);
+  const [listRevision, setListRevision] = useState(0);
+  const [detailRevision, setDetailRevision] = useState(0);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const cancelled = useRef(false);
+  const sharing = useRef(false);
+  const selectedSessionIdRef = useRef<number | null>(selectedSessionId);
   const [error, setError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(
     reportReadyNotice ? t("history.ai_report_ready") : null,
   );
   const [showShareModal, setShowShareModal] = useState(false);
-  const [shareState, setShareState] = useState<{ shareToken: string; shareEnabled: boolean } | null>(null);
+  const [shareState, setShareState] = useState<{ sessionId: number; shareToken: string; shareEnabled: boolean } | null>(null);
   const [jobCategories, setJobCategories] = useState<JobCategory[]>([]);
 
   const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
@@ -123,58 +128,88 @@ const HistoryLayout = () => {
     updateFilter("category", val);
   }, [updateFilter]);
 
-  const loadSessionsList = useCallback(async (
-    shouldAutoSelect: boolean = true,
-    categoryId?: number | null,
-    days?: number | null,
-    preferredSessionId?: number,
-  ) => {
-    try {
-      setIsLoadingList(true);
-      setError(null);
-      const cid = categoryId !== undefined ? categoryId : selectedJobCategoryId;
-      const d = days !== undefined ? days : selectedDays;
-      const res = await sessionService.getSessions(0, 50, undefined, cid ?? undefined, d ?? undefined);
-      const completedSessions = res.content || [];
-      setSessions(completedSessions);
+  useEffect(() => {
+    selectedSessionIdRef.current = selectedSessionId;
+  }, [selectedSessionId]);
 
-      if (preferredSessionId) {
-        setSelectedSessionId(preferredSessionId);
-      } else if (completedSessions.length === 0) {
-        setSelectedSessionId(null);
-        setSessionDetail(null);
-        setSessionReport(null);
-      } else if (shouldAutoSelect) {
-        setSelectedSessionId((prev) =>
-          prev != null && completedSessions.some((s) => s.sessionId === prev)
-            ? prev
-            : completedSessions[0].sessionId,
+  useEffect(() => {
+    if (focusSessionId == null && !reportReadyNotice) return;
+    if (focusSessionId != null) {
+      setSelectedSessionId(focusSessionId);
+    }
+    if (reportReadyNotice) {
+      setSuccessBanner(t("history.ai_report_ready"));
+    }
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    focusSessionId,
+    reportReadyNotice,
+    location.pathname,
+    location.search,
+    navigate,
+    t,
+  ]);
+
+  useEffect(() => {
+    cancelled.current = false;
+    return () => { cancelled.current = true; };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadSessions() {
+      try {
+        setIsLoadingList(true);
+        setError(null);
+        const { content } = await sessionService.getSessions(
+          0, 50, undefined, selectedJobCategoryId ?? undefined, selectedDays ?? undefined,
         );
+        if (ignore) return;
+        setSessions(content);
+        setSelectedSessionId((prev) =>
+          content.some((s) => s.sessionId === prev) ? prev : content[0]?.sessionId ?? null,
+        );
+      } catch {
+        if (!ignore) setError(t("history.load_error"));
+      } finally {
+        if (!ignore) setIsLoadingList(false);
       }
-    } catch (err: unknown) {
-      console.error("Failed to load sessions:", err);
-      setError(t("history.load_error"));
-    } finally {
-      setIsLoadingList(false);
     }
-  }, [selectedJobCategoryId, selectedDays, t]);
+    void loadSessions();
+    return () => { ignore = true; };
+  }, [selectedJobCategoryId, selectedDays, listRevision, t]);
 
-  const loadSessionData = useCallback(async (sessionId: number) => {
-    try {
-      setIsLoadingDetail(true);
-      const [detail, report] = await Promise.all([
-        sessionService.getSessionDetail(sessionId, normalizedLang),
-        reportService.getSessionReport(sessionId).catch(() => null),
-      ]);
-
-      setSessionDetail(detail);
-      setSessionReport(report);
-    } catch (err) {
-      console.error("Failed to load session details:", err);
-    } finally {
-      setIsLoadingDetail(false);
+  const status = sessions.find((s) => s.sessionId === selectedSessionId)?.status;
+  useEffect(() => {
+    if (!selectedSessionId || !status) return;
+    let ignore = false;
+    async function loadDetail(id: number) {
+      try {
+        setIsLoadingDetail(true);
+        setFailedId(null);
+        setShowShareModal(false);
+        const [detail, report] = await Promise.all([
+          sessionService.getSessionDetail(id, normalizedLang),
+          status === "COMPLETED" ? findReport(id) : null,
+        ]);
+        if (ignore) return;
+        if (detail.sessionId !== id || (report && report.sessionId !== id)) {
+          throw new Error("Session mismatch");
+        }
+        setSessionDetail(detail);
+        setSessionReport(report);
+      } catch {
+        if (!ignore) setFailedId(id);
+      } finally {
+        if (!ignore) setIsLoadingDetail(false);
+      }
     }
-  }, [normalizedLang]);
+    void loadDetail(selectedSessionId);
+    return () => { ignore = true; };
+  }, [selectedSessionId, normalizedLang, detailRevision, status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,33 +224,56 @@ const HistoryLayout = () => {
     };
   }, [normalizedLang]);
 
-  useEffect(() => {
-    if (focusSessionId) {
-      window.history.replaceState({}, document.title);
-    }
-    void loadSessionsList(!focusSessionId, selectedJobCategoryId, selectedDays, focusSessionId);
-  }, [focusSessionId, selectedJobCategoryId, selectedDays, loadSessionsList]);
-
-  useEffect(() => {
-    if (!selectedSessionId) return;
-    void loadSessionData(selectedSessionId);
-  }, [selectedSessionId, loadSessionData]);
-
   const handleCreateReport = async () => {
-    if (!selectedSessionId) return;
-
-    setIsCreatingReport(true);
+    const targetSessionId = selectedSessionId;
+    if (
+      !targetSessionId ||
+      creatingId ||
+      sessionDetail?.sessionId !== targetSessionId
+    ) {
+      return;
+    }
+    setCreatingId(targetSessionId);
     try {
-      const result = await runSessionAnalysisPipeline(selectedSessionId);
-      if (result.success) {
-        setSuccessBanner(t("history.ai_report_ready"));
-        await loadSessionsList(false);
-        await loadSessionData(selectedSessionId);
-      } else {
-        alert(t("history.error_report"));
+      const result = await runSessionAnalysisPipeline(targetSessionId, {
+        cancelledRef: cancelled,
+        regenerate: true,
+      });
+      if (cancelled.current) return;
+
+      if (result.report) {
+        const createdReport = result.report;
+        setSessions((prev) =>
+          prev.map((item) =>
+            item.sessionId === targetSessionId
+              ? {
+                  ...item,
+                  overallScore: createdReport.overallScore ?? item.overallScore,
+                  grade: createdReport.grade ?? item.grade,
+                }
+              : item,
+          ),
+        );
+      }
+
+      const stillViewingTarget =
+        selectedSessionIdRef.current === targetSessionId;
+      if (result.report) {
+        if (stillViewingTarget) {
+          setSessionReport(result.report);
+          setSuccessBanner(t("history.ai_report_ready"));
+          setDetailRevision((v) => v + 1);
+        }
+      } else if (!result.success) {
+        alert(result.message ?? t("history.error_report"));
+        if (stillViewingTarget) {
+          setDetailRevision((v) => v + 1);
+        }
+      } else if (stillViewingTarget) {
+        setDetailRevision((v) => v + 1);
       }
     } finally {
-      setIsCreatingReport(false);
+      setCreatingId((prev) => (prev === targetSessionId ? null : prev));
     }
   };
 
@@ -256,14 +314,14 @@ const HistoryLayout = () => {
       answer:
         q.answerText || t("history.no_answer_text"),
       tags: [q.questionType === "TECHNICAL" ? t("history.tag_technical") : t("history.tag_behavioral")],
-      answerId: q.answerId,
-      aiInsight: q.answerId ? t("history.ai_feedback_done") : t("history.ai_feedback_none"),
-      aiInsightType: q.answerId ? "positive" : "negative",
+      answerId: q.analysisEligible === false ? undefined : q.answerId,
+      aiInsight: q.analysisReady ? t("history.ai_feedback_done") : t("history.ai_feedback_none"),
+      aiInsightType: q.analysisReady ? "positive" : "negative",
     }));
   };
 
   const getMappedSelectedSession = (): InterviewSession | null => {
-    if (!sessionDetail) return null;
+    if (!sessionDetail || sessionDetail.sessionId !== selectedSessionId) return null;
     const mappedPairs = buildMappedQAPairs();
 
     return {
@@ -313,7 +371,7 @@ const HistoryLayout = () => {
     if (selectedSessionId) {
       if (sessionDetail?.questions && sessionDetail.questions.length > 0) {
         // Find the first question with a valid answerId
-        const firstAnswered = sessionDetail.questions.find((q) => q.answerId);
+        const firstAnswered = sessionDetail.questions.find((q) => q.answerId && q.analysisEligible !== false);
         if (firstAnswered && firstAnswered.answerId) {
           navigate(
             `/dashboard/history/${selectedSessionId}/analytics?answerId=${firstAnswered.answerId}`,
@@ -332,6 +390,7 @@ const HistoryLayout = () => {
   const handleShareClick = () => {
     if (!sessionDetail) return;
     setShareState({
+      sessionId: sessionDetail.sessionId,
       shareToken: sessionDetail.shareToken || "",
       shareEnabled: sessionDetail.shareEnabled || false,
     });
@@ -339,18 +398,28 @@ const HistoryLayout = () => {
   };
 
   const handleShareToggle = async () => {
-    if (!selectedSessionId || !shareState) return;
+    if (!selectedSessionId || shareState?.sessionId !== selectedSessionId || sharing.current) return;
+    sharing.current = true;
     try {
       const res = await sessionService.toggleShare(selectedSessionId);
-      setShareState(res);
-      await loadSessionData(selectedSessionId);
+      setShareState((prev) => prev?.sessionId === selectedSessionId ? { ...prev, ...res } : prev);
+      setSessionDetail((prev) => prev?.sessionId === selectedSessionId ? { ...prev, ...res } : prev);
     } catch (err) {
       console.error("Failed to toggle share:", err);
+    } finally {
+      sharing.current = false;
     }
   };
 
   const handleDeleteSession = async () => {
-    if (!selectedSessionId) return;
+    const targetSessionId = selectedSessionId;
+    if (
+      !targetSessionId ||
+      deletingId ||
+      sessionDetail?.sessionId !== targetSessionId
+    ) {
+      return;
+    }
 
     const confirmDelete = window.confirm(
       t("history.confirm_delete"),
@@ -358,17 +427,18 @@ const HistoryLayout = () => {
     if (!confirmDelete) return;
 
     try {
-      setIsLoadingDetail(true);
-      await sessionService.deleteSession(selectedSessionId);
+      setDeletingId(targetSessionId);
+      await sessionService.deleteSession(targetSessionId);
 
       // Successfully deleted, refresh list and auto-select next
       alert(t("history.delete_success"));
-      await loadSessionsList(true);
+      setSelectedSessionId((id) => (id === targetSessionId ? null : id));
+      setListRevision((v) => v + 1);
     } catch (err) {
       console.error("Failed to delete session:", err);
       alert(t("history.delete_failed"));
     } finally {
-      setIsLoadingDetail(false);
+      setDeletingId((prev) => (prev === targetSessionId ? null : prev));
     }
   };
 
@@ -485,7 +555,25 @@ const HistoryLayout = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6, duration: 0.5 }}
           >
-            {isLoadingDetail || !selectedMappedSession ? (
+            {failedId && failedId === selectedSessionId ? (
+              <div
+                role="alert"
+                className="h-full min-h-[320px] flex flex-col items-center justify-center bg-[#191c1f]/60 rounded-[2.5rem] border border-white/5 p-10 text-center gap-4"
+              >
+                <AlertCircle size={40} className="text-amber-400" />
+                <p className="text-sm font-semibold text-[#e1e2e7]">
+                  {t("history.detail_error")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDetailRevision((v) => v + 1)}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                >
+                  <RefreshCw size={14} />
+                  {t("processing.btn_retry")}
+                </button>
+              </div>
+            ) : isLoadingDetail || deletingId === selectedSessionId || !selectedMappedSession ? (
               <div className="h-full flex flex-col items-center justify-center gap-4">
                 <RefreshCw size={28} className="text-[#cebdff] animate-spin" />
                 <p className="text-xs text-[#cbc3d7]/60 font-mono">
@@ -502,10 +590,10 @@ const HistoryLayout = () => {
                   onShare={handleShareClick}
                 />
 
-                {!sessionReport &&
+                {(!sessionReport || sessionReport.needsRegeneration) &&
                   sessionDetail?.status === "COMPLETED" &&
-                  sessionDetail.questions.some((q) => q.answerId) && (
-                    selectedSessionId && isAnalyzing(selectedSessionId) ? (
+                  sessionDetail.questions.some((q) => q.answerId && q.analysisEligible !== false) && (
+                    creatingId === selectedSessionId ? (
                       <motion.div
                         className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         initial={{ opacity: 0, y: 12 }}
@@ -531,7 +619,7 @@ const HistoryLayout = () => {
                       >
                         <div className="text-left">
                           <h4 className="text-sm font-bold text-amber-400 mb-1">
-                            {t("history.no_report")}
+                            {t(sessionReport ? "history.stale_report" : "history.no_report")}
                           </h4>
                           <p className="text-xs text-[#cbc3d7]/60">
                             {t("history.no_report_desc")}
@@ -540,15 +628,15 @@ const HistoryLayout = () => {
                         <button
                           type="button"
                           onClick={() => void handleCreateReport()}
-                          disabled={isCreatingReport}
+                          disabled={creatingId !== null}
                           className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
                         >
-                          {isCreatingReport ? (
+                          {creatingId !== null ? (
                             <RefreshCw size={14} className="animate-spin" />
                           ) : (
                             <FileText size={14} />
                           )}
-                          {t("history.create_report")}
+                          {t(sessionReport ? "history.regenerate" : "history.create_report")}
                         </button>
                       </motion.div>
                     )
@@ -620,7 +708,7 @@ const HistoryLayout = () => {
                   />
                 </motion.div>
 
-                {showShareModal && shareState && (
+                {showShareModal && shareState?.sessionId === selectedSessionId && (
                   <ShareModal
                     shareToken={shareState.shareToken}
                     shareEnabled={shareState.shareEnabled}

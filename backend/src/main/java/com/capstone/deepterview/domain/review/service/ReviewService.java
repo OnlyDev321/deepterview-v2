@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,16 +48,25 @@ public class ReviewService {
     @Transactional(readOnly = true)
     public Page<ReviewListResponse> getReviews(Pageable pageable) {
         Page<Review> reviews = reviewRepository.findAllWithAuthor(pageable);
-        return reviews.map(review -> {
-            int commentCount = commentRepository.findByReviewIdAndParentIsNullOrderByCreatedAtAsc(review.getId()).size();
-            Map<String, Long> reactions = loadReactionCounts(ReactionTargetType.REVIEW, review.getId());
-            return ReviewListResponse.of(review, commentCount, reactions);
-        });
+        List<Long> ids = reviews.stream().map(Review::getId).toList();
+        Map<Long, Integer> comments = new HashMap<>();
+        Map<Long, Map<String, Long>> reactions = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (var row : commentRepository.countByReviewIds(ids)) {
+                comments.put(row.getReviewId(), Math.toIntExact(row.getTotal()));
+            }
+            for (var row : reactionRepository.countByTargets(ReactionTargetType.REVIEW, ids)) {
+                reactions.computeIfAbsent(row.getTargetId(), key -> new HashMap<>())
+                        .put(row.getEmoji().name(), row.getTotal());
+            }
+        }
+        return reviews.map(review -> ReviewListResponse.of(review,
+                comments.getOrDefault(review.getId(), 0), reactions.getOrDefault(review.getId(), Map.of())));
     }
 
     @Transactional(readOnly = true)
     public ReviewDetailResponse getReview(Long reviewId, Long currentUserId) {
-        Review review = reviewRepository.findById(reviewId)
+        Review review = reviewRepository.findByIdWithAuthor(reviewId)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
 
         List<Comment> allComments = commentRepository.findByReviewIdOrderByCreatedAtAsc(reviewId);
@@ -70,11 +80,14 @@ public class ReviewService {
                 .toList();
 
         List<Long> allCommentIds = allComments.stream().map(Comment::getId).toList();
-        Map<Long, Map<String, Long>> commentReactions = loadReactionsForCommentIds(allCommentIds);
-        Map<Long, String> commentMyReactions = loadMyReactionsForCommentIds(allCommentIds, currentUserId);
+        List<Reaction> allCommentReactions = allCommentIds.isEmpty()
+                ? List.of()
+                : reactionRepository.findByTargetTypeAndTargetIdIn(ReactionTargetType.COMMENT, allCommentIds);
+        Map<Long, Map<String, Long>> commentReactions = groupReactionsByTarget(allCommentReactions);
+        Map<Long, String> commentMyReactions = extractMyReactionsByTarget(allCommentReactions, currentUserId);
 
         List<CommentResponse> commentResponses = topComments.stream()
-                .map(c -> toCommentTree(c, childrenMap, commentReactions, commentMyReactions, currentUserId))
+                .map(c -> toCommentTree(c, childrenMap, commentReactions, commentMyReactions))
                 .toList();
 
         ReactionSummary reviewReactions = loadReactionSummary(ReactionTargetType.REVIEW, reviewId, currentUserId);
@@ -153,17 +166,20 @@ public class ReviewService {
     }
 
     @Transactional
+    public ReactionSummary toggleReviewReaction(Long userId, Long reviewId, ToggleReactionRequest request) {
+        return toggleReactionInternal(userId, ReactionTargetType.REVIEW, reviewId, reviewId, request);
+    }
+
+    @Transactional
     public ReactionSummary toggleCommentReaction(Long userId, Long reviewId, Long commentId, ToggleReactionRequest request) {
         return toggleReactionInternal(userId, ReactionTargetType.COMMENT, commentId, reviewId, request);
     }
 
-    @Transactional
-    public ReactionSummary toggleReaction(Long userId, ReactionTargetType targetType, Long targetId, ToggleReactionRequest request) {
-        return toggleReactionInternal(userId, targetType, targetId, null, request);
-    }
-
     private ReactionSummary toggleReactionInternal(Long userId, ReactionTargetType targetType, Long targetId,
                                                    Long expectedReviewId, ToggleReactionRequest request) {
+        // Lock before the first consistent read so concurrent toggles see the latest group.
+        Review review = reviewRepository.findForReaction(expectedReviewId)
+                .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
         Emoji emoji;
@@ -178,8 +194,6 @@ public class ReviewService {
         NotificationType notificationType;
         Long notificationReviewId;
         if (targetType == ReactionTargetType.REVIEW) {
-            Review review = reviewRepository.findById(targetId)
-                    .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "후기를 찾을 수 없습니다."));
             contentOwnerId = review.getAuthor().getId();
             referenceName = "게시글";
             notificationType = NotificationType.REVIEW_REACTION;
@@ -187,7 +201,7 @@ public class ReviewService {
         } else {
             Comment comment = commentRepository.findById(targetId)
                     .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없습니다."));
-            if (expectedReviewId != null && !comment.getReview().getId().equals(expectedReviewId)) {
+            if (!comment.getReview().getId().equals(expectedReviewId)) {
                 throw new CustomException(ErrorCode.VALIDATION_ERROR, "해당 게시글의 댓글이 아닙니다.");
             }
             contentOwnerId = comment.getAuthor().getId();
@@ -197,26 +211,28 @@ public class ReviewService {
         }
 
         var existing = reactionRepository.findByUserIdAndTargetTypeAndTargetId(userId, targetType, targetId);
-        boolean shouldNotify = false;
+        boolean removed = false;
         if (existing.isPresent()) {
             Reaction reaction = existing.get();
             if (reaction.getEmoji() == emoji) {
                 reactionRepository.delete(reaction);
+                removed = true;
             } else {
                 reaction.changeEmoji(emoji);
-                shouldNotify = true;
             }
         } else {
             Reaction reaction = Reaction.of(user, targetType, targetId, emoji);
             reactionRepository.save(reaction);
-            shouldNotify = true;
         }
 
-        if (shouldNotify) {
-            notificationService.notifyReactionToggled(user, contentOwnerId, referenceName, notificationType, notificationReviewId);
+        List<Reaction> reactions = reactionRepository.findByTargetTypeAndTargetIdOrderByIdDesc(targetType, targetId);
+        if (!userId.equals(contentOwnerId)) {
+            List<Long> actors = targetType == ReactionTargetType.REVIEW
+                    ? reactions.stream().map(r -> r.getUser().getId()).filter(id -> !id.equals(contentOwnerId)).distinct().toList()
+                    : reactionRepository.findCommentActors(notificationReviewId, contentOwnerId);
+            notificationService.notifyReactionToggled(user, contentOwnerId, referenceName,
+                    notificationType, notificationReviewId, actors, removed);
         }
-
-        List<Reaction> reactions = reactionRepository.findByTargetTypeAndTargetId(targetType, targetId);
         return ReactionSummary.of(reactions, userId);
     }
 
@@ -229,38 +245,30 @@ public class ReviewService {
         }
     }
 
-    private Map<String, Long> loadReactionCounts(ReactionTargetType targetType, Long targetId) {
-        List<Reaction> reactions = reactionRepository.findByTargetTypeAndTargetId(targetType, targetId);
-        return reactions.stream()
-                .collect(Collectors.groupingBy(r -> r.getEmoji().name(), Collectors.counting()));
-    }
-
     private ReactionSummary loadReactionSummary(ReactionTargetType targetType, Long targetId, Long currentUserId) {
         List<Reaction> reactions = reactionRepository.findByTargetTypeAndTargetId(targetType, targetId);
         return ReactionSummary.of(reactions, currentUserId);
     }
 
-    private Map<Long, Map<String, Long>> loadReactionsForCommentIds(List<Long> commentIds) {
-        if (commentIds.isEmpty()) return Map.of();
-        List<Reaction> allReactions = reactionRepository.findByTargetTypeAndTargetIdIn(ReactionTargetType.COMMENT, commentIds);
-        return allReactions.stream()
+    private Map<Long, Map<String, Long>> groupReactionsByTarget(List<Reaction> reactions) {
+        if (reactions.isEmpty()) return Map.of();
+        return reactions.stream()
                 .collect(Collectors.groupingBy(
-                        r -> r.getTargetId(),
+                        Reaction::getTargetId,
                         Collectors.groupingBy(r -> r.getEmoji().name(), Collectors.counting())
                 ));
     }
 
-    private Map<Long, String> loadMyReactionsForCommentIds(List<Long> commentIds, Long currentUserId) {
-        if (currentUserId == null || commentIds.isEmpty()) return Map.of();
-        return reactionRepository.findByTargetTypeAndTargetIdIn(ReactionTargetType.COMMENT, commentIds)
-                .stream()
+    private Map<Long, String> extractMyReactionsByTarget(List<Reaction> reactions, Long currentUserId) {
+        if (currentUserId == null || reactions.isEmpty()) return Map.of();
+        return reactions.stream()
                 .filter(r -> r.getUser().getId().equals(currentUserId))
                 .collect(Collectors.toMap(Reaction::getTargetId, r -> r.getEmoji().name(), (a, b) -> b));
     }
 
     private CommentResponse toCommentTree(Comment comment, Map<Long, List<Comment>> childrenMap,
                                            Map<Long, Map<String, Long>> reactionsMap,
-                                           Map<Long, String> myReactions, Long currentUserId) {
+                                           Map<Long, String> myReactions) {
         List<Comment> descendants = new ArrayList<>();
         collectDescendants(comment.getId(), childrenMap, descendants);
         List<CommentResponse> flatReplies = descendants.stream()

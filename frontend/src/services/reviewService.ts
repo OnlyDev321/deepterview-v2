@@ -1,4 +1,4 @@
-import api from "../lib/api";
+import api, { publicApi } from "../lib/api";
 import type {
   ReviewListResponse,
   ReviewDetailResponse,
@@ -11,12 +11,13 @@ import type {
 
 export const reviewService = {
   getReviews: async (page = 0): Promise<ReviewListResponse[]> => {
-    const res = await api.get(`/api/v1/reviews?page=${page}&size=20`);
+    const res = await publicApi.get(`/api/v1/reviews?page=${page}&size=20`);
     return res.data.data.content;
   },
 
   getReview: async (reviewId: number): Promise<ReviewDetailResponse> => {
-    const res = await api.get(`/api/v1/reviews/${reviewId}`);
+    const client = localStorage.getItem("accesstoken") ? api : publicApi;
+    const res = await client.get(`/api/v1/reviews/${reviewId}`);
     return res.data.data;
   },
 

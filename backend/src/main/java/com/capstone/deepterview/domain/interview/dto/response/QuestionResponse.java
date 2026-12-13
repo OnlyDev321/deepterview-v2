@@ -10,7 +10,9 @@ public record QuestionResponse(
 		QuestionType questionType,
 		int timeLimitSec,
 		Long answerId,
-		String answerText
+		String answerText,
+		boolean analysisEligible,
+		boolean analysisReady
 ) {
 	public static QuestionResponse from(Question question) {
 		return new QuestionResponse(
@@ -20,7 +22,9 @@ public record QuestionResponse(
 				question.getQuestionType(),
 				question.getTimeLimitSec(),
 				question.getAnswer() != null ? question.getAnswer().getId() : null,
-				question.getAnswer() != null ? (question.getAnswer().getSubmittedText() != null ? question.getAnswer().getSubmittedText() : question.getAnswer().getTranscript()) : null
+				question.getAnswer() != null ? question.getAnswer().analysisText() : null,
+				question.getAnswer() != null && question.getAnswer().isAnalysisEligible(),
+				question.getAnswer() != null && question.getAnswer().isAnalysisReady()
 		);
 	}
 }

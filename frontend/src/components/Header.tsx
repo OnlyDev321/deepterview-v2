@@ -57,15 +57,23 @@ const Header = ({
   const isDashBoardPage = location.pathname.startsWith("/dashboard");
   const [isOpen, setIsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const notifOpenRef = useRef(notifOpen);
+  const notifRequestIdRef = useRef(0);
   const [sessionNotifs, setSessionNotifs] = useState<AnalysisNotification[]>(
     () => getSessionNotifications(),
   );
   const [reviewNotifs, setReviewNotifs] = useState<NotificationResponse[]>([]);
-  const [notifTitles, setNotifTitles] = useState<Record<number, string>>({});
+  const [notifTitles, setNotifTitles] = useState<Record<string, string>>({});
   const [loadingTitles, setLoadingTitles] = useState(false);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+  const [hasLoadedReviews, setHasLoadedReviews] = useState(false);
   const [reviewUnread, setReviewUnread] = useState(0);
   const notifRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    notifOpenRef.current = notifOpen;
+  }, [notifOpen]);
 
   const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
   const dateLocale = localeMap[normalizedLang] || "ko-KR";
@@ -98,7 +106,26 @@ const Header = ({
   };
 
   useEffect(() => {
-    if (!isLogged || !isDashBoardPage) return;
+    notifRequestIdRef.current += 1;
+    setReviewNotifs([]);
+    setReviewUnread(0);
+    setHasLoadedReviews(false);
+    setLoadingReviews(false);
+    setLoadingTitles(false);
+
+    if (!isLogged) {
+      setSessionNotifs([]);
+      setNotifTitles({});
+      setNotifOpen(false);
+      return;
+    }
+
+    if (!isDashBoardPage) {
+      setNotifOpen(false);
+      return;
+    }
+
+    setSessionNotifs(getSessionNotifications());
 
     let cancelled = false;
     let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -108,12 +135,15 @@ const Header = ({
       const localNotifs = getSessionNotifications();
       try {
         const [reviews, unread] = await Promise.all([
-          notificationService.getNotifications(),
+          notifOpenRef.current ? notificationService.getNotifications() : null,
           notificationService.getUnreadCount(),
         ]);
         if (cancelled) return;
         setSessionNotifs(localNotifs);
-        setReviewNotifs(reviews);
+        if (reviews) {
+          setReviewNotifs(reviews);
+          setHasLoadedReviews(true);
+        }
         setReviewUnread(unread);
       } catch {
         if (!cancelled) {
@@ -153,10 +183,11 @@ const Header = ({
 
     return () => {
       cancelled = true;
+      notifRequestIdRef.current += 1;
       stopPolling();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isLogged, isDashBoardPage]);
+  }, [isLogged, isDashBoardPage, user?.id]);
 
   // Close dropdowns on outside click or Escape
   useEffect(() => {
@@ -187,32 +218,74 @@ const Header = ({
   const unreadCount =
     sessionNotifs.filter((n) => !n.read).length + reviewUnread;
 
+  const titleKey = (id: number) => [user?.id, normalizedLang, id].join("/");
   const handleBellClick = async () => {
     const next = !notifOpen;
+    notifOpenRef.current = next;
     setNotifOpen(next);
     if (next) {
+      const requestId = ++notifRequestIdRef.current;
       const notifs = getSessionNotifications();
       setSessionNotifs(notifs);
-      const ids = notifs.map((n) => n.sessionId);
-      if (ids.length > 0) {
-        setLoadingTitles(true);
-        try {
-          const titles: Record<number, string> = {};
-          await Promise.all(
-            ids.map(async (id) => {
+      const ids = notifs
+        .map((n) => n.sessionId)
+        .filter((id) => !notifTitles[titleKey(id)]);
+
+      setLoadingTitles(ids.length > 0);
+      setLoadingReviews(true);
+
+      const loadTitlesPromise =
+        ids.length > 0
+          ? (async () => {
               try {
-                const detail = await sessionService.getSessionDetail(id, normalizedLang);
-                titles[id] = detail.jobTitle;
-              } catch {
-                titles[id] = t("header.session_title_fallback", { id });
+                const titles: Record<string, string> = {};
+                await Promise.all(
+                  ids.map(async (id) => {
+                    try {
+                      const detail = await sessionService.getSessionDetail(
+                        id,
+                        normalizedLang,
+                      );
+                      titles[titleKey(id)] = detail.jobTitle;
+                    } catch {
+                      // Leave the fallback uncached so a later opening retries.
+                    }
+                  }),
+                );
+                if (notifRequestIdRef.current === requestId) {
+                  setNotifTitles((prev) => ({ ...prev, ...titles }));
+                }
+              } finally {
+                if (notifRequestIdRef.current === requestId) {
+                  setLoadingTitles(false);
+                }
               }
-            }),
-          );
-          setNotifTitles((prev) => ({ ...prev, ...titles }));
+            })()
+          : Promise.resolve();
+
+      const loadReviewsPromise = (async () => {
+        try {
+          const [reviews, unread] = await Promise.all([
+            notificationService.getNotifications(),
+            notificationService.getUnreadCount(),
+          ]);
+          if (notifRequestIdRef.current === requestId) {
+            setReviewNotifs(reviews);
+            setReviewUnread(unread);
+            setHasLoadedReviews(true);
+          }
+        } catch {
+          if (notifRequestIdRef.current === requestId) {
+            setHasLoadedReviews(true);
+          }
         } finally {
-          setLoadingTitles(false);
+          if (notifRequestIdRef.current === requestId) {
+            setLoadingReviews(false);
+          }
         }
-      }
+      })();
+
+      await Promise.all([loadTitlesPromise, loadReviewsPromise]);
     }
   };
 
@@ -454,7 +527,7 @@ const Header = ({
                   </div>
 
                   <div className="max-h-80 overflow-y-auto">
-                    {loadingTitles ? (
+                    {loadingTitles || (loadingReviews && !hasLoadedReviews) ? (
                       <div className="flex items-center justify-center py-8">
                         <RefreshCw
                           size={18}
@@ -492,7 +565,7 @@ const Header = ({
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-semibold text-white truncate">
-                                  {notifTitles[n.sessionId] ||
+                                  {notifTitles[titleKey(n.sessionId)] ||
                                     t("header.session_title_fallback", {
                                       id: n.sessionId,
                                     })}

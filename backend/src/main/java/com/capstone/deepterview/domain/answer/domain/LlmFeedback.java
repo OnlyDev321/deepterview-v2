@@ -50,7 +50,28 @@ public class LlmFeedback extends BaseTimeEntity {
 	@Column(name = "raw_response", columnDefinition = "LONGTEXT")
 	private String rawResponse;
 
+	public boolean isComplete() {
+		return strength != null && !strength.isBlank() && weakness != null && !weakness.isBlank()
+				&& improvement != null && !improvement.isBlank();
+	}
+
+	public void replaceFeedback(String strength, String weakness, String improvement,
+			String first, String second, String third) {
+		this.strength = strength;
+		this.weakness = weakness;
+		this.improvement = improvement;
+		followupQuestion1 = first;
+		followupQuestion2 = second;
+		followupQuestion3 = third;
+	}
+
 	protected LlmFeedback() {
+	}
+
+	public static LlmFeedback forAnswer(Answer answer) {
+		LlmFeedback value = new LlmFeedback();
+		value.answer = answer;
+		return value;
 	}
 
 	public static LlmFeedback create(

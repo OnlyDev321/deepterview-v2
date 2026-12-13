@@ -49,9 +49,9 @@ public class SpeechMetricsService {
 	private final SpeechAnalysisRepository speechAnalysisRepository;
 	private final ObjectMapper objectMapper;
 
-	public void analyzeAndSave(Answer answer, String transcript, int durationSec, AnswerLanguage language) {
-		if (isTimeoutOrBlank(transcript)) {
-			return;
+	public SpeechAnalysis analyzeAndSave(Answer answer, String transcript, int durationSec, AnswerLanguage language) {
+		if (!answer.isAnalysisEligible() || transcript == null || transcript.isBlank()) {
+			return null;
 		}
 
 		AnswerLanguage safeLang = language != null ? language : AnswerLanguage.KOREAN;
@@ -68,19 +68,8 @@ public class SpeechMetricsService {
 			fillerJson = "{}";
 		}
 
-		speechAnalysisRepository.save(SpeechAnalysis.create(
+		return speechAnalysisRepository.save(SpeechAnalysis.create(
 				answer, wpm, fillerCount, fillerJson, null, paceScore, null, feedback));
-	}
-
-	private boolean isTimeoutOrBlank(String transcript) {
-		if (transcript == null || transcript.isBlank()) {
-			return true;
-		}
-		String lower = transcript.toLowerCase(Locale.ROOT);
-		return transcript.contains("(시간 초과")
-				|| lower.contains("time expired")
-				|| lower.contains("timed out")
-				|| lower.contains("hết thời gian");
 	}
 
 	private Map<String, Integer> countFillers(String transcript, AnswerLanguage language) {

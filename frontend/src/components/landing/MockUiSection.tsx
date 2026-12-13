@@ -1,5 +1,5 @@
 import interviewAvatar from "../../assets/interviewAvatar.jpeg";
-import sessionWaveBg from "../../assets/sessionWaveBg.png";
+import sessionWaveBg from "../../assets/sessionWaveBg.webp";
 import iconLightbulb from "../../assets/iconLightbulb.svg";
 import iconPlaySmall from "../../assets/iconPlaySmall.svg";
 
@@ -56,6 +56,8 @@ const MockUiSection = () => {
             <div className="relative overflow-hidden rounded-[32px] bg-[#0c0e12]">
               <div className="relative h-[min(431px,60vh)] w-full opacity-40">
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={sessionWaveBg}
                   alt=""
                   className="absolute inset-0 h-[178%] w-full max-w-none object-cover object-top"

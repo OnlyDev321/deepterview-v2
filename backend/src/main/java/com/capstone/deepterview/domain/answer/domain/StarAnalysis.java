@@ -44,7 +44,53 @@ public class StarAnalysis extends BaseTimeEntity {
 	@Column(name = "result_feedback", columnDefinition = "LONGTEXT")
 	private String resultFeedback;
 
+	public boolean isComplete() {
+		if (!validScore(situationScore) || !validScore(taskScore)
+				|| !validScore(actionScore) || !validScore(resultScore)) {
+			return false;
+		}
+		if (totalScore == null || !Float.isFinite(totalScore) || totalScore < 0f || totalScore > 40f) {
+			return false;
+		}
+		float expectedSum = situationScore + taskScore + actionScore + resultScore;
+		return Math.abs(totalScore - expectedSum) <= 0.05f;
+	}
+
+	private static boolean validScore(Float score) {
+		return score != null && Float.isFinite(score) && score >= 0f && score <= 10f;
+	}
+
+	private static float clampScore(Float score) {
+		if (score == null || !Float.isFinite(score)) {
+			return 0f;
+		}
+		return Math.max(0f, Math.min(10f, score));
+	}
+
+	public void replaceScores(Float situation, Float task, Float action, Float result,
+			String situationText, String taskText, String actionText, String resultText) {
+		float s = clampScore(situation);
+		float t = clampScore(task);
+		float a = clampScore(action);
+		float r = clampScore(result);
+		situationScore = s;
+		taskScore = t;
+		actionScore = a;
+		resultScore = r;
+		totalScore = Math.max(0f, Math.min(40f, s + t + a + r));
+		situationFeedback = situationText;
+		taskFeedback = taskText;
+		actionFeedback = actionText;
+		resultFeedback = resultText;
+	}
+
 	protected StarAnalysis() {
+	}
+
+	public static StarAnalysis forAnswer(Answer answer) {
+		StarAnalysis value = new StarAnalysis();
+		value.answer = answer;
+		return value;
 	}
 
 	public static StarAnalysis create(

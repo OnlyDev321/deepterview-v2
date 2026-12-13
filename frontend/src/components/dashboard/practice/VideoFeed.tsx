@@ -20,6 +20,7 @@ interface VideoFeedProps {
   answeredCount?: number;
   hasMoreQuestions?: boolean;
   remainingQuestions?: number;
+  onCameraReady: (ready: boolean) => void;
   onStartInterview?: () => void;
   onEndInterview?: () => void;
 }
@@ -32,6 +33,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
       answeredCount = 0,
       hasMoreQuestions = true,
       remainingQuestions = 0,
+      onCameraReady,
       onStartInterview,
       onEndInterview,
     },
@@ -102,6 +104,15 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
           setIsVideoOn(true);
           if (videoElement) {
             videoElement.srcObject = mediaStream;
+            const track = mediaStream.getVideoTracks()[0];
+            if (track) {
+              onCameraReady(track.readyState === "live");
+              track.onended = () => {
+                if (!isMounted) return;
+                setIsVideoOn(false);
+                onCameraReady(false);
+              };
+            }
           }
         } catch (err) {
           console.error("Error accessing camera:", err);
@@ -117,6 +128,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
         isMounted = false;
 
         if (activeStream) {
+          onCameraReady(false);
           activeStream.getTracks().forEach((track) => track.stop());
         }
 
@@ -126,7 +138,7 @@ const VideoFeed = forwardRef<HTMLVideoElement, VideoFeedProps>(
 
         onEndInterviewRef.current?.();
       };
-    }, [ref]);
+    }, [ref, onCameraReady]);
 
     // Automatically stop session recording & release Face HUD when all questions are answered
     useEffect(() => {

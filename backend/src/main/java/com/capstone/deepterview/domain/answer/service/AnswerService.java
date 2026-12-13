@@ -11,7 +11,6 @@ import com.capstone.deepterview.domain.interview.domain.QuestionType;
 import com.capstone.deepterview.domain.interview.domain.SessionStatus;
 import com.capstone.deepterview.domain.interview.repository.InterviewSessionRepository;
 import com.capstone.deepterview.domain.interview.repository.QuestionRepository;
-import com.capstone.deepterview.global.ai.LlmAnalysisResult;
 import com.capstone.deepterview.global.ai.LlmFeedbackService;
 import com.capstone.deepterview.global.exception.BusinessException;
 import com.capstone.deepterview.global.exception.CustomException;
@@ -32,9 +31,7 @@ public class AnswerService {
 	private final QuestionRepository questionRepository;
 	private final InterviewSessionRepository interviewSessionRepository;
 	private final AnswerRepository answerRepository;
-	private final SpeechAnalysisRepository speechAnalysisRepository;
 	private final StarAnalysisRepository starAnalysisRepository;
-	private final NonverbalAnalysisRepository nonverbalAnalysisRepository;
 	private final LlmFeedbackRepository llmFeedbackRepository;
 	private final ObjectMapper objectMapper;
 	private final LlmFeedbackService llmFeedbackService;
@@ -50,7 +47,12 @@ public class AnswerService {
 			throw new CustomException(ErrorCode.VALIDATION_ERROR, "유효하지 않은 completionStatus 입니다.");
 		}
 
+		if (status == CompletionStatus.COMPLETED && request.transcript().isBlank()) {
+			throw new CustomException(ErrorCode.VALIDATION_ERROR, "답변을 입력해 주세요.");
+		}
+
 		record SubmitContext(
+				String responseText,
 				Long sessionId,
 				String questionContent,
 				QuestionType questionType,
@@ -81,16 +83,17 @@ public class AnswerService {
 
 				Answer answer = Answer.create(question, request.transcript(), request.transcript(), request.durationSec(), status);
 				answerRepository.save(answer);
-				if (status == CompletionStatus.COMPLETED) {
+				if (answer.isAnalysisEligible()) {
 					speechMetricsService.analyzeAndSave(answer, request.transcript(), request.durationSec(), session.getAnswerLanguage());
 				}
-				if (request.nonverbalMetrics() != null) {
+				if (answer.isAnalysisEligible() && request.nonverbalMetrics() != null) {
 					nonverbalFeedbackService.save(answer, request.nonverbalMetrics(), session.getAnswerLanguage());
 				}
 
 				int currentQuestionCount = questionRepository.countBySessionId(session.getId());
 				boolean needsFollowUp = currentQuestionCount < session.getTotalQuestions();
 				return new SubmitContext(
+						answer.isAnalysisEligible() ? answer.analysisText() : "",
 						session.getId(),
 						question.getContent(),
 						question.getQuestionType(),
@@ -108,7 +111,7 @@ public class AnswerService {
 		if (ctx.needsFollowUp()) {
 			String followUpContent = llmFeedbackService.generateFollowUpQuestion(
 					ctx.questionContent(),
-					request.transcript(),
+					ctx.responseText(),
 					ctx.resumeContent(),
 					ctx.answerLanguage()
 			);
@@ -142,191 +145,100 @@ public class AnswerService {
 	}
 
 	public AnswerAnalysisResponse getAnalysis(Long userId, Long answerId) {
-		record AnalysisPrep(
-				AnswerAnalysisResponse existingResponse,
-				String analyzeText,
-				String questionContent,
-				AnswerLanguage answerLanguage,
-				String submittedText,
-				String transcript,
-				Integer durationSec,
-				SpeechAnalysisView speech,
-				NonverbalAnalysisView nonverbal
-		) {}
+		record AnalysisPrep(AnswerAnalysisResponse cached, String text, String question, AnswerLanguage language) {}
 
-		AnalysisPrep prep = transactionTemplate.execute(tx -> {
-			Answer answer = answerRepository.findByIdWithQuestionSessionUser(answerId)
-					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "답변을 찾을 수 없습니다."));
-
-			if (!answer.getQuestion().getSession().getUser().getId().equals(userId)) {
-				throw new CustomException(ErrorCode.FORBIDDEN, "해당 답변을 조회할 권한이 없습니다.");
-			}
-
-			SpeechAnalysisView speech = speechAnalysisRepository.findByAnswer_Id(answerId)
-					.map(this::toSpeechView)
-					.orElse(null);
-
-			NonverbalAnalysisView nonverbal = nonverbalAnalysisRepository.findByAnswer_Id(answerId)
-					.map(this::toNonverbalView)
-					.orElse(null);
-
-			Optional<LlmFeedback> existingLlm = llmFeedbackRepository.findByAnswer_Id(answerId);
-			Optional<StarAnalysis> existingStar = starAnalysisRepository.findByAnswer_Id(answerId);
-
-			String submittedText = answer.getSubmittedText() != null ? answer.getSubmittedText() : answer.getTranscript();
-			if (existingLlm.isPresent()) {
-				return new AnalysisPrep(
-						new AnswerAnalysisResponse(
-								answer.getId(),
-								submittedText,
-								answer.getTranscript(),
-								answer.getDurationSec(),
-								speech,
-								existingStar.map(this::toStarView).orElse(null),
-								nonverbal,
-								toLlmView(existingLlm.get())
-						),
-						null, null, null, null, null, null, null, null
-				);
-			}
-
-			return new AnalysisPrep(
-					null,
-					submittedText,
-					answer.getQuestion().getContent(),
-					answer.getQuestion().getSession().getAnswerLanguage(),
-					submittedText,
-					answer.getTranscript(),
-					answer.getDurationSec(),
-					speech,
-					nonverbal
-			);
-		});
-
-		if (prep.existingResponse() != null) {
-			return prep.existingResponse();
-		}
-
-		LlmAnalysisResult result = llmFeedbackService.generateAnalysis(
-				prep.analyzeText(),
-				prep.questionContent(),
-				prep.answerLanguage()
-		);
-
+		AnalysisPrep prep;
 		try {
-			return transactionTemplate.execute(tx -> {
-				Optional<LlmFeedback> existingLlm = llmFeedbackRepository.findByAnswer_Id(answerId);
-				if (existingLlm.isPresent()) {
-					StarAnalysisView existingStar = starAnalysisRepository.findByAnswer_Id(answerId)
-							.map(this::toStarView)
-							.orElse(null);
-					return new AnswerAnalysisResponse(
-							answerId,
-							prep.submittedText(),
-							prep.transcript(),
-							prep.durationSec(),
-							prep.speech(),
-							existingStar,
-							prep.nonverbal(),
-							toLlmView(existingLlm.get())
-					);
+			prep = transactionTemplate.execute(tx -> {
+				Answer answer = getOwnedAnswer(userId, answerId);
+				Question question = answer.getQuestion();
+				AnswerLanguage language = question.getSession().getAnswerLanguage();
+				if (!answer.isAnalysisEligible()) {
+					throw new CustomException(ErrorCode.VALIDATION_ERROR, "분석할 답변이 없습니다.");
 				}
-
-				Answer answer = answerRepository.findById(answerId)
-						.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "답변을 찾을 수 없습니다."));
-
-				LlmAnalysisResult.FeedbackPart fp = result.feedback();
-				List<String> followups = (fp != null && fp.followupQuestions() != null) ? fp.followupQuestions() : List.of();
-				LlmFeedback savedLlm = llmFeedbackRepository.save(LlmFeedback.create(
-						answer,
-						fp != null ? fp.strength() : null,
-						fp != null ? fp.weakness() : null,
-						fp != null ? fp.improvement() : null,
-						followups.size() > 0 ? followups.get(0) : null,
-						followups.size() > 1 ? followups.get(1) : null,
-						followups.size() > 2 ? followups.get(2) : null,
-						null, null, null, null, null
-				));
-				LlmFeedbackView llm = toLlmView(savedLlm);
-
-				StarAnalysisView star = null;
-				if (result.star() != null) {
-					LlmAnalysisResult.StarPart sp = result.star();
-					Float situationScore = clampStarScore(sp.situationScore());
-					Float taskScore = clampStarScore(sp.taskScore());
-					Float actionScore = clampStarScore(sp.actionScore());
-					Float resultScore = clampStarScore(sp.resultScore());
-					float totalScore = calculateStarTotalScore(situationScore, taskScore, actionScore, resultScore);
-					StarAnalysis savedStar = starAnalysisRepository.save(StarAnalysis.create(
-							answer,
-							situationScore,
-							taskScore,
-							actionScore,
-							resultScore,
-							totalScore,
-							sp.situationFeedback(),
-							sp.taskFeedback(),
-							sp.actionFeedback(),
-							sp.resultFeedback()
-					));
-					star = toStarView(savedStar);
+				if (answer.hasValidStar() && answer.hasValidFeedback()) {
+					return new AnalysisPrep(toAnalysisResponse(answer, answer.getStarAnalysis(), answer.getLlmFeedback()),
+							null, null, null);
 				}
-
-				return new AnswerAnalysisResponse(
-						answerId,
-						prep.submittedText(),
-						prep.transcript(),
-						prep.durationSec(),
-						prep.speech(),
-						star,
-						prep.nonverbal(),
-						llm
-				);
+				return new AnalysisPrep(null, answer.analysisText(), question.getContent(), language);
 			});
 		} catch (DataIntegrityViolationException e) {
+			// A concurrent request may already have backfilled speech_analysis for this answer.
 			return transactionTemplate.execute(tx -> {
-				LlmFeedback existingLlm = llmFeedbackRepository.findByAnswer_Id(answerId)
-						.orElseThrow(() -> e);
-				StarAnalysisView existingStar = starAnalysisRepository.findByAnswer_Id(answerId)
-						.map(this::toStarView)
-						.orElse(null);
-				SpeechAnalysisView speech = speechAnalysisRepository.findByAnswer_Id(answerId)
-						.map(this::toSpeechView)
-						.orElse(prep.speech());
-				NonverbalAnalysisView nonverbal = nonverbalAnalysisRepository.findByAnswer_Id(answerId)
-						.map(this::toNonverbalView)
-						.orElse(prep.nonverbal());
-				return new AnswerAnalysisResponse(
-						answerId,
-						prep.submittedText(),
-						prep.transcript(),
-						prep.durationSec(),
-						speech,
-						existingStar,
-						nonverbal,
-						toLlmView(existingLlm)
-				);
+				Answer answer = getOwnedAnswer(userId, answerId);
+				if (!answer.isAnalysisReady()) throw e;
+				return toAnalysisResponse(answer, answer.getStarAnalysis(), answer.getLlmFeedback());
+			});
+		}
+		if (prep.cached() != null) return prep.cached();
+
+		// Never hold a database transaction open during the provider call.
+		var result = llmFeedbackService.generateAnalysis(prep.text(), prep.question(), prep.language());
+		try {
+			return transactionTemplate.execute(tx -> {
+				Answer answer = getOwnedAnswer(userId, answerId);
+				LlmFeedback llm = answer.getLlmFeedback();
+				if (!answer.hasValidFeedback()) {
+					var fp = result.feedback();
+					List<String> followups = fp.followupQuestions() == null ? List.of() : fp.followupQuestions();
+					if (llm == null) llm = LlmFeedback.forAnswer(answer);
+					llm.replaceFeedback(fp.strength(), fp.weakness(), fp.improvement(),
+							followups.size() > 0 ? followups.get(0) : null,
+							followups.size() > 1 ? followups.get(1) : null,
+							followups.size() > 2 ? followups.get(2) : null);
+					llmFeedbackRepository.save(llm);
+				}
+
+				StarAnalysis star = answer.getStarAnalysis();
+				if (!answer.hasValidStar()) {
+					var sp = result.star();
+					if (star == null) star = StarAnalysis.forAnswer(answer);
+					star.replaceScores(sp.situationScore(), sp.taskScore(), sp.actionScore(), sp.resultScore(),
+							sp.situationFeedback(), sp.taskFeedback(), sp.actionFeedback(), sp.resultFeedback());
+					starAnalysisRepository.save(star);
+				}
+				return toAnalysisResponse(answer, star, llm);
+			});
+		} catch (DataIntegrityViolationException e) {
+			// A concurrent request may already have completed the same analysis.
+			return transactionTemplate.execute(tx -> {
+				Answer answer = getOwnedAnswer(userId, answerId);
+				if (!answer.isAnalysisReady()) throw e;
+				return toAnalysisResponse(answer, answer.getStarAnalysis(), answer.getLlmFeedback());
 			});
 		}
 	}
 
-	private Float clampStarScore(Float score) {
-		if (score == null || !Float.isFinite(score)) {
-			return null;
+	private Answer getOwnedAnswer(Long userId, Long answerId) {
+		Answer answer = answerRepository.findByIdWithQuestionSessionUser(answerId)
+				.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "답변을 찾을 수 없습니다."));
+		if (!answer.getQuestion().getSession().getUser().getId().equals(userId)) {
+			throw new CustomException(ErrorCode.FORBIDDEN, "해당 답변을 조회할 권한이 없습니다.");
 		}
-		return Math.max(0f, Math.min(10f, score));
+		return answer;
 	}
 
-	private float calculateStarTotalScore(Float situationScore, Float taskScore, Float actionScore, Float resultScore) {
-		float sum = 0f;
-		if (situationScore != null) { sum += situationScore; }
-		if (taskScore != null) { sum += taskScore; }
-		if (actionScore != null) { sum += actionScore; }
-		if (resultScore != null) { sum += resultScore; }
-		return sum; // 최대 40점 (각 항목 최대 10점)
+	private AnswerAnalysisResponse toAnalysisResponse(Answer answer, StarAnalysis star, LlmFeedback llm) {
+		// Recover speech omitted by older clients, including timed-out drafts.
+		SpeechAnalysis speech = answer.getSpeechAnalysis();
+		if (speech == null && answer.isAnalysisEligible()) {
+			AnswerLanguage language = (answer.getQuestion() != null && answer.getQuestion().getSession() != null)
+					? answer.getQuestion().getSession().getAnswerLanguage()
+					: null;
+			speech = speechMetricsService.analyzeAndSave(answer, answer.analysisText(),
+					Objects.requireNonNullElse(answer.getDurationSec(), 1),
+					language);
+		}
+		return new AnswerAnalysisResponse(answer.getId(), answer.analysisText(), answer.getTranscript(),
+				answer.getDurationSec(), toSpeechView(speech), toStarView(star),
+				toNonverbalView(answer.getNonverbalAnalysis()),
+				toLlmView(llm));
 	}
 
 	private SpeechAnalysisView toSpeechView(SpeechAnalysis entity) {
+		if (entity == null) {
+			return null;
+		}
 		return new SpeechAnalysisView(
 				entity.getWpm() == null ? null : entity.getWpm().doubleValue(),
 				entity.getFillerCount(),
@@ -339,6 +251,9 @@ public class AnswerService {
 	}
 
 	private StarAnalysisView toStarView(StarAnalysis entity) {
+		if (entity == null) {
+			return null;
+		}
 		return new StarAnalysisView(
 				toDouble(entity.getSituationScore()),
 				toDouble(entity.getTaskScore()),
@@ -353,6 +268,9 @@ public class AnswerService {
 	}
 
 	private NonverbalAnalysisView toNonverbalView(NonverbalAnalysis entity) {
+		if (entity == null) {
+			return null;
+		}
 		return new NonverbalAnalysisView(
 				toDouble(entity.getEyeContactScore()),
 				toDouble(entity.getConfidenceScore()),
@@ -366,6 +284,9 @@ public class AnswerService {
 	}
 
 	private LlmFeedbackView toLlmView(LlmFeedback entity) {
+		if (entity == null) {
+			return null;
+		}
 		List<String> followups = Stream.of(
 						entity.getFollowupQuestion1(),
 						entity.getFollowupQuestion2(),

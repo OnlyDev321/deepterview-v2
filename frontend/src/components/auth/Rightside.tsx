@@ -126,16 +126,8 @@ const Rightside = () => {
         if (!tokenData?.accessToken || !tokenData?.refreshToken) {
           throw new Error("Invalid login response");
         }
-        // Save token to localStorage temporarily so getProfile can authorize
-        localStorage.setItem("accesstoken", tokenData.accessToken);
-        try {
-          const userData = await authService.getProfile();
-          login(tokenData.accessToken, tokenData.refreshToken, userData);
-          navigate("/dashboard");
-        } catch (profileError) {
-          localStorage.removeItem("accesstoken");
-          throw profileError;
-        }
+        await login(tokenData.accessToken, tokenData.refreshToken);
+        navigate("/dashboard");
       }
     } catch (error: unknown) {
       const backendMessage = axios.isAxiosError<{ message?: string }>(error)

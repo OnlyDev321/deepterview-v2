@@ -28,11 +28,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
+
 @Tag(name = "후기 컨트롤러")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/reviews")
 public class ReviewController {
+
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("createdAt");
 
     private final ReviewService reviewService;
 
@@ -43,7 +47,12 @@ public class ReviewController {
     ) {
         int safePage = Math.max(0, pageable.getPageNumber());
         int safeSize = Math.max(1, Math.min(50, pageable.getPageSize()));
-        Pageable safePageable = PageRequest.of(safePage, safeSize, pageable.getSort());
+        Sort safeSort = pageable.getSort().stream()
+                .filter(order -> ALLOWED_SORT_PROPERTIES.contains(order.getProperty()))
+                .findFirst()
+                .map(order -> Sort.by(order.getDirection(), order.getProperty()))
+                .orElseGet(() -> Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable safePageable = PageRequest.of(safePage, safeSize, safeSort);
         return ApiResponse.success(reviewService.getReviews(safePageable));
     }
 
@@ -115,8 +124,7 @@ public class ReviewController {
             @PathVariable Long reviewId,
             @Valid @RequestBody ToggleReactionRequest request
     ) {
-        return ApiResponse.success(reviewService.toggleReaction(
-                principal.getId(), com.capstone.deepterview.domain.review.domain.ReactionTargetType.REVIEW, reviewId, request));
+        return ApiResponse.success(reviewService.toggleReviewReaction(principal.getId(), reviewId, request));
     }
 
     @PostMapping("/{reviewId}/comments/{commentId}/reactions")

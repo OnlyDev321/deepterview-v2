@@ -70,7 +70,7 @@ const DashboardLayout = () => {
       <motion.section
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6, duration: 0.6 }}
+        transition={{ duration: 0.22 }}
         className="mb-16"
       >
         <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-[#e1e2e7] mb-4">
@@ -86,7 +86,7 @@ const DashboardLayout = () => {
         className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-10"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8, duration: 0.6 }}
+        transition={{ duration: 0.22 }}
       >
         <InterviewSetupCard
           totalQuestions={totalQuestions}
@@ -108,7 +108,7 @@ const DashboardLayout = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1, duration: 0.4 }}
+        transition={{ duration: 0.22 }}
       >
         <div className="flex flex-col items-center gap-4 py-20">
           {createError && (

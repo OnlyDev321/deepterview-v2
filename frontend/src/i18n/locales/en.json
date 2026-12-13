@@ -1,5 +1,6 @@
 {
   "common.company_name": "Deepterview",
+  "common.loading": "Loading...",
   "header.overview": "Overview",
   "header.resources": "Resources",
   "header.dashboard": "Dashboard",
@@ -42,6 +43,7 @@
   "session_setup.language_korean": "한국어",
   "session_setup.language_english": "English",
   "session_setup.language_vietnamese": "Tiếng Việt",
+  "session_setup.categories_load_error": "Failed to load positions.",
 
   "documents.title": "Documents",
   "documents.drop_here": "Drop files here or click to upload",
@@ -310,6 +312,10 @@
   "history.report_loading": "Loading AI report...",
   "history.analysis_in_progress": "AI Analysis in Progress",
   "history.analysis_in_progress_desc": "Analyzing your interview answers to generate the report. Please wait.",
+  "history.stale_report": "This report is incomplete. Regenerate it to include all eligible answers.",
+  "pipeline.incomplete": "Analysis failed for questions {{questions}}. Retry to complete the missing analysis.",
+  "history.regenerate": "Regenerate report",
+  "history.detail_error": "Unable to load this interview.",
   "history.no_report": "No Comprehensive Report Yet",
   "history.no_report_desc": "Once AI analysis is complete, comprehensive scores and summaries can be generated.",
   "history.create_report": "Generate Report",

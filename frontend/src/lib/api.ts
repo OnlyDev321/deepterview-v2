@@ -35,13 +35,33 @@ function clearAuthStorage(): void {
   localStorage.removeItem("user");
 }
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type RetryableRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  _session?: string;
+};
 
-let refreshPromise: Promise<string> | null = null;
+// Stable through token rotation, different after every sign-in or sign-out.
+export function authSession(): string {
+  return localStorage.getItem("authSession") ?? "legacy";
+}
 
-async function performTokenRefresh(): Promise<string> {
+export function resetAuthSession(): string {
+  const session =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  localStorage.setItem("authSession", session);
+  refreshState = null;
+  return session;
+}
+
+let refreshState: { session: string; promise: Promise<string> } | null = null;
+
+async function performTokenRefresh(session: string): Promise<string> {
+  const refreshToken = localStorage.getItem("refreshtoken");
+  const stillCurrent = () => session === authSession() &&
+    refreshToken === localStorage.getItem("refreshtoken");
   try {
-    const refreshToken = localStorage.getItem("refreshtoken");
 
     if (!refreshToken) {
       throw new Error("No refresh token available");
@@ -53,6 +73,7 @@ async function performTokenRefresh(): Promise<string> {
       { timeout: DEFAULT_TIMEOUT_MS },
     );
 
+    if (!stillCurrent()) throw new axios.CanceledError("Session changed");
     const newAccessToken = res.data?.data?.accessToken;
     const newRefreshToken = res.data?.data?.refreshToken;
 
@@ -71,18 +92,24 @@ async function performTokenRefresh(): Promise<string> {
 
     window.dispatchEvent(
       new CustomEvent("auth:token-refreshed", {
-        detail: { accessToken: newAccessToken },
+        detail: { accessToken: newAccessToken, session },
       }),
     );
 
     return newAccessToken;
   } catch (refreshError) {
-    console.error("Token refresh failed:", refreshError);
+    if (!stillCurrent()) throw refreshError;
     clearAuthStorage();
     window.dispatchEvent(new CustomEvent("auth:force-logout"));
     throw refreshError;
   }
 }
+
+export const publicApi = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: DEFAULT_TIMEOUT_MS,
+  withCredentials: false,
+});
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -93,6 +120,9 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     if (!isExcludedAuthEndpoint(config.url)) {
+      const request = config as RetryableRequestConfig;
+      request._session ??= authSession();
+      if (request._session !== authSession()) throw new axios.CanceledError("Session changed");
       const token = localStorage.getItem("accesstoken");
       if (token) {
         config.headers = AxiosHeaders.from(config.headers);
@@ -109,6 +139,8 @@ api.interceptors.request.use(
 // Interceptor for Response: single-flight refresh on 401
 api.interceptors.response.use(
   (response) => {
+    const session = (response.config as RetryableRequestConfig)._session;
+    if (session && session !== authSession()) throw new axios.CanceledError("Session changed");
     return response;
   },
   async (error) => {
@@ -121,6 +153,7 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       originalRequest &&
+      originalRequest._session === authSession() &&
       !originalRequest._retry &&
       !isExcludedAuthEndpoint(originalRequest.url)
     ) {
@@ -128,9 +161,10 @@ api.interceptors.response.use(
 
       try {
         let newAccessToken: string;
+        const requestSession = originalRequest._session;
 
-        if (refreshPromise) {
-          newAccessToken = await refreshPromise;
+        if (refreshState && refreshState.session === requestSession) {
+          newAccessToken = await refreshState.promise;
         } else {
           const currentToken = localStorage.getItem("accesstoken");
           const sentAuth = AxiosHeaders.from(originalRequest.headers).get(
@@ -144,13 +178,15 @@ api.interceptors.response.use(
           ) {
             newAccessToken = currentToken;
           } else {
-            refreshPromise = performTokenRefresh().finally(() => {
-              refreshPromise = null;
+            const pending = performTokenRefresh(requestSession).finally(() => {
+              if (refreshState?.promise === pending) refreshState = null;
             });
-            newAccessToken = await refreshPromise;
+            refreshState = { session: requestSession, promise: pending };
+            newAccessToken = await pending;
           }
         }
 
+        if (originalRequest._session !== authSession()) throw new axios.CanceledError("Session changed");
         originalRequest.headers = AxiosHeaders.from(originalRequest.headers);
         originalRequest.headers.set("Authorization", `Bearer ${newAccessToken}`);
         return api(originalRequest);

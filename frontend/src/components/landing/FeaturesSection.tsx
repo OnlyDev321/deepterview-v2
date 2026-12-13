@@ -1,7 +1,7 @@
 import iconEye from "../../assets/iconEye.svg";
 import iconPeople from "../../assets/iconPeople.svg";
 import iconLightning from "../../assets/iconLightning.svg";
-import keyboardScene from "../../assets/keyboardScene.png";
+import keyboardScene from "../../assets/keyboardScene.webp";
 import iconChart from "../../assets/iconChart.svg";
 import personaAvatar1 from "../../assets/personaAvatar1.jpeg";
 import personaAvatar2 from "../../assets/personaAvatar2.jpeg";
@@ -73,6 +73,7 @@ const FeaturesSection = () => {
           <div className="mt-8 overflow-hidden rounded-[32px] border border-[rgba(255,255,255,0.06)] bg-[#0c0e12]">
             <div className="relative aspect-[518/96] w-full overflow-hidden rounded-[32px]">
               <img
+                loading="lazy" decoding="async"
                 src={keyboardScene}
                 alt=""
                 className="absolute inset-0 size-full object-cover object-center"

@@ -9,7 +9,6 @@ import com.capstone.deepterview.domain.interview.dto.response.JobCategoryRespons
 import com.capstone.deepterview.domain.interview.dto.response.QuestionResponse;
 import com.capstone.deepterview.domain.interview.dto.response.SessionDetailResponse;
 import com.capstone.deepterview.domain.interview.dto.response.SessionListResponse;
-import com.capstone.deepterview.domain.interview.dto.response.SessionListItemResponse;
 import com.capstone.deepterview.domain.interview.dto.response.AnalysisProgressResponse;
 import com.capstone.deepterview.domain.interview.dto.response.SessionStatusResponse;
 import com.capstone.deepterview.domain.interview.dto.response.ShareTokenResponse;
@@ -24,7 +23,6 @@ import com.capstone.deepterview.global.ai.LlmFeedbackService;
 import com.capstone.deepterview.global.exception.CustomException;
 import com.capstone.deepterview.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -139,10 +137,8 @@ public class InterviewService {
 					? LocalDateTime.now().toLocalDate().atStartOfDay()
 					: LocalDateTime.now().minusDays(days);
 		}
-		Page<InterviewSession> page = interviewSessionRepository.findByUserIdWithFilters(userId, status, jobCategoryId, cutoff, pageable);
-
-		Page<SessionListItemResponse> mappedPage = page.map(SessionListItemResponse::from);
-		return SessionListResponse.from(mappedPage);
+		return SessionListResponse.from(interviewSessionRepository.findByUserIdWithFilters(
+				userId, status, jobCategoryId, cutoff, pageable));
 	}
 
 	@Transactional(readOnly = true)
@@ -207,36 +203,24 @@ public class InterviewService {
 
 	@Transactional(readOnly = true)
 	public List<JobCategoryResponse> getJobCategories(String lang) {
-		List<JobCategory> departments = jobCategoryRepository.findByActiveTrueAndParentIsNullOrderByIdAsc();
+		List<JobCategory> categories = jobCategoryRepository.findByActiveTrueOrderByIdAsc();
+		Map<Long, List<JobCategory>> children = categories.stream()
+				.filter(category -> category.getParent() != null)
+				.collect(Collectors.groupingBy(category -> category.getParent().getId()));
+		Map<Long, JobCategoryTranslation> translations = loadTranslationMap(categories, lang);
 
-		Map<Long, JobCategoryTranslation> translationMap = loadTranslationMap(departments, lang);
-
-		return departments.stream()
-				.map(department -> {
-					List<JobCategory> children = jobCategoryRepository.findByActiveTrueAndParentIdOrderByIdAsc(department.getId());
-					List<JobCategoryResponse> childResponses = children.stream()
-							.map(child -> JobCategoryResponse.from(child, translationMap))
-							.toList();
-					return JobCategoryResponse.withChildren(department, childResponses, translationMap);
-				})
+		return categories.stream()
+				.filter(category -> category.getParent() == null)
+				.map(department -> JobCategoryResponse.withChildren(department,
+						children.getOrDefault(department.getId(), List.of()).stream()
+								.map(child -> JobCategoryResponse.from(child, translations)).toList(),
+						translations))
 				.toList();
 	}
 
-	private Map<Long, JobCategoryTranslation> loadTranslationMap(List<JobCategory> departments, String lang) {
-		if (lang == null || lang.isBlank() || "ko".equals(lang)) {
-			return Map.of();
-		}
-
-		List<Long> allIds = departments.stream()
-				.flatMap(dept -> {
-					List<JobCategory> children = jobCategoryRepository.findByActiveTrueAndParentIdOrderByIdAsc(dept.getId());
-					return java.util.stream.Stream.concat(
-							java.util.stream.Stream.of(dept.getId()),
-							children.stream().map(JobCategory::getId)
-					);
-				})
-				.toList();
-
+	private Map<Long, JobCategoryTranslation> loadTranslationMap(List<JobCategory> categories, String lang) {
+		if (lang == null || lang.isBlank() || "ko".equals(lang)) return Map.of();
+		List<Long> allIds = categories.stream().map(JobCategory::getId).toList();
 		if (allIds.isEmpty()) {
 			return Map.of();
 		}
@@ -250,21 +234,9 @@ public class InterviewService {
 	public AnalysisProgressResponse getAnalysisProgress(Long userId, Long sessionId) {
 		getOwnedSession(userId, sessionId);
 
-		int totalAnswers = (int) answerRepository.countBySessionId(sessionId);
-		int speechAnalyzed = (int) answerRepository.countSpeechAnalyzedBySessionId(sessionId);
-		int nonverbalAnalyzed = (int) answerRepository.countNonverbalAnalyzedBySessionId(sessionId);
-		int starAnalyzed = (int) answerRepository.countStarAnalyzedBySessionId(sessionId);
-		int llmFeedbackDone = (int) answerRepository.countLlmFeedbackDoneBySessionId(sessionId);
-		boolean reportReady = feedbackReportRepository.findBySession_Id(sessionId).isPresent();
-
-		return new AnalysisProgressResponse(
-				sessionId,
-				totalAnswers,
-				speechAnalyzed,
-				nonverbalAnalyzed,
-				starAnalyzed,
-				llmFeedbackDone,
-				reportReady);
+		return AnalysisProgressResponse.from(sessionId,
+				answerRepository.findBySessionIdWithQuestionOrderByOrderNum(sessionId),
+				feedbackReportRepository.findBySession_Id(sessionId).orElse(null));
 	}
 
 	private InterviewSession getOwnedSession(Long userId, Long sessionId) {

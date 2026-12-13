@@ -71,6 +71,33 @@ public class Answer extends BaseTimeEntity {
 		return answer;
 	}
 
+	public String analysisText() {
+		return submittedText != null ? submittedText : transcript;
+	}
+
+	public boolean isAnalysisEligible() {
+		String text = analysisText();
+		if (completionStatus == CompletionStatus.SKIPPED || text == null || text.isBlank()) return false;
+		// Older clients submitted a localized placeholder instead of an empty timeout.
+		if (completionStatus != CompletionStatus.TIMEOUT) return true;
+		return switch (text.strip()) {
+			case "(시간 초과 - 답변 없음)", "(Timeout – No Answer)", "(Hết thời gian – Không trả lời)" -> false;
+			default -> true;
+		};
+	}
+
+	public boolean hasValidStar() {
+		return starAnalysis != null && starAnalysis.isComplete();
+	}
+
+	public boolean hasValidFeedback() {
+		return llmFeedback != null && llmFeedback.isComplete();
+	}
+
+	public boolean isAnalysisReady() {
+		return isAnalysisEligible() && speechAnalysis != null && hasValidStar() && hasValidFeedback();
+	}
+
 	public void softDelete(LocalDateTime deletedAt) {
 		this.deletedAt = deletedAt;
 	}

@@ -273,7 +273,7 @@ const Transcript = ({
     const textToSubmit = draft || tRef.current("transcript.timeout_text");
 
     void submitAnswerFlowRef.current(
-      textToSubmit,
+      draft,
       timeLimitRef.current,
       "TIMEOUT",
       textToSubmit,

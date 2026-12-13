@@ -1,24 +1,34 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import HeroSection from "../components/landing/HeroSection";
 import MockUiSection from "../components/landing/MockUiSection";
 import FeaturesSection from "../components/landing/FeaturesSection";
 import CtaSection from "../components/landing/CtaSection";
-import TestimonialsSection from "../components/landing/TestimonialsSection";
 import type { NavKey } from "../types/index";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
+
+const TestimonialsSection = lazy(() => import("../components/landing/TestimonialsSection"));
 
 const LandingLayout = () => {
   const [activeNav, setActiveNav] = useState<NavKey>("overview");
   const navigate = useNavigate();
+  const location = useLocation();
+  const openReviewId = (location.state as { openReviewId?: number } | null)
+    ?.openReviewId;
+  const [reviewsVisible, setReviewsVisible] = useState(() =>
+    Boolean(openReviewId),
+  );
+  if (openReviewId && !reviewsVisible) {
+    setReviewsVisible(true);
+  }
+  const showReviews = reviewsVisible || Boolean(openReviewId);
   const handleSelectNav = (key: NavKey) => {
     setActiveNav(key);
     document.getElementById(key)?.scrollIntoView({
       behavior: "smooth",
     });
-    window.history.pushState(null, "", `#${key}`);
     navigate(`#${key}`);
   };
 
@@ -34,8 +44,8 @@ const LandingLayout = () => {
             // update state
             setActiveNav(key);
 
-            // update URL (không reload)
-            navigate(`#${key}`);
+            // update URL without wiping location.state
+            window.history.replaceState(window.history.state, "", `#${key}`);
           }
         });
       },
@@ -97,7 +107,11 @@ const LandingLayout = () => {
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.15 }}
         >
-          <TestimonialsSection />
+          <motion.div className="flex w-full justify-center min-h-40"
+            onViewportEnter={() => setReviewsVisible(true)}
+            viewport={{ once: true, margin: "400px" }}>
+            {showReviews && <Suspense fallback={null}><TestimonialsSection /></Suspense>}
+          </motion.div>
         </motion.div>
         <motion.div
           initial={{ opacity: 0, y: 40 }}

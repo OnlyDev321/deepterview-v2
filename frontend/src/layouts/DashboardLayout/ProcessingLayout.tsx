@@ -19,7 +19,7 @@ import { sessionService } from "../../services/sessionService";
 import type { AnalysisProgress } from "../../types";
 
 type AnalysisStep = {
-  key: keyof Omit<AnalysisProgress, "sessionId" | "totalAnswers" | "progressPercent">;
+  key: keyof Omit<AnalysisProgress, "sessionId" | "eligibleAnswers" | "totalAnswers" | "progressPercent">;
   label: string;
   icon: typeof Sparkles;
   desc: string;
@@ -61,6 +61,7 @@ const ProcessingLayout = () => {
     let mounted = true;
     const localCancelledRef = { current: false };
     let navigated = false;
+    let navigateTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
     const doNavigate = () => {
       if (navigated) return;
@@ -71,8 +72,10 @@ const ProcessingLayout = () => {
       });
     };
 
+    let polling = false;
     const pollInterval = setInterval(async () => {
-      if (!mounted) return;
+      if (!mounted || polling) return;
+      polling = true;
       try {
         const data = await sessionService.getAnalysisProgress(sessionId);
         if (!mounted) return;
@@ -87,7 +90,9 @@ const ProcessingLayout = () => {
           setDisplayPercent((prev) => Math.max(prev, nextPercent));
         }
       } catch {
-        /* ignore */
+        /* The pipeline handles failures. */
+      } finally {
+        polling = false;
       }
     }, POLL_INTERVAL);
 
@@ -97,10 +102,16 @@ const ProcessingLayout = () => {
           if (mounted) setPipelineProgress(p);
         },
         cancelledRef: localCancelledRef,
+        regenerate: true,
       });
 
       if (!mounted) return;
       clearInterval(pollInterval);
+
+      if (result.success && !result.report) {
+        navigate("/dashboard/history", { replace: true, state: { focusSessionId: sessionId } });
+        return;
+      }
 
       if (result.success) {
         setDisplayPercent(100);
@@ -111,7 +122,7 @@ const ProcessingLayout = () => {
         } catch {
           /* ignore */
         }
-        setTimeout(() => {
+        navigateTimeoutId = setTimeout(() => {
           if (!mounted) return;
           doNavigate();
         }, 500);
@@ -125,6 +136,9 @@ const ProcessingLayout = () => {
       mounted = false;
       localCancelledRef.current = true;
       clearInterval(pollInterval);
+      if (navigateTimeoutId !== null) {
+        clearTimeout(navigateTimeoutId);
+      }
     };
   }, [sessionId, navigate, retryCount]);
 
@@ -199,7 +213,8 @@ const ProcessingLayout = () => {
               const isCompleted = progress
                 ? typeof progress[step.key] === "boolean"
                   ? progress[step.key] === true
-                  : (progress[step.key] as number) >= (progress.totalAnswers || 1)
+                  : (progress[step.key] as number) >=
+                    Math.max(progress.eligibleAnswers ?? progress.totalAnswers, 1)
                 : false;
               const isActive = !isCompleted && progress !== null;
 
@@ -255,6 +270,7 @@ const ProcessingLayout = () => {
             onClick={() => {
               if (!hasFailed) return;
               setHasFailed(false);
+              setProgress(null);
               setDisplayPercent(0);
               setPipelineProgress({
                 phase: "polling",

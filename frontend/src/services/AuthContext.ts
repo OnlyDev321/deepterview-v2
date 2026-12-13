@@ -8,8 +8,7 @@ interface AuthContextType {
   accessToken: string | null;
   setAccessToken: (token: string | null) => void;
   setIsLogged: (isLogged: boolean) => void;
-  login: (accessToken: string, refreshToken: string, user: User) => void;
-  loginSocial: (accessToken: string, refreshToken: string) => Promise<void>;
+  login: (accessToken: string, refreshToken: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -20,7 +19,6 @@ export const AuthContext = createContext<AuthContextType>({
   setIsLogged: () => {},
   accessToken: null,
   setAccessToken: () => {},
-  login: () => {},
-  loginSocial: async () => {},
+  login: async () => {},
   logout: () => {},
 });

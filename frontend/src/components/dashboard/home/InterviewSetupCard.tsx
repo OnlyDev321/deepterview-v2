@@ -1,4 +1,4 @@
-import { ChevronDown, Sliders } from "lucide-react";
+import { AlertCircle, ChevronDown, RefreshCw, Sliders } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,14 +43,19 @@ const InterviewSetupCard = ({
   const { t, i18n } = useTranslation();
   const [jobCategories, setJobCategories] = useState<JobCategory[]>([]);
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const fetchJobCategories = async () => {
-      const data = await jobCategoryService.getJobCategories(i18n.language);
+    let cancelled = false;
+    jobCategoryService.getJobCategories(i18n.language).then(data => {
+      if (cancelled) return;
       setJobCategories(data);
-    };
-
-    fetchJobCategories();
-  }, [i18n.language]);
+      setFailed(false);
+    }).catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => { cancelled = true; };
+  }, [i18n.language, attempt]);
 
   const findPositionName = (categories: JobCategory[], id: number | null): string => {
     if (id === null) return "";
@@ -86,6 +91,28 @@ const InterviewSetupCard = ({
             {t("session_setup.position")}
           </label>
 
+          {failed && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-300"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertCircle size={15} className="shrink-0 text-amber-400" />
+                <span>{t("session_setup.categories_load_error")}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#cebdff]/30 bg-[#cebdff]/15 px-3 py-1.5 text-[0.7rem] font-semibold text-[#cebdff] hover:bg-[#cebdff]/25 transition-colors cursor-pointer"
+              >
+                <RefreshCw size={12} />
+                {t("processing.btn_retry")}
+              </button>
+            </div>
+          )}
           <PositionDropdown
             categories={jobCategories}
             value={displayPosition}

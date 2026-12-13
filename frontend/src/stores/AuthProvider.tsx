@@ -1,7 +1,25 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { authSession, resetAuthSession } from "../lib/api";
 import { AuthContext } from "../services/AuthContext";
 import { authService } from "../services/authService";
 import type { User } from "../types";
+
+function clearClientSessionCaches(): void {
+  localStorage.removeItem("analysisNotifications");
+
+  try {
+    sessionStorage.removeItem("activeSessionId");
+    sessionStorage.removeItem("analyzingSessionIds");
+    sessionStorage.removeItem("interviewActive");
+    Object.keys(sessionStorage).forEach((key) => {
+      if (key.startsWith("historyFilters.")) {
+        sessionStorage.removeItem(key);
+      }
+    });
+  } catch {
+    /* ignore sessionStorage access errors */
+  }
+}
 
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [accessToken, setAccessToken] = useState<string | null>(() =>
@@ -22,6 +40,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const logout = useCallback(() => {
+    resetAuthSession();
     const refreshToken = localStorage.getItem("refreshtoken");
     if (refreshToken) {
       void authService.logout(refreshToken);
@@ -30,20 +49,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.removeItem("accesstoken");
     localStorage.removeItem("refreshtoken");
     localStorage.removeItem("user");
-    localStorage.removeItem("analysisNotifications");
-
-    try {
-      sessionStorage.removeItem("activeSessionId");
-      sessionStorage.removeItem("analyzingSessionIds");
-      sessionStorage.removeItem("interviewActive");
-      Object.keys(sessionStorage).forEach((key) => {
-        if (key.startsWith("historyFilters.")) {
-          sessionStorage.removeItem(key);
-        }
-      });
-    } catch {
-      /* ignore sessionStorage access errors */
-    }
+    clearClientSessionCaches();
 
     setAccessToken(null);
     setUser(null);
@@ -56,12 +62,23 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const handleTokenRefreshed = (event: Event) => {
-      const customEvent = event as CustomEvent<{ accessToken?: string }>;
+      const customEvent = event as CustomEvent<{
+        accessToken?: string;
+        session?: string;
+      }>;
+      if (
+        customEvent.detail?.session &&
+        customEvent.detail.session !== authSession()
+      ) {
+        return;
+      }
       const newToken =
         customEvent.detail?.accessToken ?? localStorage.getItem("accesstoken");
       if (newToken) {
         setAccessToken(newToken);
-        setIsLogged(true);
+        if (localStorage.getItem("user")) {
+          setIsLogged(true);
+        }
       }
     };
 
@@ -73,35 +90,24 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [logout]);
 
-  // Normal login (ID/PW)
   const login = useCallback(
-    (newAccessToken: string, refreshToken: string, userData: User) => {
-      localStorage.setItem("accesstoken", newAccessToken);
-      localStorage.setItem("refreshtoken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(userData));
-      setAccessToken(newAccessToken);
-      setUser(userData);
-      setIsLogged(true);
-    },
-    [],
-  );
-
-  // Social login logic (fetch profile after getting tokens)
-  const loginSocial = useCallback(
     async (newAccessToken: string, refreshToken: string) => {
+      const session = resetAuthSession();
+      clearClientSessionCaches();
+      localStorage.removeItem("user");
       try {
         localStorage.setItem("accesstoken", newAccessToken);
         localStorage.setItem("refreshtoken", refreshToken);
 
         const userData = await authService.getProfile();
+        if (session !== authSession()) throw new Error("Session changed");
         localStorage.setItem("user", JSON.stringify(userData));
 
-        setAccessToken(newAccessToken);
+        setAccessToken(localStorage.getItem("accesstoken") ?? newAccessToken);
         setUser(userData);
         setIsLogged(true);
       } catch (error) {
-        console.error("Social login failed:", error);
-        logout();
+        if (session === authSession()) logout();
         throw error;
       }
     },
@@ -118,7 +124,6 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsLogged,
         setAccessToken,
         login,
-        loginSocial,
         logout,
       }}
     >

@@ -8,7 +8,7 @@ import { motion } from "motion/react";
 const OAuth2Success = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { loginSocial } = useContext(AuthContext);
+  const { login } = useContext(AuthContext);
   const hasRun = useRef(false);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ const OAuth2Success = () => {
         if (!accessToken || !refreshToken) {
           throw new Error("Missing tokens in OAuth2 exchange response");
         }
-        await loginSocial(accessToken, refreshToken);
+        await login(accessToken, refreshToken);
         navigate("/dashboard", { replace: true });
       } catch (err) {
         console.error("Social login failed:", err);
@@ -51,7 +51,7 @@ const OAuth2Success = () => {
     };
 
     void handleCallback();
-  }, [navigate, loginSocial, t]);
+  }, [navigate, login, t]);
 
   return (
     <motion.div

@@ -88,13 +88,13 @@ public class Notification extends BaseTimeEntity {
         this.deletedAt = LocalDateTime.now();
     }
 
-    public void updateForGroupedReaction(User newActor, String newContent) {
-		if (this.actor == null || !this.actor.getId().equals(newActor.getId())) {
-            this.actorCount++;
-        }
+    public void updateForGroupedReaction(User newActor, String newContent, int count, boolean markUnread) {
+        this.actorCount = count;
         this.actor = newActor;
         this.content = newContent;
-        this.isRead = false;
-        this.readAt = null;
+        if (markUnread) {
+            this.isRead = false;
+            this.readAt = null;
+        }
     }
 }

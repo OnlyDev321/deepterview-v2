@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record SubmitAnswerRequest(
         @NotNull Long questionId,
-        @NotBlank @Size(max = 20000) String transcript,
+        @NotNull @Size(max = 20000) String transcript,
         @Min(1) int durationSec,
         @NotBlank String completionStatus,
         NonverbalMetricsRequest nonverbalMetrics

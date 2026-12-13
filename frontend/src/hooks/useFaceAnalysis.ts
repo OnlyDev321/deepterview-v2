@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
+import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 
 export interface FaceAnalysisResult {
   smileRatio: number;
@@ -41,6 +41,7 @@ const getOrInitLandmarker = async (): Promise<FaceLandmarker> => {
   }
 
   initPromise = (async () => {
+    const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const vision = await FilesetResolver.forVisionTasks(
       "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm",
     );

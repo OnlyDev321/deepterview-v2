@@ -18,7 +18,7 @@ import {
 
 import { answerService } from "../../services/answerService";
 import { sessionService } from "../../services/sessionService";
-import type { AnswerAnalysis, QuestionResponse } from "../../types";
+import type { AnswerAnalysis, SessionDetail } from "../../types";
 
 const AnalyticsLayout = () => {
   const { t } = useTranslation();
@@ -27,180 +27,93 @@ const AnalyticsLayout = () => {
   const { sessionId } = useParams();
 
   const answerIdParam = searchParams.get("answerId");
-  const [activeAnswerId, setActiveAnswerId] = useState<number | null>(
-    answerIdParam ? Number(answerIdParam) : null,
-  );
+  const numericSessionId = Number(sessionId);
+  const isValidSessionId =
+    Number.isInteger(numericSessionId) && numericSessionId > 0;
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const [sessionResult, setSessionResult] = useState<{
+    id: number;
+    attempt: number;
+    detail: SessionDetail | null;
+  }>();
+  const [attempt, setAttempt] = useState(0);
+  const [answerResult, setAnswerResult] = useState<{
+    id: number;
+    attempt: number;
+    data: AnswerAnalysis | null;
+  }>();
 
-  const [analysis, setAnalysis] = useState<AnswerAnalysis | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isPendingAnalysis, setIsPendingAnalysis] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [analysisStatusLabel, setAnalysisStatusLabel] = useState<string | null>(
-    null,
-  );
-
-  // States to populate the sidebar of questions for the session
-  const [sessionQuestions, setSessionQuestions] = useState<QuestionResponse[]>([]);
-  const [sessionTitle, setSessionTitle] = useState("");
-
-  // 1. If activeAnswerId changes, fetch the detailed analysis
   useEffect(() => {
-    if (answerIdParam) {
-      setActiveAnswerId(Number(answerIdParam));
-    }
-  }, [answerIdParam]);
+    if (!isValidSessionId) return;
+    let cancelled = false;
+    void sessionService
+      .getSessionDetail(numericSessionId)
+      .then((detail) => {
+        if (!cancelled) {
+          setSessionResult({
+            id: numericSessionId,
+            attempt: sessionAttempt,
+            detail,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionResult({
+            id: numericSessionId,
+            attempt: sessionAttempt,
+            detail: null,
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isValidSessionId, numericSessionId, sessionAttempt]);
 
-  const hasMeaningfulAnalysis = (data: AnswerAnalysis) =>
-    Boolean(
-      data.speechAnalysis ||
-      data.nonverbalAnalysis ||
-      data.llmFeedback ||
-      data.starAnalysis,
-    );
-
-  const fetchAnalysis = async (answerId: number) => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const data = await answerService.getAnalysis(answerId);
-      setAnalysis(data);
-      setIsPendingAnalysis(!hasMeaningfulAnalysis(data));
-
-      if (sessionQuestions.length === 0 && !sessionId) {
-        await loadSessionSidebarOfAnswer(answerId);
-      }
-    } catch (err) {
-      console.error("Failed to load answer analysis:", err);
-      setAnalysis(null);
-      setIsPendingAnalysis(true);
-      setError(t("analytics.analysis_failed"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const session = !isValidSessionId
+    ? null
+    : sessionResult &&
+        sessionResult.id === numericSessionId &&
+        sessionResult.attempt === sessionAttempt
+      ? sessionResult.detail
+      : undefined;
+  const sessionQuestions = session?.questions ?? [];
+  const sessionTitle = session?.jobTitle ?? "";
+  const eligibleQuestions = sessionQuestions.filter(
+    (q) => q.answerId && q.analysisEligible !== false,
+  );
+  const parsedAnswerId = answerIdParam ? Number(answerIdParam) : NaN;
+  const matchedQuestion =
+    Number.isInteger(parsedAnswerId) && parsedAnswerId > 0
+      ? eligibleQuestions.find((q) => q.answerId === parsedAnswerId)
+      : undefined;
+  const activeAnswerId =
+    matchedQuestion?.answerId ?? eligibleQuestions[0]?.answerId;
 
   useEffect(() => {
     if (!activeAnswerId) return;
-    void fetchAnalysis(activeAnswerId);
-  }, [activeAnswerId]);
-
-  useEffect(() => {
-    if (!sessionId || !isPendingAnalysis) return;
-
-    void sessionService
-      .getAnalysisProgress(Number(sessionId))
-      .then((progress) => {
-        const target = Math.max(progress.totalAnswers, 1);
-        setAnalysisStatusLabel(
-          `${t("analytics.analysis_pending")} ${progress.llmFeedbackDone}/${target}`,
-        );
+    let cancelled = false;
+    void answerService.getAnalysis(activeAnswerId)
+      .then((data) => {
+        if (!cancelled) setAnswerResult({ id: activeAnswerId, attempt, data });
       })
-      .catch(() => setAnalysisStatusLabel(t("analytics.analysis_pending")));
-  }, [sessionId, isPendingAnalysis]);
+      .catch(() => {
+        if (!cancelled) setAnswerResult({ id: activeAnswerId, attempt, data: null });
+      });
+    return () => { cancelled = true; };
+  }, [activeAnswerId, attempt]);
 
-  useEffect(() => {
-    if (!activeAnswerId || !isPendingAnalysis || error) return;
-
-    const interval = setInterval(() => {
-      void fetchAnalysis(activeAnswerId);
-    }, 2000);
-
-    const timeout = setTimeout(() => clearInterval(interval), 60000);
-
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timeout);
-    };
-  }, [activeAnswerId, isPendingAnalysis, error]);
-
-  // Load session questions directly if sessionId is on the path
-  useEffect(() => {
-    if (!sessionId) return;
-
-    const loadSessionData = async () => {
-      try {
-        const detail = await sessionService.getSessionDetail(Number(sessionId));
-        setSessionQuestions(detail.questions);
-        setSessionTitle(detail.jobTitle);
-
-        // If no activeAnswerId is set yet, auto-select the first answered question of this session
-        if (!answerIdParam) {
-          const firstAnswered = detail.questions.find((q) => q.answerId);
-          if (firstAnswered && firstAnswered.answerId) {
-            setSearchParams({ answerId: String(firstAnswered.answerId) });
-            setActiveAnswerId(firstAnswered.answerId);
-          } else {
-            setError(t("analytics.no_analytics"));
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load session info from path parameter:", err);
-        setError(t("analytics.session_load_failed"));
-      }
-    };
-
-    loadSessionData();
-  }, [sessionId, answerIdParam]);
-
-  // 2. Fetch the session and all its questions so the user can easily switch between them!
-  const loadSessionSidebarOfAnswer = async (ansId: number) => {
-    try {
-      // Retrieve recent sessions to find which session holds this answer
-      const sessionListRes = await sessionService.getSessions(0, 20);
-      for (const s of sessionListRes.content) {
-        const detail = await sessionService.getSessionDetail(s.sessionId);
-        const hasAnswer = detail.questions.some((q) => q.answerId === ansId);
-        if (hasAnswer) {
-          setSessionQuestions(detail.questions);
-          setSessionTitle(detail.jobTitle);
-          break;
-        }
-      }
-    } catch (err) {
-      console.warn("Could not load session sidebar:", err);
-    }
-  };
-
-  // 3. Fallback: If page is loaded directly without an answerId and no sessionId route, auto-load the latest completed session's first answer
-  useEffect(() => {
-    if (answerIdParam || sessionId) return; // Already have active param or sessionId route, skip auto-load
-
-    const autoLoadLatest = async () => {
-      try {
-        setIsLoading(true);
-        const res = await sessionService.getSessions(0, 10);
-        if (res.content && res.content.length > 0) {
-          // Get details of the latest session
-          const latestSessionId = res.content[0].sessionId;
-          const detail = await sessionService.getSessionDetail(latestSessionId);
-          setSessionQuestions(detail.questions);
-          setSessionTitle(detail.jobTitle);
-
-          // Find first question that has been answered
-          const firstAnswered = detail.questions.find((q) => q.answerId);
-          if (firstAnswered && firstAnswered.answerId) {
-            setSearchParams({ answerId: String(firstAnswered.answerId) });
-            setActiveAnswerId(firstAnswered.answerId);
-          } else {
-            setError(t("analytics.error_no_data"));
-          }
-        } else {
-          setError(t("analytics.error_no_session"));
-        }
-      } catch (err) {
-        console.error("Auto load latest session failed:", err);
-        setError(t("analytics.error_generic"));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    autoLoadLatest();
-  }, [answerIdParam, sessionId]);
+  const analysis = answerResult && answerResult.id === activeAnswerId &&
+    answerResult.attempt === attempt ? answerResult.data : undefined;
+  const isLoading = session === undefined || (!!activeAnswerId && analysis === undefined);
+  const isPendingAnalysis = !!analysis && (!analysis.starAnalysis || !analysis.llmFeedback);
+  const error = !session ? t("analytics.session_load_failed")
+    : !activeAnswerId ? t("analytics.no_analytics")
+    : !analysis ? t("analytics.analysis_failed") : null;
 
   const handleSelectQuestion = (ansId: number) => {
     setSearchParams({ answerId: String(ansId) });
-    setActiveAnswerId(ansId);
   };
 
   return (
@@ -239,9 +152,9 @@ const AnalyticsLayout = () => {
               <button
                 key={q.id}
                 onClick={() => q.answerId && handleSelectQuestion(q.answerId)}
-                disabled={!q.answerId}
+                disabled={!q.answerId || q.analysisEligible === false}
                 className={`w-full text-left p-4 rounded-2xl transition-all border text-xs flex flex-col gap-2 ${
-                  !q.answerId
+                  !q.answerId || q.analysisEligible === false
                     ? "bg-black/20 border-transparent text-[#cbc3d7]/20 cursor-not-allowed"
                     : q.answerId === activeAnswerId
                       ? "bg-[#cebdff]/10 border-[#cebdff]/30 text-[#e1e2e7] shadow-lg shadow-[#cebdff]/5"
@@ -252,7 +165,7 @@ const AnalyticsLayout = () => {
                   <span className="font-bold text-[0.65rem] uppercase tracking-wider text-[#cebdff]">
                     {t("analytics.question_number", { num: `0${idx + 1}` })}
                   </span>
-                  {!q.answerId ? (
+                  {!q.answerId || q.analysisEligible === false ? (
                     <span className="text-[0.6rem] text-red-400 font-bold bg-red-400/5 px-2 py-0.5 rounded border border-red-400/10">
                       {t("analytics.unanswered")}
                     </span>
@@ -294,10 +207,16 @@ const AnalyticsLayout = () => {
               {error}
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
-              {activeAnswerId && (
+              {((isValidSessionId && !session) || activeAnswerId) && (
                 <button
                   type="button"
-                  onClick={() => void fetchAnalysis(activeAnswerId)}
+                  onClick={() => {
+                    if (!session) {
+                      setSessionAttempt((n) => n + 1);
+                    } else {
+                      setAttempt((n) => n + 1);
+                    }
+                  }}
                   className="px-6 py-2.5 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
                 >
                   <RefreshCw size={12} /> {t("analytics.refresh")}
@@ -322,13 +241,12 @@ const AnalyticsLayout = () => {
             {isPendingAnalysis && (
               <div className="flex items-center justify-between gap-4 px-6 py-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
                 <p className="text-xs text-amber-300/90">
-                  {analysisStatusLabel ||
-                    t("analytics.auto_refresh")}
+                  {t("analytics.analysis_pending")}
                 </p>
                 {activeAnswerId && (
                   <button
                     type="button"
-                    onClick={() => void fetchAnalysis(activeAnswerId)}
+                    onClick={() => setAttempt((n) => n + 1)}
                     className="shrink-0 px-4 py-2 text-[0.65rem] font-bold uppercase tracking-wider text-amber-200 bg-amber-500/10 rounded-full border border-amber-500/30 cursor-pointer hover:bg-amber-500/20"
                   >
                     {t("analytics.refresh")}

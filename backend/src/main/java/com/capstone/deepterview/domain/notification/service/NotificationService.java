@@ -59,35 +59,30 @@ public class NotificationService {
 
     @Transactional
     public void notifyReactionToggled(User actor, Long contentOwnerId, String referenceName,
-            NotificationType type, Long reviewId) {
-        if (contentOwnerId.equals(actor.getId()))
-            return;
-
+            NotificationType type, Long reviewId, List<Long> actorIds, boolean removed) {
         List<Notification> matching = notificationRepository
-                .findByRecipientIdAndDeletedAtIsNullOrderByCreatedAtDesc(contentOwnerId)
-                .stream()
-                .filter(n -> n.getType() == type
-                        && "REVIEW".equals(n.getReferenceType())
-                        && reviewId.equals(n.getReferenceId()))
-                .toList();
+                .findByRecipientIdAndTypeAndReferenceTypeAndReferenceIdOrderByIdDesc(
+                        contentOwnerId, type, "REVIEW", reviewId);
+        int count = actorIds.size();
+        for (int i = count == 0 ? 0 : 1; i < matching.size(); i++) {
+            matching.get(i).softDelete();
+        }
+        if (count == 0) return;
 
         if (!matching.isEmpty()) {
             Notification notification = matching.get(0);
-            for (int i = 1; i < matching.size(); i++) {
-                matching.get(i).softDelete();
+            User latest = actor;
+            if (removed) {
+                User previous = notification.getActor();
+                latest = previous != null && actorIds.contains(previous.getId())
+                        ? previous : userRepository.getReferenceById(actorIds.get(0));
             }
-            int nextCount = (notification.getActor() == null || !notification.getActor().getId().equals(actor.getId()))
-                    ? notification.getActorCount() + 1
-                    : notification.getActorCount();
-            String newContent = buildReactionContent(actor, nextCount, referenceName);
-            notification.updateForGroupedReaction(actor, newContent);
-        } else {
-            User recipient = userRepository.findById(contentOwnerId)
-                    .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
-            Notification notification = Notification.of(
-                    recipient, actor, type, "REVIEW", reviewId, 1,
-                    buildReactionContent(actor, 1, referenceName));
-            notificationRepository.save(notification);
+            notification.updateForGroupedReaction(latest,
+                    buildReactionContent(latest, count, referenceName), count, !removed);
+        } else if (!removed) {
+            User recipient = userRepository.getReferenceById(contentOwnerId);
+            notificationRepository.save(Notification.of(recipient, actor, type, "REVIEW", reviewId, count,
+                    buildReactionContent(actor, count, referenceName)));
         }
     }
 
