@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { sessionService } from "../../services/sessionService";
+import { invalidateSessionList } from "../../lib/dashboardCache";
+import { pageHeaderMotion, pageSectionMotion } from "../../lib/motion";
 import type { SessionType, AnswerLanguage } from "../../types";
 
 const DashboardLayout = () => {
@@ -49,6 +51,7 @@ const DashboardLayout = () => {
       const data = await sessionService.createSession(requestPayload, resumeFile);
 
       if (data && data.sessionId) {
+        invalidateSessionList();
         sessionStorage.setItem("activeSessionId", data.sessionId.toString());
         navigate("/dashboard/practice", {
           state: { sessionId: data.sessionId },
@@ -67,12 +70,7 @@ const DashboardLayout = () => {
   return (
     <div>
       {/* Header Section */}
-      <motion.section
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
-        className="mb-16"
-      >
+      <motion.section {...pageHeaderMotion} className="mb-16">
         <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-[#e1e2e7] mb-4">
           {t("session_setup.title")}
         </h2>
@@ -83,10 +81,8 @@ const DashboardLayout = () => {
 
       {/* Configuration Grid */}
       <motion.div
+        {...pageSectionMotion(1)}
         className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-10"
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
       >
         <InterviewSetupCard
           totalQuestions={totalQuestions}
@@ -105,11 +101,7 @@ const DashboardLayout = () => {
         <DocumentsCard objective={objective} setObjective={setObjective} />
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.22 }}
-      >
+      <motion.div {...pageSectionMotion(2)}>
         <div className="flex flex-col items-center gap-4 py-20">
           {createError && (
             <p role="alert" className="text-sm font-medium text-red-400 text-center">

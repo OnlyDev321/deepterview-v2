@@ -28,6 +28,8 @@ import {
 import type { AnalysisNotification } from "../lib/notificationTracker";
 import type { NotificationResponse } from "../types";
 import { getImageUrl } from "../lib/api";
+import { loadDashboard, prefetchRoute } from "../lib/routePrefetch";
+import { prefetchDefaultSessions } from "../lib/dashboardCache";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 type HeaderProps = {
@@ -381,6 +383,16 @@ const Header = ({
     return dateB - dateA;
   });
 
+  const prefetchDashboardEntry = () => {
+    void loadDashboard().catch(() => {});
+    prefetchRoute("/dashboard");
+  };
+
+  const prefetchHistoryEntry = () => {
+    prefetchRoute("/dashboard/history");
+    prefetchDefaultSessions();
+  };
+
   const navLinkClass = (key: NavKey) => {
     const base =
       "border-b-2 pb-1.5 text-sm font-medium tracking-wide transition-colors";
@@ -454,6 +466,8 @@ const Header = ({
                 <button
                   type="button"
                   className="relative z-10 flex items-center rounded-full bg-[rgba(155,127,237,0.8)] px-3 py-2.5 text-sm font-semibold text-[#31057e] transition-all hover:scale-105 hover:bg-[rgba(155,127,237,1)] active:scale-95 shadow-lg shadow-purple-500/20 cursor-pointer"
+                  onMouseEnter={prefetchDashboardEntry}
+                  onFocus={prefetchDashboardEntry}
                   onClick={() => navigate("/dashboard")}
                 >
                   {t("header.dashboard")}
@@ -468,6 +482,8 @@ const Header = ({
                 <button
                   type="button"
                   className="text-sm font-medium text-white transition hover:opacity-80 cursor-pointer"
+                  onMouseEnter={() => prefetchRoute("/signin")}
+                  onFocus={() => prefetchRoute("/signin")}
                   onClick={() =>
                     navigate("/signin", { state: { tab: "login" } })
                   }
@@ -482,6 +498,8 @@ const Header = ({
                   <button
                     type="button"
                     className="relative z-10 rounded-full bg-[rgba(155,127,237,0.8)] px-6 py-2 text-sm font-medium text-[#31057e] transition hover:opacity-90 cursor-pointer"
+                    onMouseEnter={() => prefetchRoute("/signin")}
+                    onFocus={() => prefetchRoute("/signin")}
                     onClick={() =>
                       navigate("/signin", { state: { tab: "register" } })
                     }
@@ -551,6 +569,8 @@ const Header = ({
                           return (
                             <button
                               key={`session-${n.id}`}
+                              onMouseEnter={prefetchHistoryEntry}
+                              onFocus={prefetchHistoryEntry}
                               onClick={() => handleSessionNotifClick(n)}
                               className={`w-full flex items-start gap-3 px-5 py-4 text-left transition hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 ${
                                 !n.read ? "bg-[#cebdff]/5" : ""
@@ -669,6 +689,8 @@ const Header = ({
               {isOpen && (
                 <div className="absolute right-0 mt-2 w-44 rounded-xl bg-[rgba(15,23,42,0.95)] border border-white/10 shadow-lg backdrop-blur-md overflow-hidden">
                   <button
+                    onMouseEnter={() => prefetchRoute("/dashboard/myinfo")}
+                    onFocus={() => prefetchRoute("/dashboard/myinfo")}
                     onClick={() => {
                       if (!confirmLeaveInterview()) return;
                       navigate("/dashboard/myinfo");

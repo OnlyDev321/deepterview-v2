@@ -2,6 +2,8 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { SessionDetailHeaderProps } from "../../../types/types";
 import { Clock, FileText, MessageSquare, Share2, Trash2 } from "lucide-react";
+import { EASE_OUT_EXPO } from "../../../lib/motion";
+import { prefetchRoute } from "../../../lib/routePrefetch";
 
 const SessionDetailHeader = ({
   session,
@@ -13,8 +15,9 @@ const SessionDetailHeader = ({
   const { t } = useTranslation();
   return (
     <motion.div
-      initial={{ opacity: 0, y: -10 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className="bg-[#191c1f] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border border-[#494454]/10 shadow-[0_0_50px_rgba(0,0,0,0.2)]"
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -46,7 +49,7 @@ const SessionDetailHeader = ({
                 strokeDasharray={264}
                 initial={{ strokeDashoffset: 264 }}
                 animate={{ strokeDashoffset: 264 - (264 * session.score) / 100 }}
-                transition={{ duration: 1.5, ease: "easeOut" }}
+                transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
                 strokeLinecap="round"
               />
             </svg>
@@ -83,6 +86,7 @@ const SessionDetailHeader = ({
         {/* Right: Buttons */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
           <button
+            type="button"
             onClick={onShare}
             className={`flex items-center justify-center gap-2 px-4 h-10 rounded-full text-[0.65rem] font-bold uppercase tracking-widest transition-all w-full sm:w-auto whitespace-nowrap cursor-pointer ${
               shareEnabled
@@ -93,7 +97,10 @@ const SessionDetailHeader = ({
             <Share2 size={13} className={shareEnabled ? "text-[#cebdff]" : ""} /> {t("history.share_report")}
           </button>
           <button
+            type="button"
             onClick={onViewReport}
+            onMouseEnter={() => prefetchRoute("/dashboard/history/1/analytics")}
+            onFocus={() => prefetchRoute("/dashboard/history/1/analytics")}
             className="flex items-center justify-center gap-2 px-5 h-10 bg-[#9b7fed] text-[#31057e] rounded-full text-[0.65rem] font-bold uppercase tracking-widest hover:brightness-110 transition-all shadow-lg shadow-[#9b7fed]/20 cursor-pointer w-full sm:w-auto whitespace-nowrap"
           >
             <FileText size={13} /> {t("history.view_full_analysis")}
@@ -101,6 +108,7 @@ const SessionDetailHeader = ({
           {onDeleteSession && (
             <div className="flex justify-center lg:justify-start w-full">
               <button
+                type="button"
                 onClick={onDeleteSession}
                 className="flex items-center justify-center h-10 w-10 bg-red-500/5 hover:bg-red-500/10 border border-red-500/10 hover:border-red-500/30 text-red-400 hover:text-red-300 rounded-full transition-all cursor-pointer shadow-md group shrink-0"
                 title={t("history.delete_session")}

@@ -1,10 +1,11 @@
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import Header from "../components/Header";
 import Sidebar from "../components/dashboard/Sidebar";
 import Footer from "../components/Footer";
+import { prefetchDashboardIdle } from "../lib/routePrefetch";
 
 type DashboardLayoutProps = {
   children?: ReactNode;
@@ -29,6 +30,8 @@ const DashboardContentFallback = () => {
 
 const Dashboard = ({ children }: DashboardLayoutProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => prefetchDashboardIdle(), []);
 
   return (
     <motion.div
@@ -59,7 +62,7 @@ const Dashboard = ({ children }: DashboardLayoutProps) => {
         <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
         {/* Right Main Content Area */}
-        <div className="mt-4 px-4 sm:px-6 md:px-12 max-w-7xl w-full mx-auto flex-1">
+        <div className="mt-4 px-4 sm:px-6 md:px-12 max-w-7xl w-full mx-auto flex-1 min-h-[calc(100vh-12rem)]">
           <Suspense fallback={<DashboardContentFallback />}>
             {children ?? <Outlet />}
           </Suspense>

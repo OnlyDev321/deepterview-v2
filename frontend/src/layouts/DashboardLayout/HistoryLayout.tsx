@@ -14,19 +14,183 @@ import SessionList from "../../components/dashboard/history/SessionList";
 import SessionDetailHeader from "../../components/dashboard/history/SessionDetailHeader";
 import InterviewTimeline from "../../components/dashboard/history/InterviewTimeline";
 import ShareModal from "../../components/dashboard/history/ShareModal";
+import JobCategoryFilter from "../../components/dashboard/history/JobCategoryFilter";
+import DateFilter from "../../components/dashboard/history/DateFilter";
 
 import { sessionService } from "../../services/sessionService";
 import { jobCategoryService } from "../../services/jobCategoryService";
-import { findReport, runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
-import JobCategoryFilter from "../../components/dashboard/history/JobCategoryFilter";
-import DateFilter from "../../components/dashboard/history/DateFilter";
+import { runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
+import {
+  EASE_OUT_EXPO,
+  pageHeaderMotion,
+  pageSectionMotion,
+} from "../../lib/motion";
+import {
+  getCachedSessions,
+  fetchSessionsCached,
+  getCachedSessionView,
+  fetchSessionViewCached,
+  invalidateSessionList,
+  invalidateSessionDetail,
+  updateCachedSessionItem,
+  updateCachedSessionShare,
+} from "../../lib/dashboardCache";
+import { prefetchRoute } from "../../lib/routePrefetch";
 import type {
   SessionListItem,
   SessionDetail,
   SessionReport,
+  SessionStatus,
   JobCategory,
 } from "../../types";
 import type { InterviewSession, QAPair } from "../../types/types";
+
+const STORAGE_KEY = "historyFilters";
+
+function loadFilter(key: string, fallback: string): string {
+  try {
+    return sessionStorage.getItem(`${STORAGE_KEY}.${key}`) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveFilter(key: string, val: string): void {
+  try {
+    sessionStorage.setItem(`${STORAGE_KEY}.${key}`, val);
+  } catch {
+    /* noop */
+  }
+}
+
+function parseDays(v: string): number {
+  const n = parseInt(v, 10);
+  return isNaN(n) ? 0 : n;
+}
+
+function parseCategory(v: string): number | null {
+  const n = parseInt(v, 10);
+  return isNaN(n) ? null : n;
+}
+
+const SessionDetailSkeleton = ({ ariaLabel }: { ariaLabel?: string }) => (
+  <div
+    role={ariaLabel ? "status" : undefined}
+    aria-label={ariaLabel}
+    className="min-h-[540px] space-y-8"
+  >
+    {ariaLabel && <span className="sr-only">{ariaLabel}</span>}
+
+    {/* Skeleton SessionDetailHeader */}
+    <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 animate-pulse">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex items-start sm:items-center gap-5 sm:gap-6 flex-1 min-w-0">
+          <div className="size-20 sm:size-24 rounded-full bg-white/5 shrink-0" />
+          <div className="flex-1 min-w-0 space-y-3">
+            <div className="h-6 sm:h-7 w-2/3 max-w-xs rounded-lg bg-white/10" />
+            <div className="h-4 w-44 rounded-md bg-white/5" />
+            <div className="flex items-center gap-3 pt-1">
+              <div className="h-7 w-24 rounded-full bg-white/5" />
+              <div className="h-7 w-28 rounded-full bg-white/5" />
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="h-10 w-28 rounded-full bg-white/5" />
+          <div className="h-10 w-36 rounded-full bg-[#cebdff]/10" />
+          <div className="h-10 w-10 rounded-full bg-white/5" />
+        </div>
+      </div>
+    </div>
+
+    {/* Skeleton 2x2 Summary Grid */}
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-8 space-y-3 animate-pulse">
+        <div className="h-4 w-40 rounded-md bg-[#cebdff]/15" />
+        <div className="h-3.5 w-full rounded bg-white/5" />
+        <div className="h-3.5 w-5/6 rounded bg-white/5" />
+      </div>
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+        <div className="h-4 w-28 rounded-md bg-white/10" />
+        <div className="h-3.5 w-full rounded bg-white/5" />
+        <div className="h-3.5 w-4/5 rounded bg-white/5" />
+      </div>
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+        <div className="h-4 w-28 rounded-md bg-white/10" />
+        <div className="h-3.5 w-full rounded bg-white/5" />
+        <div className="h-3.5 w-3/4 rounded bg-white/5" />
+      </div>
+      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+        <div className="h-4 w-36 rounded-md bg-white/10" />
+        <div className="h-3.5 w-full rounded bg-white/5" />
+        <div className="h-3.5 w-2/3 rounded bg-white/5" />
+      </div>
+    </div>
+
+    {/* Skeleton Timeline Card */}
+    <div className="relative pl-8 sm:pl-12 py-4">
+      <div className="absolute left-4 sm:left-6 top-0 bottom-0 w-px bg-white/5" />
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-8 space-y-6 animate-pulse">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex gap-2">
+            <div className="h-6 w-24 rounded-full bg-white/5" />
+            <div className="h-6 w-20 rounded-full bg-white/5" />
+          </div>
+          <div className="h-4 w-28 rounded bg-white/5" />
+        </div>
+        <div className="flex gap-4">
+          <div className="size-10 rounded-full bg-white/5 shrink-0" />
+          <div className="flex-1 space-y-2 pt-1">
+            <div className="h-4 w-11/12 rounded bg-white/10" />
+            <div className="h-4 w-2/3 rounded bg-white/5" />
+          </div>
+        </div>
+        <div className="flex gap-4">
+          <div className="size-10 rounded-full bg-white/5 shrink-0" />
+          <div className="flex-1 space-y-2 pt-1">
+            <div className="h-3.5 w-full rounded bg-white/5" />
+            <div className="h-3.5 w-5/6 rounded bg-white/5" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const HistoryPageSkeleton = ({ loadingLabel }: { loadingLabel: string }) => (
+  <div
+    role="status"
+    aria-label={loadingLabel}
+    className="flex flex-col xl:flex-row gap-10"
+  >
+    <span className="sr-only">{loadingLabel}</span>
+
+    {/* Left Column: 4 rounded-3xl skeleton session cards */}
+    <div className="w-full xl:w-80 shrink-0 flex flex-col gap-3 pb-6 xl:pb-2 xl:pr-4 border-b xl:border-b-0 xl:border-r border-[#494454]/10">
+      <div className="px-2 mb-2">
+        <div className="h-3 w-28 rounded bg-white/5 animate-pulse" />
+      </div>
+      {[0, 1, 2, 3].map((idx) => (
+        <div
+          key={idx}
+          className="p-5 rounded-3xl bg-[#191c1f]/70 border border-white/5 space-y-2.5 animate-pulse"
+        >
+          <div className="h-2.5 w-16 rounded bg-[#cebdff]/15" />
+          <div className="h-4 w-4/5 rounded bg-white/10" />
+          <div className="flex items-center gap-2 pt-1">
+            <div className="h-3 w-20 rounded bg-white/5" />
+            <div className="h-3 w-12 rounded bg-white/5" />
+          </div>
+        </div>
+      ))}
+    </div>
+
+    {/* Right Column: layout-matched detail skeleton */}
+    <div className="flex-1 min-w-0">
+      <SessionDetailSkeleton />
+    </div>
+  </div>
+);
 
 const HistoryLayout = () => {
   const { t, i18n } = useTranslation();
@@ -38,18 +202,73 @@ const HistoryLayout = () => {
   const reportReadyNotice = (location.state as { reportReady?: boolean } | null)
     ?.reportReady;
 
-  const [sessions, setSessions] = useState<SessionListItem[]>([]);
-  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(
-    focusSessionId ?? null,
+  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
+  const dateLocale =
+    normalizedLang === "ko" ? "ko-KR" : normalizedLang === "vi" ? "vi-VN" : "en-US";
+
+  // Filters: sessionStorage persists across navigation (not across tabs)
+  const [daysParam, setDaysParamState] = useState(() => {
+    const url = searchParams.get("days");
+    if (url) return url;
+    const saved = loadFilter("days", "all");
+    return saved === "null" ? "all" : saved;
+  });
+  const [categoryParam, setCategoryParamState] = useState(() => {
+    const url = searchParams.get("category");
+    if (url) return url;
+    const saved = loadFilter("category", "all");
+    return saved === "null" ? "all" : saved;
+  });
+
+  const selectedDays =
+    daysParam === "all" || daysParam === "null" ? null : parseDays(daysParam);
+  const selectedJobCategoryId =
+    categoryParam === "all" || categoryParam === "null"
+      ? null
+      : parseCategory(categoryParam);
+
+  const [sessions, setSessions] = useState<SessionListItem[]>(
+    () => getCachedSessions(selectedDays, selectedJobCategoryId) ?? [],
   );
-  const [sessionDetail, setSessionDetail] = useState<SessionDetail | null>(
-    null,
+  const [selectedSessionId, setSelectedSessionId] = useState<number | null>(() => {
+    if (focusSessionId != null) return focusSessionId;
+    return getCachedSessions(selectedDays, selectedJobCategoryId)?.[0]?.sessionId ?? null;
+  });
+  const [sessionDetail, setSessionDetail] = useState<SessionDetail | null>(() => {
+    const targetId =
+      focusSessionId ??
+      getCachedSessions(selectedDays, selectedJobCategoryId)?.[0]?.sessionId ??
+      null;
+    const cachedView = getCachedSessionView(targetId, normalizedLang);
+    return cachedView && cachedView.detail.sessionId === targetId
+      ? cachedView.detail
+      : null;
+  });
+  const [sessionReport, setSessionReport] = useState<SessionReport | null>(() => {
+    const targetId =
+      focusSessionId ??
+      getCachedSessions(selectedDays, selectedJobCategoryId)?.[0]?.sessionId ??
+      null;
+    const cachedView = getCachedSessionView(targetId, normalizedLang);
+    return cachedView &&
+      cachedView.detail.sessionId === targetId &&
+      (!cachedView.report || cachedView.report.sessionId === targetId)
+      ? cachedView.report
+      : null;
+  });
+  const [isLoadingList, setIsLoadingList] = useState(
+    () => getCachedSessions(selectedDays, selectedJobCategoryId) === null,
   );
-  const [sessionReport, setSessionReport] = useState<SessionReport | null>(
-    null,
-  );
-  const [isLoadingList, setIsLoadingList] = useState(true);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [isRefreshingList, setIsRefreshingList] = useState(false);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(() => {
+    const targetId =
+      focusSessionId ??
+      getCachedSessions(selectedDays, selectedJobCategoryId)?.[0]?.sessionId ??
+      null;
+    if (!targetId) return false;
+    const cachedView = getCachedSessionView(targetId, normalizedLang);
+    return !(cachedView && cachedView.detail.sessionId === targetId);
+  });
   const [creatingId, setCreatingId] = useState<number | null>(null);
   const [failedId, setFailedId] = useState<number | null>(null);
   const [listRevision, setListRevision] = useState(0);
@@ -58,75 +277,48 @@ const HistoryLayout = () => {
   const cancelled = useRef(false);
   const sharing = useRef(false);
   const selectedSessionIdRef = useRef<number | null>(selectedSessionId);
+  const pendingFocusSessionIdRef = useRef<number | null>(focusSessionId ?? null);
+  const lastListRevisionRef = useRef(0);
+  const lastDetailRevisionRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(
     reportReadyNotice ? t("history.ai_report_ready") : null,
   );
   const [showShareModal, setShowShareModal] = useState(false);
-  const [shareState, setShareState] = useState<{ sessionId: number; shareToken: string; shareEnabled: boolean } | null>(null);
+  const [shareState, setShareState] = useState<{
+    sessionId: number;
+    shareToken: string;
+    shareEnabled: boolean;
+  } | null>(null);
   const [jobCategories, setJobCategories] = useState<JobCategory[]>([]);
 
-  const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
-  const dateLocale =
-    normalizedLang === "ko" ? "ko-KR" : normalizedLang === "vi" ? "vi-VN" : "en-US";
+  const updateFilter = useCallback(
+    (key: string, val: string) => {
+      const params = new URLSearchParams(searchParams);
+      params.set(key, val);
+      setSearchParams(params, { replace: true });
+      saveFilter(key, val);
+    },
+    [searchParams, setSearchParams],
+  );
 
-  // Filters: sessionStorage persists across navigation (not across tabs)
-  const STORAGE_KEY = "historyFilters";
-  const loadFilter = (key: string, fallback: string) => {
-    try {
-      return sessionStorage.getItem(`${STORAGE_KEY}.${key}`) || fallback;
-    } catch { return fallback; }
-  };
-  const saveFilter = (key: string, val: string) => {
-    try { sessionStorage.setItem(`${STORAGE_KEY}.${key}`, val); } catch { /* noop */ }
-  };
+  const setDaysFilter = useCallback(
+    (days: number | null) => {
+      const val = days == null ? "all" : String(days);
+      setDaysParamState(val);
+      updateFilter("days", val);
+    },
+    [updateFilter],
+  );
 
-  const initDays = () => {
-    const url = searchParams.get("days");
-    if (url) return url;
-    const saved = loadFilter("days", "all");
-    return saved === "null" ? "all" : saved;
-  };
-  const initCategory = () => {
-    const url = searchParams.get("category");
-    if (url) return url;
-    const saved = loadFilter("category", "all");
-    return saved === "null" ? "all" : saved;
-  };
-
-  const [daysParam, setDaysParamState] = useState(initDays);
-  const [categoryParam, setCategoryParamState] = useState(initCategory);
-
-  const parseDays = (v: string) => {
-    const n = parseInt(v, 10);
-    return isNaN(n) ? 0 : n;
-  };
-  const parseCategory = (v: string) => {
-    const n = parseInt(v, 10);
-    return isNaN(n) ? null : n;
-  };
-
-  const selectedDays = daysParam === "all" || daysParam === "null" ? null : parseDays(daysParam);
-  const selectedJobCategoryId = categoryParam === "all" || categoryParam === "null" ? null : parseCategory(categoryParam);
-
-  const updateFilter = useCallback((key: string, val: string) => {
-    const params = new URLSearchParams(searchParams);
-    params.set(key, val);
-    setSearchParams(params, { replace: true });
-    saveFilter(key, val);
-  }, [searchParams, setSearchParams]);
-
-  const setDaysFilter = useCallback((days: number | null) => {
-    const val = days == null ? "all" : String(days);
-    setDaysParamState(val);
-    updateFilter("days", val);
-  }, [updateFilter]);
-
-  const setCategoryFilter = useCallback((categoryId: number | null) => {
-    const val = categoryId == null ? "all" : String(categoryId);
-    setCategoryParamState(val);
-    updateFilter("category", val);
-  }, [updateFilter]);
+  const setCategoryFilter = useCallback(
+    (categoryId: number | null) => {
+      const val = categoryId == null ? "all" : String(categoryId);
+      setCategoryParamState(val);
+      updateFilter("category", val);
+    },
+    [updateFilter],
+  );
 
   useEffect(() => {
     selectedSessionIdRef.current = selectedSessionId;
@@ -135,6 +327,7 @@ const HistoryLayout = () => {
   useEffect(() => {
     if (focusSessionId == null && !reportReadyNotice) return;
     if (focusSessionId != null) {
+      pendingFocusSessionIdRef.current = focusSessionId;
       setSelectedSessionId(focusSessionId);
     }
     if (reportReadyNotice) {
@@ -155,46 +348,111 @@ const HistoryLayout = () => {
 
   useEffect(() => {
     cancelled.current = false;
-    return () => { cancelled.current = true; };
+    return () => {
+      cancelled.current = true;
+    };
   }, []);
 
   useEffect(() => {
     let ignore = false;
+    const isForcedRefresh = listRevision !== lastListRevisionRef.current;
+    lastListRevisionRef.current = listRevision;
+    const cached = isForcedRefresh
+      ? null
+      : getCachedSessions(selectedDays, selectedJobCategoryId);
+
     async function loadSessions() {
       try {
-        setIsLoadingList(true);
-        setError(null);
-        const { content } = await sessionService.getSessions(
-          0, 50, undefined, selectedJobCategoryId ?? undefined, selectedDays ?? undefined,
+        if (cached) {
+          setSessions(cached);
+          setSelectedSessionId((prev) => {
+            if (pendingFocusSessionIdRef.current != null) {
+              return pendingFocusSessionIdRef.current;
+            }
+            return cached.some((s) => s.sessionId === prev)
+              ? prev
+              : cached[0]?.sessionId ?? null;
+          });
+          setIsLoadingList(false);
+          setIsRefreshingList(true);
+          setError(null);
+        } else {
+          setIsLoadingList(true);
+          setIsRefreshingList(false);
+          setError(null);
+        }
+
+        const content = await fetchSessionsCached(
+          selectedDays,
+          selectedJobCategoryId,
+          {
+            force:
+              isForcedRefresh || pendingFocusSessionIdRef.current != null,
+          },
         );
         if (ignore) return;
         setSessions(content);
-        setSelectedSessionId((prev) =>
-          content.some((s) => s.sessionId === prev) ? prev : content[0]?.sessionId ?? null,
-        );
+        setSelectedSessionId((prev) => {
+          const pendingFocus = pendingFocusSessionIdRef.current;
+          if (pendingFocus != null) {
+            pendingFocusSessionIdRef.current = null;
+            if (content.some((s) => s.sessionId === pendingFocus)) {
+              return pendingFocus;
+            }
+          }
+          return content.some((s) => s.sessionId === prev)
+            ? prev
+            : content[0]?.sessionId ?? null;
+        });
       } catch {
-        if (!ignore) setError(t("history.load_error"));
+        if (!ignore && !cached) setError(t("history.load_error"));
       } finally {
-        if (!ignore) setIsLoadingList(false);
+        if (!ignore) {
+          setIsLoadingList(false);
+          setIsRefreshingList(false);
+        }
       }
     }
     void loadSessions();
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, [selectedJobCategoryId, selectedDays, listRevision, t]);
 
   const status = sessions.find((s) => s.sessionId === selectedSessionId)?.status;
   useEffect(() => {
     if (!selectedSessionId || !status) return;
     let ignore = false;
-    async function loadDetail(id: number) {
+    const isForcedRefresh = detailRevision !== lastDetailRevisionRef.current;
+    lastDetailRevisionRef.current = detailRevision;
+    const cached = isForcedRefresh
+      ? null
+      : getCachedSessionView(selectedSessionId, normalizedLang);
+    const validCached =
+      cached &&
+      cached.detail.sessionId === selectedSessionId &&
+      (!cached.report || cached.report.sessionId === selectedSessionId)
+        ? cached
+        : null;
+
+    async function loadDetail(id: number, sessionStatus: SessionStatus) {
       try {
-        setIsLoadingDetail(true);
         setFailedId(null);
         setShowShareModal(false);
-        const [detail, report] = await Promise.all([
-          sessionService.getSessionDetail(id, normalizedLang),
-          status === "COMPLETED" ? findReport(id) : null,
-        ]);
+        if (validCached) {
+          setSessionDetail(validCached.detail);
+          setSessionReport(validCached.report);
+          setIsLoadingDetail(false);
+        } else {
+          setIsLoadingDetail(true);
+        }
+
+        const { detail, report } = await fetchSessionViewCached(
+          id,
+          normalizedLang,
+          sessionStatus,
+          { force: isForcedRefresh },
+        );
         if (ignore) return;
         if (detail.sessionId !== id || (report && report.sessionId !== id)) {
           throw new Error("Session mismatch");
@@ -202,27 +460,57 @@ const HistoryLayout = () => {
         setSessionDetail(detail);
         setSessionReport(report);
       } catch {
-        if (!ignore) setFailedId(id);
+        if (!ignore && !validCached) setFailedId(id);
       } finally {
         if (!ignore) setIsLoadingDetail(false);
       }
     }
-    void loadDetail(selectedSessionId);
-    return () => { ignore = true; };
+    void loadDetail(selectedSessionId, status);
+    return () => {
+      ignore = true;
+    };
   }, [selectedSessionId, normalizedLang, detailRevision, status]);
 
   useEffect(() => {
-    let cancelled = false;
+    let isCancelled = false;
     void jobCategoryService
       .getJobCategories(normalizedLang)
       .then((data) => {
-        if (!cancelled) setJobCategories(data);
+        if (!isCancelled) setJobCategories(data);
       })
       .catch(console.error);
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, [normalizedLang]);
+
+  const handleSelectSession = useCallback(
+    (id: string) => {
+      const nextId = Number(id);
+      pendingFocusSessionIdRef.current = null;
+      setSelectedSessionId(nextId);
+      setFailedId(null);
+      setShowShareModal(false);
+
+      const cachedView = getCachedSessionView(nextId, normalizedLang);
+      if (
+        cachedView &&
+        cachedView.detail.sessionId === nextId &&
+        (!cachedView.report || cachedView.report.sessionId === nextId)
+      ) {
+        setSessionDetail(cachedView.detail);
+        setSessionReport(cachedView.report);
+        setIsLoadingDetail(false);
+      } else {
+        setIsLoadingDetail(true);
+      }
+
+      if (typeof window !== "undefined" && window.scrollY > 180) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+    [normalizedLang],
+  );
 
   const handleCreateReport = async () => {
     const targetSessionId = selectedSessionId;
@@ -243,6 +531,11 @@ const HistoryLayout = () => {
 
       if (result.report) {
         const createdReport = result.report;
+        updateCachedSessionItem(targetSessionId, (item) => ({
+          ...item,
+          overallScore: createdReport.overallScore ?? item.overallScore,
+          grade: createdReport.grade ?? item.grade,
+        }));
         setSessions((prev) =>
           prev.map((item) =>
             item.sessionId === targetSessionId
@@ -255,6 +548,8 @@ const HistoryLayout = () => {
           ),
         );
       }
+
+      invalidateSessionDetail(targetSessionId);
 
       const stillViewingTarget =
         selectedSessionIdRef.current === targetSessionId;
@@ -276,6 +571,11 @@ const HistoryLayout = () => {
       setCreatingId((prev) => (prev === targetSessionId ? null : prev));
     }
   };
+
+  const activeReport =
+    sessionReport && sessionReport.sessionId === selectedSessionId
+      ? sessionReport
+      : null;
 
   // Convert real API response to InterviewSession mock shape for components
   const formatSessionsForList = (): InterviewSession[] => {
@@ -311,11 +611,16 @@ const HistoryLayout = () => {
     return sessionDetail.questions.map((q) => ({
       id: String(q.id),
       question: q.content,
-      answer:
-        q.answerText || t("history.no_answer_text"),
-      tags: [q.questionType === "TECHNICAL" ? t("history.tag_technical") : t("history.tag_behavioral")],
+      answer: q.answerText || t("history.no_answer_text"),
+      tags: [
+        q.questionType === "TECHNICAL"
+          ? t("history.tag_technical")
+          : t("history.tag_behavioral"),
+      ],
       answerId: q.analysisEligible === false ? undefined : q.answerId,
-      aiInsight: q.analysisReady ? t("history.ai_feedback_done") : t("history.ai_feedback_none"),
+      aiInsight: q.analysisReady
+        ? t("history.ai_feedback_done")
+        : t("history.ai_feedback_none"),
       aiInsightType: q.analysisReady ? "positive" : "negative",
     }));
   };
@@ -351,8 +656,8 @@ const HistoryLayout = () => {
         return t("history.duration_format", { minutes, seconds });
       })(),
       score:
-        sessionReport?.overallScore != null
-          ? Math.round(sessionReport.overallScore)
+        activeReport?.overallScore != null
+          ? Math.round(activeReport.overallScore)
           : 0,
       questionCount: sessionDetail.totalQuestions,
       qaPairs: mappedPairs,
@@ -371,7 +676,9 @@ const HistoryLayout = () => {
     if (selectedSessionId) {
       if (sessionDetail?.questions && sessionDetail.questions.length > 0) {
         // Find the first question with a valid answerId
-        const firstAnswered = sessionDetail.questions.find((q) => q.answerId && q.analysisEligible !== false);
+        const firstAnswered = sessionDetail.questions.find(
+          (q) => q.answerId && q.analysisEligible !== false,
+        );
         if (firstAnswered && firstAnswered.answerId) {
           navigate(
             `/dashboard/history/${selectedSessionId}/analytics?answerId=${firstAnswered.answerId}`,
@@ -388,7 +695,7 @@ const HistoryLayout = () => {
   };
 
   const handleShareClick = () => {
-    if (!sessionDetail) return;
+    if (!sessionDetail || sessionDetail.sessionId !== selectedSessionId) return;
     setShareState({
       sessionId: sessionDetail.sessionId,
       shareToken: sessionDetail.shareToken || "",
@@ -398,12 +705,24 @@ const HistoryLayout = () => {
   };
 
   const handleShareToggle = async () => {
-    if (!selectedSessionId || shareState?.sessionId !== selectedSessionId || sharing.current) return;
+    const targetSessionId = selectedSessionId;
+    if (
+      !targetSessionId ||
+      shareState?.sessionId !== targetSessionId ||
+      sharing.current
+    ) {
+      return;
+    }
     sharing.current = true;
     try {
-      const res = await sessionService.toggleShare(selectedSessionId);
-      setShareState((prev) => prev?.sessionId === selectedSessionId ? { ...prev, ...res } : prev);
-      setSessionDetail((prev) => prev?.sessionId === selectedSessionId ? { ...prev, ...res } : prev);
+      const res = await sessionService.toggleShare(targetSessionId);
+      updateCachedSessionShare(targetSessionId, res);
+      setShareState((prev) =>
+        prev?.sessionId === targetSessionId ? { ...prev, ...res } : prev,
+      );
+      setSessionDetail((prev) =>
+        prev?.sessionId === targetSessionId ? { ...prev, ...res } : prev,
+      );
     } catch (err) {
       console.error("Failed to toggle share:", err);
     } finally {
@@ -421,18 +740,24 @@ const HistoryLayout = () => {
       return;
     }
 
-    const confirmDelete = window.confirm(
-      t("history.confirm_delete"),
-    );
+    const confirmDelete = window.confirm(t("history.confirm_delete"));
     if (!confirmDelete) return;
 
     try {
       setDeletingId(targetSessionId);
       await sessionService.deleteSession(targetSessionId);
 
-      // Successfully deleted, refresh list and auto-select next
+      // Successfully deleted, invalidate cache, refresh list and auto-select next
+      invalidateSessionDetail(targetSessionId);
+      invalidateSessionList();
       alert(t("history.delete_success"));
       setSelectedSessionId((id) => (id === targetSessionId ? null : id));
+      setSessionDetail((prev) =>
+        prev?.sessionId === targetSessionId ? null : prev,
+      );
+      setSessionReport((prev) =>
+        prev?.sessionId === targetSessionId ? null : prev,
+      );
       setListRevision((v) => v + 1);
     } catch (err) {
       console.error("Failed to delete session:", err);
@@ -445,33 +770,32 @@ const HistoryLayout = () => {
   const selectedMappedSession = getMappedSelectedSession();
 
   return (
-    <motion.div
-      className="flex flex-col h-full"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <div className="flex flex-col pb-12">
       {/* Header */}
       <motion.div
         className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-12"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5 }}
+        {...pageHeaderMotion}
       >
         <div>
-          <span className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black mb-2 block animate-pulse">
-            {t("history.report_title")}
-          </span>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black block animate-pulse">
+              {t("history.report_title")}
+            </span>
+            {isRefreshingList && (
+              <RefreshCw
+                size={11}
+                aria-hidden="true"
+                className="text-[#cebdff]/60 animate-spin"
+              />
+            )}
+          </div>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7]">
             {t("history.title")}
           </h2>
         </div>
 
         <div className="flex items-center gap-4">
-          <DateFilter
-            value={selectedDays}
-            onChange={setDaysFilter}
-          />
+          <DateFilter value={selectedDays} onChange={setDaysFilter} />
           <JobCategoryFilter
             categories={jobCategories}
             selectedId={selectedJobCategoryId}
@@ -484,6 +808,7 @@ const HistoryLayout = () => {
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
           className="mb-6 px-5 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm font-medium flex items-center justify-between"
         >
           <span>{successBanner}</span>
@@ -499,19 +824,28 @@ const HistoryLayout = () => {
 
       {/* Main Content Area */}
       {isLoadingList ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <RefreshCw size={36} className="text-[#cebdff] animate-spin" />
-          <p className="text-sm text-[#cbc3d7]/60 font-medium">
-            {t("history.loading")}
-          </p>
-        </div>
+        <HistoryPageSkeleton loadingLabel={t("history.loading")} />
       ) : error ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4">
+        <div
+          role="alert"
+          className="min-h-[360px] flex flex-col items-center justify-center gap-4 bg-[#191c1f]/40 rounded-[2.5rem] border border-white/5 p-10 text-center"
+        >
           <AlertCircle size={40} className="text-red-400" />
           <p className="text-sm text-red-400 font-bold">{error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              invalidateSessionList();
+              setListRevision((v) => v + 1);
+            }}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+          >
+            <RefreshCw size={14} />
+            {t("processing.btn_retry")}
+          </button>
         </div>
       ) : sessions.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center bg-[#191c1f]/20 rounded-[2.5rem] border border-white/5 p-12 text-center">
+        <div className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/20 rounded-[2.5rem] border border-white/5 p-12 text-center">
           <Sparkles size={48} className="text-[#cebdff]/30 mb-4" />
           <h3 className="text-xl font-bold text-[#e1e2e7] mb-2">
             {t("history.empty")}
@@ -520,7 +854,10 @@ const HistoryLayout = () => {
             {t("history.empty_cta")}
           </p>
           <button
+            type="button"
             onClick={() => navigate("/dashboard")}
+            onMouseEnter={() => prefetchRoute("/dashboard")}
+            onFocus={() => prefetchRoute("/dashboard")}
             className="mt-6 px-8 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-all shadow-lg shadow-[#9b7fed]/20 cursor-pointer"
           >
             {t("history.go_practice")}
@@ -528,37 +865,24 @@ const HistoryLayout = () => {
         </div>
       ) : (
         <motion.div
-          className="flex flex-col xl:flex-row gap-10 flex-1 min-h-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
+          className="flex flex-col xl:flex-row gap-10"
+          {...pageSectionMotion(1)}
         >
-          {/* Left Sidebar - Session List */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.5, duration: 0.5 }}
-          >
-            <SessionList
-              sessions={formatSessionsForList()}
-              selectedSessionId={
-                selectedSessionId ? String(selectedSessionId) : ""
-              }
-              onSelectSession={(id) => setSelectedSessionId(Number(id))}
-            />
-          </motion.div>
+          {/* Left Sidebar - Sticky Session List */}
+          <SessionList
+            sessions={formatSessionsForList()}
+            selectedSessionId={
+              selectedSessionId ? String(selectedSessionId) : ""
+            }
+            onSelectSession={handleSelectSession}
+          />
 
-          {/* Right Content - Session Details */}
-          <motion.div
-            className="flex-1 overflow-y-auto scrollbar-hide pr-4"
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.6, duration: 0.5 }}
-          >
+          {/* Right Content - Session Details (window is the single scroll container) */}
+          <motion.div className="flex-1 min-w-0">
             {failedId && failedId === selectedSessionId ? (
               <div
                 role="alert"
-                className="h-full min-h-[320px] flex flex-col items-center justify-center bg-[#191c1f]/60 rounded-[2.5rem] border border-white/5 p-10 text-center gap-4"
+                className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/60 rounded-[2.5rem] border border-white/5 p-10 text-center gap-4"
               >
                 <AlertCircle size={40} className="text-amber-400" />
                 <p className="text-sm font-semibold text-[#e1e2e7]">
@@ -566,20 +890,22 @@ const HistoryLayout = () => {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setDetailRevision((v) => v + 1)}
+                  onClick={() => {
+                    if (selectedSessionId) {
+                      invalidateSessionDetail(selectedSessionId);
+                    }
+                    setDetailRevision((v) => v + 1);
+                  }}
                   className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                 >
                   <RefreshCw size={14} />
                   {t("processing.btn_retry")}
                 </button>
               </div>
-            ) : isLoadingDetail || deletingId === selectedSessionId || !selectedMappedSession ? (
-              <div className="h-full flex flex-col items-center justify-center gap-4">
-                <RefreshCw size={28} className="text-[#cebdff] animate-spin" />
-                <p className="text-xs text-[#cbc3d7]/60 font-mono">
-                  {t("history.report_loading")}
-                </p>
-              </div>
+            ) : isLoadingDetail ||
+              deletingId === selectedSessionId ||
+              !selectedMappedSession ? (
+              <SessionDetailSkeleton ariaLabel={t("history.report_loading")} />
             ) : (
               <>
                 <SessionDetailHeader
@@ -590,65 +916,77 @@ const HistoryLayout = () => {
                   onShare={handleShareClick}
                 />
 
-                {(!sessionReport || sessionReport.needsRegeneration) &&
+                {(!activeReport || activeReport.needsRegeneration) &&
                   sessionDetail?.status === "COMPLETED" &&
-                  sessionDetail.questions.some((q) => q.answerId && q.analysisEligible !== false) && (
-                    creatingId === selectedSessionId ? (
-                      <motion.div
-                        className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                      >
-                        <div className="flex items-center gap-4">
-                          <Loader size={20} className="text-[#cebdff] animate-spin shrink-0" />
-                          <div>
-                            <h4 className="text-sm font-bold text-[#cebdff] mb-1">
-                              {t("history.analysis_in_progress")}
-                            </h4>
-                            <p className="text-xs text-[#cbc3d7]/60">
-                              {t("history.analysis_in_progress_desc")}
-                            </p>
-                          </div>
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                      >
-                        <div className="text-left">
-                          <h4 className="text-sm font-bold text-amber-400 mb-1">
-                            {t(sessionReport ? "history.stale_report" : "history.no_report")}
+                  sessionDetail.questions.some(
+                    (q) => q.answerId && q.analysisEligible !== false,
+                  ) &&
+                  (creatingId === selectedSessionId ? (
+                    <motion.div
+                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    >
+                      <div className="flex items-center gap-4">
+                        <Loader
+                          size={20}
+                          className="text-[#cebdff] animate-spin shrink-0"
+                        />
+                        <div>
+                          <h4 className="text-sm font-bold text-[#cebdff] mb-1">
+                            {t("history.analysis_in_progress")}
                           </h4>
                           <p className="text-xs text-[#cbc3d7]/60">
-                            {t("history.no_report_desc")}
+                            {t("history.analysis_in_progress_desc")}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleCreateReport()}
-                          disabled={creatingId !== null}
-                          className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
-                        >
-                          {creatingId !== null ? (
-                            <RefreshCw size={14} className="animate-spin" />
-                          ) : (
-                            <FileText size={14} />
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    >
+                      <div className="text-left">
+                        <h4 className="text-sm font-bold text-amber-400 mb-1">
+                          {t(
+                            activeReport
+                              ? "history.stale_report"
+                              : "history.no_report",
                           )}
-                          {t(sessionReport ? "history.regenerate" : "history.create_report")}
-                        </button>
-                      </motion.div>
-                    )
-                  )}
+                        </h4>
+                        <p className="text-xs text-[#cbc3d7]/60">
+                          {t("history.no_report_desc")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCreateReport()}
+                        disabled={creatingId !== null}
+                        className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        {creatingId !== null ? (
+                          <RefreshCw size={14} className="animate-spin" />
+                        ) : (
+                          <FileText size={14} />
+                        )}
+                        {t(
+                          activeReport
+                            ? "history.regenerate"
+                            : "history.create_report",
+                        )}
+                      </button>
+                    </motion.div>
+                  ))}
 
                 {/* Session AI Qualitative Summaries (If report exists) */}
-                {sessionReport && (
+                {activeReport && (
                   <motion.div
                     className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.7 }}
+                    {...pageSectionMotion(1)}
                   >
                     <div className="col-span-1 md:col-span-2 bg-gradient-to-br from-[#232036] to-[#191c1f] backdrop-blur-md rounded-[2rem] p-8 border border-[#9b7fed]/20 shadow-lg shadow-[#9b7fed]/10">
                       <div className="flex items-center gap-3 mb-4">
@@ -658,8 +996,7 @@ const HistoryLayout = () => {
                         </h4>
                       </div>
                       <p className="text-[15px] text-[#cbc3d7]/90 leading-relaxed font-light">
-                        {sessionReport.aiSummary ||
-                          t("history.summary_loading")}
+                        {activeReport.aiSummary || t("history.summary_loading")}
                       </p>
                     </div>
 
@@ -668,7 +1005,7 @@ const HistoryLayout = () => {
                         {t("history.strengths_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">
-                        {sessionReport.strengthSummary ||
+                        {activeReport.strengthSummary ||
                           t("history.strengths_loading")}
                       </p>
                     </div>
@@ -678,7 +1015,7 @@ const HistoryLayout = () => {
                         {t("history.weaknesses_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">
-                        {sessionReport.weaknessSummary ||
+                        {activeReport.weaknessSummary ||
                           t("history.weaknesses_loading")}
                       </p>
                     </div>
@@ -688,7 +1025,7 @@ const HistoryLayout = () => {
                         {t("history.priorities_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">
-                        {sessionReport.improvementPriority ||
+                        {activeReport.improvementPriority ||
                           t("history.priorities_loading")}
                       </p>
                     </div>
@@ -696,32 +1033,28 @@ const HistoryLayout = () => {
                 )}
 
                 {/* Interview Timeline */}
-                <motion.div
-                  className="mt-8"
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.8, duration: 0.5 }}
-                >
+                <motion.div className="mt-8" {...pageSectionMotion(2)}>
                   <InterviewTimeline
                     qaPairs={selectedMappedSession.qaPairs}
                     onNavigateToAnalysis={handleNavigateToAnalysis}
                   />
                 </motion.div>
 
-                {showShareModal && shareState?.sessionId === selectedSessionId && (
-                  <ShareModal
-                    shareToken={shareState.shareToken}
-                    shareEnabled={shareState.shareEnabled}
-                    onClose={() => setShowShareModal(false)}
-                    onToggle={handleShareToggle}
-                  />
-                )}
+                {showShareModal &&
+                  shareState?.sessionId === selectedSessionId && (
+                    <ShareModal
+                      shareToken={shareState.shareToken}
+                      shareEnabled={shareState.shareEnabled}
+                      onClose={() => setShowShareModal(false)}
+                      onToggle={handleShareToggle}
+                    />
+                  )}
               </>
             )}
           </motion.div>
         </motion.div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

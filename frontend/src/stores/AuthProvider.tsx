@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { authSession, resetAuthSession } from "../lib/api";
+import { clearDashboardCache } from "../lib/dashboardCache";
 import { AuthContext } from "../services/AuthContext";
 import { authService } from "../services/authService";
 import type { User } from "../types";
 
 function clearClientSessionCaches(): void {
+  clearDashboardCache();
   localStorage.removeItem("analysisNotifications");
 
   try {

@@ -18,6 +18,8 @@ import {
 
 import { answerService } from "../../services/answerService";
 import { sessionService } from "../../services/sessionService";
+import { pageHeaderMotion, pageSectionMotion } from "../../lib/motion";
+import { prefetchRoute } from "../../lib/routePrefetch";
 import type { AnswerAnalysis, SessionDetail } from "../../types";
 
 const AnalyticsLayout = () => {
@@ -122,12 +124,13 @@ const AnalyticsLayout = () => {
       {sessionQuestions.length > 0 && (
         <motion.div
           className="w-full xl:w-80 shrink-0 bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-6 h-fit"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
+          {...pageHeaderMotion}
         >
           {/* Comeback Button */}
           <button
+            type="button"
+            onMouseEnter={() => prefetchRoute("/dashboard/history")}
+            onFocus={() => prefetchRoute("/dashboard/history")}
             onClick={() => navigate("/dashboard/history")}
             className="flex items-center gap-3 w-full px-5 py-3.5 mb-6 bg-[#111417]/80 hover:bg-[#111417] text-[#cbc3d7] hover:text-white rounded-2xl border border-white/5 text-xs font-bold transition-all cursor-pointer group shadow-sm hover:shadow-md"
           >
@@ -224,6 +227,8 @@ const AnalyticsLayout = () => {
               )}
               <button
                 type="button"
+                onMouseEnter={() => prefetchRoute("/dashboard/history")}
+                onFocus={() => prefetchRoute("/dashboard/history")}
                 onClick={() => navigate("/dashboard/history")}
                 className="px-6 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-full border border-[#cebdff]/30 text-xs font-bold transition-all cursor-pointer"
               >
@@ -234,9 +239,7 @@ const AnalyticsLayout = () => {
         ) : analysis ? (
           <motion.div
             className="space-y-8"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            {...pageSectionMotion(1)}
           >
             {isPendingAnalysis && (
               <div className="flex items-center justify-between gap-4 px-6 py-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
@@ -615,9 +618,7 @@ const AnalyticsLayout = () => {
             {analysis.starAnalysis && (
               <motion.div
                 className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
+                {...pageSectionMotion(2)}
               >
                 <div className="flex justify-between items-center border-b border-white/5 pb-4">
                   <div className="flex items-center gap-3">
@@ -730,9 +731,7 @@ const AnalyticsLayout = () => {
             {analysis.llmFeedback && (
               <motion.div
                 className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
+                {...pageSectionMotion(3)}
               >
                 <div className="flex items-center gap-3 border-b border-white/5 pb-4">
                   <Sparkles size={20} className="text-[#cebdff]" />

@@ -9,7 +9,7 @@ const SessionList = ({
 }: SessionListProps) => {
   const { t } = useTranslation();
   return (
-    <div className="w-full xl:w-80 flex flex-col gap-4 pb-6 xl:pb-0 xl:pr-4 border-b xl:border-b-0 xl:border-r border-[#494454]/10 h-64 xl:h-full overflow-y-auto custom-scrollbar">
+    <div className="w-full xl:w-80 shrink-0 xl:sticky xl:top-24 xl:self-start flex flex-col gap-3 pb-6 xl:pb-2 xl:pr-4 border-b xl:border-b-0 xl:border-r border-[#494454]/10 max-h-72 xl:max-h-[calc(100vh-8rem)] overflow-y-auto overscroll-y-auto xl:overscroll-contain">
       <div className="px-2 mb-2">
         <h4 className="text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/40 font-bold">
           {t("history.previous_session")}
@@ -19,9 +19,10 @@ const SessionList = ({
       {sessions.map((session) => (
         <motion.button
           key={session.id}
+          type="button"
           whileHover={{ x: 4 }}
           onClick={() => onSelectSession(session.id)}
-          className={`text-left p-5 rounded-3xl transition-all duration-300 border cursor-pointer ${
+          className={`shrink-0 text-left p-5 rounded-3xl transition-all duration-300 border cursor-pointer ${
             selectedSessionId === session.id
               ? "bg-[#cebdff]/10 border-[#cebdff]/30 shadow-[0_0_30px_rgba(206,189,255,0.05)]"
               : "bg-[#191c1f]/40 border-transparent hover:bg-[#191c1f] hover:border-[#494454]/20"

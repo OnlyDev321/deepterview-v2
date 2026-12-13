@@ -1,22 +1,36 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, BrowserRouter } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { MotionConfig } from "motion/react";
 import Landing from "./pages/Landing";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PublicRoute from "./components/auth/PublicRoute";
+import ScrollToTop from "./components/ScrollToTop";
+import {
+  loadSignIn,
+  loadOAuth2Success,
+  loadDashboard,
+  loadDashboardHome,
+  loadPractice,
+  loadProcessing,
+  loadHistory,
+  loadMyInfo,
+  loadAnalytics,
+  loadPublicReport,
+} from "./lib/routePrefetch";
 
 import { useDocumentTitle } from "./hooks/useDocumentTitle";
 
-const SignIn = lazy(() => import("./pages/SignIn"));
-const OAuth2Success = lazy(() => import("./pages/OAuth2Success"));
-const DashboardLayout = lazy(() => import("./layouts/DashboardLayout/DashboardLayout"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const PracticeLayout = lazy(() => import("./layouts/DashboardLayout/PracticeLayout"));
-const ProcessingLayout = lazy(() => import("./layouts/DashboardLayout/ProcessingLayout"));
-const HistoryLayout = lazy(() => import("./layouts/DashboardLayout/HistoryLayout"));
-const MyinfoLayout = lazy(() => import("./layouts/DashboardLayout/MyinfoLayout"));
-const AnalyticsLayout = lazy(() => import("./layouts/DashboardLayout/AnalyticsLayout"));
-const PublicReportPage = lazy(() => import("./pages/PublicReportPage"));
+const SignIn = lazy(loadSignIn);
+const OAuth2Success = lazy(loadOAuth2Success);
+const DashboardLayout = lazy(loadDashboardHome);
+const Dashboard = lazy(loadDashboard);
+const PracticeLayout = lazy(loadPractice);
+const ProcessingLayout = lazy(loadProcessing);
+const HistoryLayout = lazy(loadHistory);
+const MyinfoLayout = lazy(loadMyInfo);
+const AnalyticsLayout = lazy(loadAnalytics);
+const PublicReportPage = lazy(loadPublicReport);
 
 function AppContent() {
   useDocumentTitle();
@@ -70,11 +84,14 @@ function AppFallback() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<AppFallback />}>
-        <AppContent />
-      </Suspense>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <ScrollToTop />
+        <Suspense fallback={<AppFallback />}>
+          <AppContent />
+        </Suspense>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }
 

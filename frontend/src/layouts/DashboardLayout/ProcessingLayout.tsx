@@ -15,6 +15,11 @@ import {
   runSessionAnalysisPipeline,
   type PipelineProgress,
 } from "../../lib/sessionAnalysisPipeline";
+import {
+  invalidateSessionDetail,
+  invalidateSessionList,
+} from "../../lib/dashboardCache";
+import { pageHeaderMotion } from "../../lib/motion";
 import { sessionService } from "../../services/sessionService";
 import type { AnalysisProgress } from "../../types";
 
@@ -66,6 +71,8 @@ const ProcessingLayout = () => {
     const doNavigate = () => {
       if (navigated) return;
       navigated = true;
+      invalidateSessionList();
+      invalidateSessionDetail(sessionId);
       navigate("/dashboard/history", {
         replace: true,
         state: { focusSessionId: sessionId, reportReady: true },
@@ -109,6 +116,8 @@ const ProcessingLayout = () => {
       clearInterval(pollInterval);
 
       if (result.success && !result.report) {
+        invalidateSessionList();
+        invalidateSessionDetail(sessionId);
         navigate("/dashboard/history", { replace: true, state: { focusSessionId: sessionId } });
         return;
       }
@@ -147,9 +156,7 @@ const ProcessingLayout = () => {
   return (
     <motion.div
       className="max-w-lg mx-auto px-6 py-12"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
+      {...pageHeaderMotion}
     >
       {/* Header */}
       <div className="flex flex-col items-center text-center mb-10">
@@ -286,11 +293,13 @@ const ProcessingLayout = () => {
           </button>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              invalidateSessionList();
+              invalidateSessionDetail(sessionId);
               navigate("/dashboard/history", {
                 state: { focusSessionId: sessionId },
-              })
-            }
+              });
+            }}
             className="w-full px-6 py-3 bg-[#191c1f] text-[#cbc3d7] rounded-full text-xs font-bold border border-white/10 hover:border-[#cebdff]/30 transition-all cursor-pointer"
           >
             {t("processing.btn_history")}

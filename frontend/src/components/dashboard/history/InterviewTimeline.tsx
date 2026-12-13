@@ -2,6 +2,8 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { InterviewTimelineProps } from "../../../types/types";
 import { AlertCircle, MessageCircle, Sparkles, User } from "lucide-react";
+import { cardItemMotion } from "../../../lib/motion";
+import { prefetchRoute } from "../../../lib/routePrefetch";
 
 const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineProps) => {
   const { t } = useTranslation();
@@ -13,9 +15,7 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
       {qaPairs.map((pair, index) => (
         <motion.div
           key={pair.id}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: index * 0.1 }}
+          {...cardItemMotion(index)}
           className="relative"
         >
           {/* Timeline Node */}
@@ -85,7 +85,10 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
             {pair.answerId && onNavigateToAnalysis && (
               <div className="flex justify-end pt-4 border-t border-white/5">
                 <button
+                  type="button"
                   onClick={() => onNavigateToAnalysis(pair.answerId!)}
+                  onMouseEnter={() => prefetchRoute("/dashboard/history/1/analytics")}
+                  onFocus={() => prefetchRoute("/dashboard/history/1/analytics")}
                   className="flex items-center gap-2 px-5 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-full border border-[#cebdff]/20 text-[0.7rem] font-bold transition-all hover:scale-102 cursor-pointer shadow-lg shadow-[#cebdff]/5 hover:border-[#cebdff]/40"
                 >
                   <Sparkles size={12} className="animate-pulse" /> {t("history.view_ai_report")}

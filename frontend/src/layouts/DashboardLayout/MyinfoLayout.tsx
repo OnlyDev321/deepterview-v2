@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
@@ -8,48 +8,88 @@ import ProfileForm from "../../components/dashboard/myinfo/ProfileForm";
 import AccountActions from "../../components/dashboard/myinfo/AccountActions";
 import { authService } from "../../services/authService";
 import { AuthContext } from "../../services/AuthContext";
+import {
+  EASE_OUT_EXPO,
+  pageHeaderMotion,
+  pageSectionMotion,
+} from "../../lib/motion";
 
 const MyinfoLayout = () => {
   const { t } = useTranslation();
-  const [profile, setProfile] = useState<UserProfile>({
-    name: "",
-    email: "",
-    loginId: "",
-    profileImageUrl: "",
-    bio: "",
-    loginProvider: "LOCAL",
-  });
-  const [isSaving, setIsSaving] = useState(false);
   const navigate = useNavigate();
   const { logout, user, setUser } = useContext(AuthContext);
-  const [isLoading, setIsLoading] = useState(true);
+  const [profile, setProfile] = useState<UserProfile>(() => ({
+    name: user?.name || "",
+    email: user?.email || "",
+    loginId: user?.loginId || "",
+    profileImageUrl: user?.profileImageUrl || "",
+    bio: user?.bio || "",
+    loginProvider: user?.loginProvider || "LOCAL",
+  }));
+  const [isLoading, setIsLoading] = useState(() => !user);
+  const [isSaving, setIsSaving] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const dirtyFieldsRef = useRef<Set<keyof UserProfile>>(new Set());
 
   useEffect(() => {
+    if (statusNotice?.type !== "success") return;
+    const timer = window.setTimeout(() => {
+      setStatusNotice(null);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [statusNotice]);
+
+  useEffect(() => {
+    let cancelled = false;
     const fetchProfile = async () => {
       try {
         const data = await authService.getProfile();
-        setProfile({
-          name: data.name || "",
-          email: data.email || "",
-          loginId: data.loginId || "",
-          profileImageUrl: data.profileImageUrl || "",
-          bio: data.bio || "",
-          loginProvider: data.loginProvider || "LOCAL",
-        });
+        if (cancelled) return;
+        const dirty = dirtyFieldsRef.current;
+        setProfile((prev) => ({
+          name: dirty.has("name") ? prev.name : data.name || "",
+          email: dirty.has("email") ? prev.email : data.email || "",
+          loginId: dirty.has("loginId") ? prev.loginId : data.loginId || "",
+          profileImageUrl: dirty.has("profileImageUrl")
+            ? prev.profileImageUrl
+            : data.profileImageUrl || "",
+          bio: dirty.has("bio") ? prev.bio : data.bio || "",
+          loginProvider: dirty.has("loginProvider")
+            ? prev.loginProvider
+            : data.loginProvider || "LOCAL",
+        }));
+        if (dirty.size === 0) {
+          setUser(data);
+          try {
+            localStorage.setItem("user", JSON.stringify(data));
+          } catch {
+            /* ignore localStorage access errors */
+          }
+        }
       } catch (error) {
         console.error("Failed to fetch profile:", error);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
-    fetchProfile();
-  }, []);
+    void fetchProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [setUser]);
 
   const handleFieldChange = (field: keyof UserProfile, value: string) => {
+    dirtyFieldsRef.current.add(field);
     setProfile((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleAvatarChange = async (file: File) => {
+    setStatusNotice(null);
     try {
       const avatarUrl = await authService.uploadAvatar(file);
       handleFieldChange("profileImageUrl", avatarUrl);
@@ -64,33 +104,46 @@ const MyinfoLayout = () => {
       }
     } catch (error) {
       console.error("Failed to upload avatar:", error);
-      alert(t("myinfo.avatar_upload_failed"));
+      setStatusNotice({
+        type: "error",
+        message: t("myinfo.avatar_upload_failed"),
+      });
     }
   };
 
   const handleSave = async () => {
     setIsSaving(true);
+    setStatusNotice(null);
     try {
       const updatedUser = await authService.updateProfile({
         name: profile.name,
         bio: profile.bio,
         profileImageUrl: profile.profileImageUrl,
       });
+      dirtyFieldsRef.current.clear();
       setUser(updatedUser);
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      alert(t("myinfo.save_success"));
+      try {
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+      } catch {
+        /* ignore localStorage access errors */
+      }
+      setStatusNotice({
+        type: "success",
+        message: t("myinfo.save_success"),
+      });
     } catch (error) {
       console.error("Failed to update profile:", error);
-      alert(t("myinfo.save_error"));
+      setStatusNotice({
+        type: "error",
+        message: t("myinfo.save_error"),
+      });
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (
-      window.confirm(t("myinfo.confirm_delete"))
-    ) {
+    if (window.confirm(t("myinfo.confirm_delete"))) {
       try {
         await authService.deleteAccount();
         alert(t("myinfo.delete_success"));
@@ -98,26 +151,67 @@ const MyinfoLayout = () => {
         navigate("/");
       } catch (error) {
         console.error("Failed to delete account:", error);
-        alert(t("myinfo.delete_error"));
+        setStatusNotice({
+          type: "error",
+          message: t("myinfo.delete_error"),
+        });
       }
     }
   };
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B7FED]"></div>
+      <div
+        role="status"
+        aria-label={t("common.loading")}
+        className="max-w-4xl mx-auto"
+      >
+        <motion.div className="text-center mb-12" {...pageHeaderMotion}>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7] mb-4">
+            {t("myinfo.title")}
+          </h2>
+          <p className="text-[#cbc3d7]/60 text-lg font-light">
+            {t("myinfo.desc")}
+          </p>
+        </motion.div>
+
+        <div className="bg-[#191c1f] rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-12 border border-[#494454]/10 shadow-[0_0_80px_rgba(0,0,0,0.3)] space-y-12">
+          <div className="flex flex-col items-center gap-6">
+            <div className="w-40 h-40 rounded-full bg-white/5 border-4 border-[#cebdff]/10 animate-pulse" />
+            <div className="flex flex-col items-center gap-2">
+              <div className="h-6 w-32 rounded-lg bg-white/5 animate-pulse" />
+              <div className="w-12 h-1 rounded-full bg-white/5 animate-pulse" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+              <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
+              <div className="h-14 w-full rounded-2xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
+            </div>
+            <div className="space-y-3">
+              <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
+              <div className="h-14 w-full rounded-2xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
+            </div>
+            <div className="col-span-1 md:col-span-2 space-y-3">
+              <div className="h-3 w-24 rounded bg-white/5 animate-pulse ml-1" />
+              <div className="h-40 w-full rounded-3xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-8 border-t border-[#494454]/10">
+            <div className="h-9 w-32 rounded-full bg-white/5 animate-pulse" />
+            <div className="h-12 w-44 rounded-full bg-[#9b7fed]/20 animate-pulse" />
+          </div>
+        </div>
+        <span className="sr-only">{t("common.loading")}</span>
       </div>
     );
   }
 
   return (
     <div className="max-w-4xl mx-auto">
-      <motion.div
-        className="text-center mb-12"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6, duration: 0.6 }}
-      >
+      <motion.div className="text-center mb-12" {...pageHeaderMotion}>
         <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7] mb-4">
           {t("myinfo.title")}
         </h2>
@@ -126,11 +220,32 @@ const MyinfoLayout = () => {
         </p>
       </motion.div>
 
+      {statusNotice && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          role={statusNotice.type === "error" ? "alert" : "status"}
+          className={`mb-6 px-5 py-3 rounded-2xl border text-sm font-medium flex items-center justify-between gap-4 ${
+            statusNotice.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+              : "bg-red-500/10 border-red-500/30 text-red-400"
+          }`}
+        >
+          <span>{statusNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setStatusNotice(null)}
+            className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+          >
+            {t("history.close")}
+          </button>
+        </motion.div>
+      )}
+
       <motion.div
         className="bg-[#191c1f] rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-12 border border-[#494454]/10 shadow-[0_0_80px_rgba(0,0,0,0.3)] space-y-12"
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8, duration: 0.6 }}
+        {...pageSectionMotion(1)}
       >
         <AvatarUpload
           avatar={profile.profileImageUrl}
@@ -139,11 +254,7 @@ const MyinfoLayout = () => {
 
         <ProfileForm profile={profile} onChange={handleFieldChange} />
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 1, duration: 0.4 }}
-        >
+        <motion.div {...pageSectionMotion(2)}>
           <AccountActions
             onSave={handleSave}
             onDelete={handleDelete}
