@@ -83,8 +83,8 @@ public class DatabaseInitializer implements CommandLineRunner {
             var matches = jdbcTemplate.queryForList("""
                     SELECT index_name FROM information_schema.statistics
                     WHERE table_schema = DATABASE() AND table_name = ?
-                    GROUP BY index_name, non_unique
-                    HAVING index_name = ? OR (non_unique = 1 AND COUNT(sub_part) = 0
+                    GROUP BY index_name
+                    HAVING index_name = ? OR (MAX(non_unique) = 1 AND COUNT(sub_part) = 0
                         AND GROUP_CONCAT(column_name ORDER BY seq_in_index) = ?)
                     """, String.class, table, indexName, orderedColumns);
             if (matches.isEmpty()) {

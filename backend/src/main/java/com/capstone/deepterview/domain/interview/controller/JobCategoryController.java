@@ -48,7 +48,6 @@ public class JobCategoryController {
 		if (request.checkNotModified(etag)) {
 			return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
 					.cacheControl(cacheControl)
-					.eTag(etag)
 					.build();
 		}
 
