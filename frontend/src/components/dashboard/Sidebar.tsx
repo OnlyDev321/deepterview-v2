@@ -71,10 +71,7 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
       } ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
     >
       <div className={compact ? "lg:hidden mb-6 px-2" : "mb-6 px-2"}>
-        <h1 className="text-xl font-black text-[#cebdff] tracking-tighter">
-          Deepterview
-        </h1>
-        <p className="font-sans text-sm text-[#cbc3d7]/40 mt-1.5">
+        <p className="font-sans text-sm text-[#cbc3d7]/40">
           {t("sidebar.premium_ai_coach")}
         </p>
       </div>
