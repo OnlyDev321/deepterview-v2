@@ -13,6 +13,7 @@ import {
   SmilePlus,
   AtSign,
   Reply,
+  Lock,
 } from "lucide-react";
 import { useState, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,9 +58,14 @@ const Header = ({
   const isLandingPage = location.pathname === "/";
   const isSignInPage = location.pathname === "/signin";
   const isDashBoardPage = location.pathname.startsWith("/dashboard");
+  const isPracticeFlow =
+    location.pathname === "/dashboard/practice" ||
+    location.pathname === "/dashboard/practice/processing";
   const [isOpen, setIsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const notifOpenRef = useRef(notifOpen);
+  const showNotifMenu = notifOpen && !isPracticeFlow;
+  const showAvatarMenu = isOpen && !isPracticeFlow;
+  const notifOpenRef = useRef(showNotifMenu);
   const notifRequestIdRef = useRef(0);
   const [sessionNotifs, setSessionNotifs] = useState<AnalysisNotification[]>(
     () => getSessionNotifications(),
@@ -74,8 +80,8 @@ const Header = ({
   const avatarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    notifOpenRef.current = notifOpen;
-  }, [notifOpen]);
+    notifOpenRef.current = showNotifMenu;
+  }, [showNotifMenu]);
 
   const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
   const dateLocale = localeMap[normalizedLang] || "ko-KR";
@@ -115,15 +121,14 @@ const Header = ({
     setLoadingReviews(false);
     setLoadingTitles(false);
 
-    if (!isLogged) {
-      setSessionNotifs([]);
-      setNotifTitles({});
-      setNotifOpen(false);
-      return;
-    }
-
-    if (!isDashBoardPage) {
-      setNotifOpen(false);
+    if (!isLogged || !isDashBoardPage || isPracticeFlow) {
+      if (!isLogged) {
+        setSessionNotifs([]);
+        setNotifTitles({});
+        setNotifOpen(false);
+      } else if (!isDashBoardPage) {
+        setNotifOpen(false);
+      }
       return;
     }
 
@@ -189,17 +194,17 @@ const Header = ({
       stopPolling();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isLogged, isDashBoardPage, user?.id]);
+  }, [isLogged, isDashBoardPage, isPracticeFlow, user?.id]);
 
   // Close dropdowns on outside click or Escape
   useEffect(() => {
-    if (!notifOpen && !isOpen) return;
+    if (!showNotifMenu && !showAvatarMenu) return;
     const handleClick = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (notifOpen && notifRef.current && !notifRef.current.contains(target)) {
+      if (showNotifMenu && notifRef.current && !notifRef.current.contains(target)) {
         setNotifOpen(false);
       }
-      if (isOpen && avatarRef.current && !avatarRef.current.contains(target)) {
+      if (showAvatarMenu && avatarRef.current && !avatarRef.current.contains(target)) {
         setIsOpen(false);
       }
     };
@@ -215,13 +220,14 @@ const Header = ({
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [notifOpen, isOpen]);
+  }, [showNotifMenu, showAvatarMenu]);
 
   const unreadCount =
     sessionNotifs.filter((n) => !n.read).length + reviewUnread;
 
   const titleKey = (id: number) => [user?.id, normalizedLang, id].join("/");
   const handleBellClick = async () => {
+    if (isPracticeFlow) return;
     const next = !notifOpen;
     notifOpenRef.current = next;
     setNotifOpen(next);
@@ -416,8 +422,17 @@ const Header = ({
             </button>
           )}
           <button
-            className="text-xl font-bold tracking-tight text-[#cebdff] cursor-pointer"
+            type="button"
+            disabled={isPracticeFlow}
+            aria-disabled={isPracticeFlow || undefined}
+            title={isPracticeFlow ? t("sidebar.locked_in_practice") : undefined}
+            className={`text-xl font-bold tracking-tight text-[#cebdff] transition-opacity ${
+              isPracticeFlow
+                ? "opacity-60 cursor-not-allowed"
+                : "cursor-pointer"
+            }`}
             onClick={() => {
+              if (isPracticeFlow) return;
               if (!confirmLeaveInterview()) return;
               navigate("/");
             }}
@@ -515,18 +530,29 @@ const Header = ({
           <div className="flex items-center gap-4">
             <div className="relative" ref={notifRef}>
               <button
+                type="button"
+                disabled={isPracticeFlow}
+                aria-disabled={isPracticeFlow || undefined}
+                aria-label={t("header.notifications")}
+                title={
+                  isPracticeFlow ? t("sidebar.locked_in_practice") : undefined
+                }
                 onClick={handleBellClick}
-                className="relative p-2 rounded-full hover:bg-white/10 transition cursor-pointer"
+                className={`relative p-2 rounded-full transition ${
+                  isPracticeFlow
+                    ? "opacity-40 cursor-not-allowed"
+                    : "hover:bg-white/10 cursor-pointer"
+                }`}
               >
                 <Bell className="text-[#94A3B8] w-5 h-5" />
-                {unreadCount > 0 && (
+                {!isPracticeFlow && unreadCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center bg-purple-500 text-white text-[0.55rem] font-bold rounded-full px-1">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
-              {notifOpen && (
+              {showNotifMenu && (
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[rgba(15,23,42,0.98)] border border-white/10 shadow-2xl backdrop-blur-xl overflow-hidden z-50">
                   <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
                     <h3 className="text-sm font-bold text-white">
@@ -669,24 +695,48 @@ const Header = ({
 
             <div className="relative" ref={avatarRef}>
               <button
-                onClick={() => setIsOpen((prev) => !prev)}
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-[rgba(155,127,237,0.15)] hover:bg-[rgba(155,127,237,0.25)] transition cursor-pointer overflow-hidden"
+                type="button"
+                disabled={isPracticeFlow}
+                aria-disabled={isPracticeFlow || undefined}
+                aria-label={t("header.my_info")}
+                title={
+                  isPracticeFlow ? t("sidebar.locked_in_practice") : undefined
+                }
+                onClick={() => {
+                  if (isPracticeFlow) return;
+                  setIsOpen((prev) => !prev);
+                }}
+                className={`relative flex items-center justify-center w-10 h-10 rounded-full bg-[rgba(155,127,237,0.15)] transition ${
+                  isPracticeFlow
+                    ? "opacity-45 cursor-not-allowed ring-1 ring-[#cbc3d7]/25"
+                    : "hover:bg-[rgba(155,127,237,0.25)] cursor-pointer"
+                }`}
               >
-                {user?.profileImageUrl ? (
-                  <img
-                    src={getImageUrl(user.profileImageUrl)}
-                    alt="User avatar"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <UserCircle
-                    className="text-[#9B7FED] w-6 h-6"
-                    strokeWidth={2}
-                  />
+                <span className="flex items-center justify-center w-full h-full rounded-full overflow-hidden">
+                  {user?.profileImageUrl ? (
+                    <img
+                      src={getImageUrl(user.profileImageUrl)}
+                      alt="User avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UserCircle
+                      className="text-[#9B7FED] w-6 h-6"
+                      strokeWidth={2}
+                    />
+                  )}
+                </span>
+                {isPracticeFlow && (
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center w-4 h-4 rounded-full bg-[#111316] border border-[#cbc3d7]/30 text-[#cbc3d7]"
+                    aria-hidden="true"
+                  >
+                    <Lock size={9} />
+                  </span>
                 )}
               </button>
 
-              {isOpen && (
+              {showAvatarMenu && (
                 <div className="absolute right-0 mt-2 w-44 rounded-xl bg-[rgba(15,23,42,0.95)] border border-white/10 shadow-lg backdrop-blur-md overflow-hidden">
                   <button
                     onMouseEnter={() => prefetchRoute("/dashboard/myinfo")}

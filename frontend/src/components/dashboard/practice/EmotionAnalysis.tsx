@@ -77,17 +77,17 @@ const EmotionAnalysis = ({
   };
 
   return (
-    <div className="bg-[#191c1f] rounded-[2rem] p-6 border border-[#494454]/10 h-full flex flex-col">
-      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-6">
+    <div className="bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] p-4 xl:p-5 border border-[#494454]/10 flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-3 xl:mb-4">
         {t("emotion.title")}
       </h4>
 
-      <div className="space-y-4 mb-8">
+      <div className="space-y-2 xl:space-y-2.5 mb-3 xl:mb-4">
         {metrics.map((m) => (
-          <div key={m.label} className="flex items-center justify-between">
-            <span className="text-xs text-[#e1e2e7]/80">{m.label}</span>
+          <div key={m.key} className="flex items-center justify-between gap-2">
+            <span className="text-xs text-[#e1e2e7]/80 truncate">{m.label}</span>
             <span
-              className={`px-3 py-1 ${m.bg} ${m.color} text-lg font-mono font-black rounded-xl border border-current transition-all duration-300 shadow-md`}
+              className={`px-2.5 py-0.5 ${m.bg} ${m.color} text-sm xl:text-base font-mono font-black rounded-lg border border-current transition-all duration-300 shadow-md shrink-0`}
             >
               {m.value}%
             </span>
@@ -95,24 +95,26 @@ const EmotionAnalysis = ({
         ))}
       </div>
 
-      <div className="flex items-end justify-around h-40 gap-6 mt-auto px-2">
-        {bars.map((bar, i) => (
+      <div className="flex items-end justify-around flex-1 min-h-[76px] max-h-[148px] gap-4 xl:gap-5 mt-auto pt-2 px-1">
+        {bars.map((bar) => (
           <div
-            key={i}
-            className="flex flex-col items-center justify-end flex-1 h-full"
+            key={bar.key}
+            className="flex flex-col items-center justify-end flex-1 h-full min-w-0"
           >
-            <motion.div
-              initial={{ height: "0%" }}
-              animate={{ height: `${Math.min(100, Math.max(15, bar.value))}%` }}
-              transition={{ type: "spring", stiffness: 200, damping: 25 }}
-              className={`w-full bg-gradient-to-t ${getBarColor(
-                bar.value,
-                bar.key
-              )} rounded-t-lg relative group transition-colors duration-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]`}
-            >
-              <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity rounded-t-lg" />
-            </motion.div>
-            <span className="text-[0.6rem] text-[#cbc3d7]/40 font-bold uppercase truncate w-full text-center mt-3">
+            <div className="flex-1 w-full flex items-end min-h-0">
+              <motion.div
+                initial={{ height: "0%" }}
+                animate={{ height: `${Math.min(100, Math.max(15, bar.value))}%` }}
+                transition={{ type: "spring", stiffness: 200, damping: 25 }}
+                className={`w-full bg-gradient-to-t ${getBarColor(
+                  bar.value,
+                  bar.key
+                )} rounded-t-lg relative group transition-colors duration-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]`}
+              >
+                <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity rounded-t-lg" />
+              </motion.div>
+            </div>
+            <span className="mt-1.5 text-[0.58rem] text-[#cbc3d7]/40 font-bold uppercase truncate w-full text-center shrink-0">
               {bar.label}
             </span>
           </div>

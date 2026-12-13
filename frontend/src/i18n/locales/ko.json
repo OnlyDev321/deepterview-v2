@@ -21,6 +21,7 @@
   "sidebar.history": "기록",
   "sidebar.my_info": "내 정보",
   "sidebar.premium_ai_coach": "프리미엄 AI 코치",
+  "sidebar.locked_in_practice": "면접 진행 중에는 이동할 수 없습니다. 종료 버튼을 사용해 주세요.",
 
   "footer.copyright": "© 2026 Deepterview. 한밤의 관찰자 에디션.",
   "footer.privacy": "개인정보 처리방침",
@@ -100,6 +101,8 @@
   "transcript.label_interviewer": "면접관:",
   "transcript.label_me": "나 (답변):",
   "transcript.timeout_text": "(시간 초과 - 답변 없음)",
+  "transcript.question_progress": "질문 {{current}} / {{total}}",
+  "transcript.submitting_next": "답변을 저장하고 다음 질문을 준비하고 있습니다...",
 
   "landing.badge": "한밤의 관찰자 에디션",
   "landing.hero_title_1": "면접 기술을 마스터하세요",

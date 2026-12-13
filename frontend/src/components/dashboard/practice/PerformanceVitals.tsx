@@ -68,26 +68,26 @@ const PerformanceVitals = ({
   ];
 
   return (
-    <div className="bg-[#191c1f] rounded-[2rem] p-6 border border-[#494454]/10 h-full">
-      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-6">
+    <div className="bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] p-4 xl:p-5 border border-[#494454]/10 flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-3 xl:mb-4">
         {t("vitals.title")}
       </h4>
 
-      <div className="space-y-8">
+      <div className="flex-1 flex flex-col justify-around gap-3 xl:gap-4 min-h-0">
         {vitals.map((v) => (
-          <div key={v.label} className="space-y-3">
-            <div className="flex justify-between items-end">
-              <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/60 font-bold">
+          <div key={v.label} className="space-y-1.5 xl:space-y-2">
+            <div className="flex justify-between items-end gap-2">
+              <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/60 font-bold truncate">
                 {v.label}
               </span>
               <span
-                className={`text-3xl font-mono font-black leading-none ${v.textColor}`}
+                className={`text-xl xl:text-2xl font-mono font-black leading-none shrink-0 ${v.textColor}`}
               >
                 {v.value}
               </span>
             </div>
             {v.progress !== undefined && (
-              <div className="h-2.5 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
+              <div className="h-2 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${v.progress}%` }}

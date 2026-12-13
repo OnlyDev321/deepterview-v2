@@ -21,6 +21,7 @@
   "sidebar.history": "History",
   "sidebar.my_info": "My Info",
   "sidebar.premium_ai_coach": "Premium AI Coach",
+  "sidebar.locked_in_practice": "Navigation is locked during practice. Use the End button to leave.",
 
   "footer.copyright": "© 2026 Deepterview. Midnight Watcher Edition.",
   "footer.privacy": "Privacy Policy",
@@ -100,6 +101,8 @@
   "transcript.label_interviewer": "Interviewer:",
   "transcript.label_me": "Me (Answer):",
   "transcript.timeout_text": "(Timeout – No Answer)",
+  "transcript.question_progress": "Question {{current}} / {{total}}",
+  "transcript.submitting_next": "Saving your answer and preparing the next question...",
 
   "landing.badge": "Midnight Watcher Edition",
   "landing.hero_title_1": "Master Your Interview Skills",

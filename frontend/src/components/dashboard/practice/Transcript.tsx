@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { memo, useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "motion/react";
-import { Mic, MicOff, Send, Sparkles } from "lucide-react";
+import { Loader2, Mic, MicOff, Send, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { answerService } from "../../../services/answerService";
 import { useInterviewRecording } from "../../../contexts/useInterviewRecording";
@@ -59,26 +59,31 @@ interface TranscriptProps {
   currentQuestion?: QuestionResponse | null;
   hasMoreQuestions?: boolean;
   answerLanguage?: AnswerLanguage;
+  currentQuestionNumber?: number;
+  totalQuestions?: number;
   onQuestionAnswered?: () => void | Promise<void>;
 }
 
-const Transcript = ({
-  isInterviewStarted = false,
-  currentQuestion = null,
-  hasMoreQuestions = true,
-  answerLanguage = "KOREAN",
-  onQuestionAnswered,
-}: TranscriptProps) => {
-  const [inputText, setInputText] = useState("");
-  const [interimTranscript, setInterimTranscript] = useState("");
-  const [sttError, setSttError] = useState<string | null>(null);
-  const [isListening, setIsListening] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(120);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+const Transcript = memo(
+  ({
+    isInterviewStarted = false,
+    currentQuestion = null,
+    hasMoreQuestions = true,
+    answerLanguage = "KOREAN",
+    currentQuestionNumber,
+    totalQuestions,
+    onQuestionAnswered,
+  }: TranscriptProps) => {
+    const [inputText, setInputText] = useState("");
+    const [interimTranscript, setInterimTranscript] = useState("");
+    const [sttError, setSttError] = useState<string | null>(null);
+    const [isListening, setIsListening] = useState(false);
+    const [timeLeft, setTimeLeft] = useState(120);
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+    const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+    const messagesContainerRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
   const timeLimitRef = useRef(120);
   const timeoutHandledForQuestionRef = useRef<number | null>(null);
@@ -238,11 +243,11 @@ const Transcript = ({
       isFirstRender.current = false;
       return;
     }
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
-  }, [messages]);
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages, isSubmitting]);
 
   // Countdown interval — does NOT depend on timeLeft so interval isn't recreated every second
   useEffect(() => {
@@ -423,19 +428,99 @@ const Transcript = ({
     !hasMoreQuestions;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 relative group">
-          <div className="relative flex-1">
-            <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
-              <Sparkles size={18} className="text-[#cebdff]" />
+    <div className="flex flex-col h-[52vh] min-h-[340px] lg:flex-1 lg:h-full lg:min-h-0 bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] border border-[#494454]/15 shadow-[0_0_40px_0_rgba(206,189,255,0.05)] overflow-hidden">
+      {/* Header bar */}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3 border-b border-white/5 bg-[#15181c]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h4 className="text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-bold truncate">
+            {t("transcript.live_chat")}
+          </h4>
+          {totalQuestions && totalQuestions > 0 ? (
+            <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[0.65rem] font-bold text-[#e1e2e7]/80">
+              {t("transcript.question_progress", {
+                current: currentQuestionNumber || 1,
+                total: totalQuestions,
+              })}
+            </span>
+          ) : null}
+        </div>
+        <span
+          className={`shrink-0 px-3 py-1 text-[0.65rem] font-mono font-bold uppercase rounded-full border transition-colors ${
+            isInterviewStarted && timeLeft <= 10
+              ? "bg-red-500/20 text-red-400 border-red-500/40 animate-pulse"
+              : isInterviewStarted && timeLeft <= 30
+                ? "bg-amber-500/15 text-amber-300 border-amber-500/35"
+                : "bg-[#cebdff]/10 text-[#cebdff] border-[#cebdff]/20"
+          }`}
+        >
+          {timeLeft}s
+        </span>
+      </div>
+
+      {/* Scrollable Messages Feed */}
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4"
+      >
+        {messages.map((msg) => (
+          <div key={msg.id} className="space-y-1.5">
+            <p
+              className={`text-xs font-bold ${
+                msg.sender === "interviewer"
+                  ? "text-[#cebdff]"
+                  : "text-emerald-400"
+              }`}
+            >
+              {msg.sender === "interviewer"
+                ? t("transcript.label_interviewer")
+                : t("transcript.label_me")}
+            </p>
+            <p
+              className={`text-sm xl:text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
+                msg.sender === "interviewer"
+                  ? "text-[#e1e2e7]/90 italic"
+                  : "text-[#e1e2e7] font-light"
+              }`}
+            >
+              {msg.text}
+            </p>
+          </div>
+        ))}
+
+        {isSubmitting && (
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-[#cbc3d7]/80">
+            <Loader2 size={14} className="animate-spin text-[#cebdff] shrink-0" />
+            <span>{t("transcript.submitting_next")}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Pinned Bottom Input Dock */}
+      <div className="shrink-0 border-t border-white/5 bg-[#13161a] px-4 py-3 space-y-2">
+        {interimTranscript && (
+          <p className="text-xs text-[#cebdff]/80 italic px-2 flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse shrink-0" />
+            <span className="line-clamp-2 break-words">{interimTranscript}</span>
+          </p>
+        )}
+
+        {sttError && (
+          <p className="text-xs text-amber-400 px-2" role="alert">
+            {sttError}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="flex items-end gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <div className="absolute top-3.5 left-3.5 flex items-center pointer-events-none">
+              <Sparkles size={16} className="text-[#cebdff]" />
             </div>
             <textarea
               value={inputText}
               onChange={handleTextChange}
               onKeyDown={handleKeyDown}
               disabled={submitDisabled}
-              rows={1}
+              rows={inputText.includes("\n") ? 2 : 1}
               placeholder={
                 !hasMoreQuestions
                   ? t("transcript.placeholder_all_done")
@@ -443,94 +528,47 @@ const Transcript = ({
                     ? t("transcript.placeholder_listening")
                     : t("transcript.placeholder_default")
               }
-              className="w-full bg-[#191c1f] border border-[#494454]/20 rounded-xl py-5 pl-14 pr-5 text-sm text-[#e1e2e7] focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all outline-none disabled:opacity-50 resize-none overflow-y-auto"
+              className="w-full block bg-[#191c1f] border border-[#494454]/20 rounded-xl py-3 pl-11 pr-4 text-sm text-[#e1e2e7] max-h-24 focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all outline-none disabled:opacity-50 resize-none overflow-y-auto"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 shrink-0">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={toggleListening}
-              disabled={!isInterviewStarted || submitDisabled}
-              className={`p-4 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
-                isListening
-                  ? "bg-red-500 text-white border-red-400/30 animate-pulse"
-                  : "bg-white/5 text-[#cebdff] hover:bg-white/10 border-white/10"
-              } disabled:opacity-40 disabled:cursor-not-allowed`}
-              title={isListening ? t("transcript.title_listening_stop") : t("transcript.title_listening_start")}
-            >
-              {isListening ? <MicOff size={16} /> : <Mic size={16} />}
-            </motion.button>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={toggleListening}
+            disabled={!isInterviewStarted || submitDisabled}
+            className={`shrink-0 p-3 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
+              isListening
+                ? "bg-red-500 text-white border-red-400/30 animate-pulse"
+                : "bg-white/5 text-[#cebdff] hover:bg-white/10 border-white/10"
+            } disabled:opacity-40 disabled:cursor-not-allowed`}
+            title={
+              isListening
+                ? t("transcript.title_listening_stop")
+                : t("transcript.title_listening_start")
+            }
+          >
+            {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+          </motion.button>
 
-            <button
-              type="submit"
-              disabled={
-                submitDisabled ||
-                (!inputText.trim() && !interimTranscript.trim())
-              }
-              className="px-6 py-4 bg-[#9b7fed] text-[#31057e] font-bold rounded-full text-xs uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {t("transcript.submit")} <Send size={14} />
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={
+              submitDisabled ||
+              (!inputText.trim() && !interimTranscript.trim())
+            }
+            className="shrink-0 px-5 py-3 bg-[#9b7fed] text-[#31057e] font-bold rounded-full text-xs uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {t("transcript.submit")} <Send size={14} />
+          </button>
         </form>
-
-        {interimTranscript && (
-          <p className="text-xs text-[#cebdff]/80 italic px-3 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse shrink-0" />
-            <span>{interimTranscript}</span>
-          </p>
-        )}
-
-        {sttError && (
-          <p className="text-xs text-amber-400 px-3" role="alert">
-            {sttError}
-          </p>
-        )}
-      </div>
-
-      <div className="bg-[#191c1f] rounded-[2rem] p-8 border border-[#494454]/10 shadow-[0_0_40px_0_rgba(206,189,255,0.05)]">
-        <div className="flex items-center justify-between mb-8">
-          <h4 className="text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold">
-            {t("transcript.live_chat")}
-          </h4>
-          <div className="flex gap-2">
-            <span className="px-3 py-1 bg-[#cebdff]/10 text-[#cebdff] text-[0.6rem] font-bold uppercase rounded-full border border-[#cebdff]/20">
-              {timeLeft}s
-            </span>
-          </div>
-        </div>
-
-        <div className="space-y-6 max-h-[300px] overflow-y-auto pr-4 custom-scrollbar">
-          {messages.map((msg) => (
-            <div key={msg.id} className="space-y-2">
-              <p
-                className={`text-sm font-bold ${
-                  msg.sender === "interviewer"
-                    ? "text-[#cebdff]"
-                    : "text-emerald-400"
-                }`}
-              >
-                {msg.sender === "interviewer" ? t("transcript.label_interviewer") : t("transcript.label_me")}
-              </p>
-              <p
-                className={`leading-relaxed ${
-                  msg.sender === "interviewer"
-                    ? "text-[#e1e2e7]/80 italic"
-                    : "text-[#e1e2e7] text-lg font-light"
-                }`}
-              >
-                {msg.text}
-              </p>
-            </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
       </div>
     </div>
   );
-};
+  },
+);
+
+Transcript.displayName = "Transcript";
 
 export default Transcript;

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import Header from "../components/Header";
@@ -30,12 +30,23 @@ const DashboardContentFallback = () => {
 
 const Dashboard = ({ children }: DashboardLayoutProps) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const location = useLocation();
+  const isPracticeRoom = location.pathname === "/dashboard/practice";
+  const isPracticeFlow =
+    isPracticeRoom || location.pathname === "/dashboard/practice/processing";
 
-  useEffect(() => prefetchDashboardIdle(), []);
+  useEffect(() => {
+    if (isPracticeFlow) return;
+    return prefetchDashboardIdle();
+  }, [isPracticeFlow]);
 
   return (
     <motion.div
-      className="min-h-screen bg-[#05070a] text-white"
+      className={
+        isPracticeRoom
+          ? "min-h-dvh lg:h-dvh lg:overflow-hidden bg-[#05070a] text-white flex flex-col"
+          : "min-h-screen bg-[#05070a] text-white"
+      }
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
@@ -43,7 +54,7 @@ const Dashboard = ({ children }: DashboardLayoutProps) => {
       <Header
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
       />
-      
+
       {/* Sidebar Backdrop Overlay for Mobile */}
       {isSidebarOpen && (
         <div
@@ -53,21 +64,35 @@ const Dashboard = ({ children }: DashboardLayoutProps) => {
       )}
 
       <motion.main
-        className="lg:ml-64 ml-0 flex flex-col min-h-screen"
+        className={
+          isPracticeRoom
+            ? "lg:ml-20 ml-0 flex flex-col flex-1 lg:min-h-0 lg:overflow-hidden transition-[margin] duration-300"
+            : "lg:ml-64 ml-0 flex flex-col min-h-[calc(100vh-4rem)] transition-[margin] duration-300"
+        }
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.22 }}
       >
         {/* Sidebar (Left Navigation) */}
-        <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+        <Sidebar
+          isOpen={isSidebarOpen}
+          compact={isPracticeRoom}
+          onClose={() => setIsSidebarOpen(false)}
+        />
 
         {/* Right Main Content Area */}
-        <div className="mt-4 px-4 sm:px-6 md:px-12 max-w-7xl w-full mx-auto flex-1 min-h-[calc(100vh-12rem)]">
+        <div
+          className={
+            isPracticeRoom
+              ? "px-3 sm:px-5 lg:px-6 py-3 lg:py-3.5 max-w-[1600px] w-full mx-auto flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+              : "mt-4 px-4 sm:px-6 md:px-12 max-w-7xl w-full mx-auto flex-1 min-h-[calc(100vh-12rem)]"
+          }
+        >
           <Suspense fallback={<DashboardContentFallback />}>
             {children ?? <Outlet />}
           </Suspense>
         </div>
-        <Footer />
+        {!isPracticeFlow && <Footer />}
       </motion.main>
     </motion.div>
   );

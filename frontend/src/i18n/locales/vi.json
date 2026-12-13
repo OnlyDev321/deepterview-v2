@@ -21,6 +21,7 @@
   "sidebar.history": "Lịch sử",
   "sidebar.my_info": "Thông tin của tôi",
   "sidebar.premium_ai_coach": "Huấn luyện AI Cao cấp",
+  "sidebar.locked_in_practice": "Không thể chuyển trang khi đang luyện tập. Hãy nhấn nút kết thúc phiên.",
 
   "footer.copyright": "© 2026 Deepterview. Midnight Watcher Edition.",
   "footer.privacy": "Chính sách bảo mật",
@@ -100,6 +101,8 @@
   "transcript.label_interviewer": "Người phỏng vấn:",
   "transcript.label_me": "Tôi (Câu trả lời):",
   "transcript.timeout_text": "(Hết thời gian – Không trả lời)",
+  "transcript.question_progress": "Câu {{current}} / {{total}}",
+  "transcript.submitting_next": "Đang lưu câu trả lời và chuẩn bị câu hỏi tiếp theo...",
 
   "landing.badge": "Midnight Watcher Edition",
   "landing.hero_title_1": "Làm chủ Kỹ năng Phỏng vấn",
