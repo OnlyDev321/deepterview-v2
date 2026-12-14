@@ -9,6 +9,7 @@ import com.capstone.deepterview.domain.interview.domain.InterviewSession;
 import com.capstone.deepterview.domain.interview.domain.Question;
 import com.capstone.deepterview.domain.interview.domain.QuestionType;
 import com.capstone.deepterview.domain.interview.domain.SessionStatus;
+import com.capstone.deepterview.domain.interview.dto.response.QuestionResponse;
 import com.capstone.deepterview.domain.interview.repository.InterviewSessionRepository;
 import com.capstone.deepterview.domain.interview.repository.QuestionRepository;
 import com.capstone.deepterview.global.ai.LlmFeedbackService;
@@ -52,14 +53,17 @@ public class AnswerService {
 		}
 
 		record SubmitContext(
+				Long answerId,
+				java.time.LocalDateTime createdAt,
 				String responseText,
 				Long sessionId,
 				String questionContent,
 				QuestionType questionType,
 				String resumeContent,
 				AnswerLanguage answerLanguage,
+				boolean needsPolish,
 				boolean needsFollowUp,
-				SubmitAnswerResponse response
+				CompletionStatus status
 		) {}
 
 		SubmitContext ctx;
@@ -93,37 +97,51 @@ public class AnswerService {
 				int currentQuestionCount = questionRepository.countBySessionId(session.getId());
 				boolean needsFollowUp = currentQuestionCount < session.getTotalQuestions();
 				return new SubmitContext(
+						answer.getId(),
+						answer.getCreatedAt(),
 						answer.isAnalysisEligible() ? answer.analysisText() : "",
 						session.getId(),
 						question.getContent(),
 						question.getQuestionType(),
 						session.getResumeContent(),
 						session.getAnswerLanguage(),
+						request.shouldPolish() && answer.isAnalysisEligible(),
 						needsFollowUp,
-						SubmitAnswerResponse.of(answer)
+						status
 				);
 			});
 		} catch (DataIntegrityViolationException e) {
 			throw new BusinessException(ErrorCode.CONFLICT, "이미 해당 질문에 대한 답변이 존재합니다.");
 		}
 
-		// Generate next question outside transaction
-		if (ctx.needsFollowUp()) {
-			String followUpContent = llmFeedbackService.generateFollowUpQuestion(
-					ctx.questionContent(),
-					ctx.responseText(),
-					ctx.resumeContent(),
-					ctx.answerLanguage()
-			);
-
-			transactionTemplate.executeWithoutResult(tx -> {
+		String polishedText = ctx.responseText();
+		String followUpContent = null;
+		if (ctx.needsPolish() && ctx.needsFollowUp()) {
+			var result = llmFeedbackService.polishAndGenerateFollowUp(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage());
+			polishedText = result.polishedTranscript();
+			followUpContent = result.followUpQuestion();
+		} else if (ctx.needsPolish()) {
+			polishedText = llmFeedbackService.polishTranscript(ctx.questionContent(), ctx.responseText(), ctx.answerLanguage());
+		} else if (ctx.needsFollowUp()) {
+			followUpContent = llmFeedbackService.generateFollowUpQuestion(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage());
+		}
+		final String resolvedPolishedText = polishedText;
+		final String resolvedFollowUpContent = followUpContent;
+		QuestionResponse nextQuestionResponse = null;
+		boolean polishedChanged = ctx.needsPolish() && !Objects.equals(resolvedPolishedText, ctx.responseText());
+		if (polishedChanged || (ctx.needsFollowUp() && resolvedFollowUpContent != null)) {
+			nextQuestionResponse = transactionTemplate.execute(tx -> {
+				if (ctx.needsPolish() && !isBlank(resolvedPolishedText) && !resolvedPolishedText.equals(ctx.responseText())) {
+					answerRepository.findById(ctx.answerId()).ifPresent(answer -> answer.updateSubmittedText(resolvedPolishedText));
+				}
+				if (!ctx.needsFollowUp() || resolvedFollowUpContent == null) return null;
 				InterviewSession session = interviewSessionRepository.findById(ctx.sessionId()).orElse(null);
 				if (session == null || session.getStatus() != SessionStatus.IN_PROGRESS) {
-					return;
+					return null;
 				}
 				List<Question> existingQuestions = questionRepository.findBySessionIdOrderByOrderNumAsc(ctx.sessionId());
 				if (existingQuestions.size() >= session.getTotalQuestions()) {
-					return;
+					return null;
 				}
 				int nextOrderNum = existingQuestions.stream()
 						.mapToInt(Question::getOrderNum)
@@ -132,17 +150,20 @@ public class AnswerService {
 
 				Question nextQuestion = Question.create(
 						session,
-						followUpContent,
+						resolvedFollowUpContent,
 						ctx.questionType(),
 						nextOrderNum,
 						180
 				);
 				questionRepository.save(nextQuestion);
+				return QuestionResponse.from(nextQuestion);
 			});
 		}
-
-		return ctx.response();
+		String effectivePolishedText = ctx.needsPolish() && !isBlank(resolvedPolishedText) ? resolvedPolishedText : ctx.responseText();
+		return new SubmitAnswerResponse(ctx.answerId(), request.questionId(), ctx.status(), "PROCESSING", ctx.createdAt(), effectivePolishedText, nextQuestionResponse);
 	}
+
+	private boolean isBlank(String value) { return value == null || value.isBlank(); }
 
 	public AnswerAnalysisResponse getAnalysis(Long userId, Long answerId) {
 		record AnalysisPrep(AnswerAnalysisResponse cached, String text, String question, AnswerLanguage language) {}

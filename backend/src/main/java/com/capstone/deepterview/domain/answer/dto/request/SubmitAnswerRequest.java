@@ -10,9 +10,19 @@ public record SubmitAnswerRequest(
         @NotNull @Size(max = 20000) String transcript,
         @Min(1) int durationSec,
         @NotBlank String completionStatus,
-        NonverbalMetricsRequest nonverbalMetrics
+        NonverbalMetricsRequest nonverbalMetrics,
+        Boolean polishTranscript
 ) {
     public SubmitAnswerRequest(Long questionId, String transcript, int durationSec, String completionStatus) {
-        this(questionId, transcript, durationSec, completionStatus, null);
+        this(questionId, transcript, durationSec, completionStatus, null, null);
+    }
+
+    public SubmitAnswerRequest(Long questionId, String transcript, int durationSec, String completionStatus,
+                               NonverbalMetricsRequest nonverbalMetrics) {
+        this(questionId, transcript, durationSec, completionStatus, nonverbalMetrics, null);
+    }
+
+    public boolean shouldPolish() {
+        return Boolean.TRUE.equals(polishTranscript);
     }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useContext, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import {
@@ -12,14 +12,17 @@ import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 
 import SessionList from "../../components/dashboard/history/SessionList";
 import SessionDetailHeader from "../../components/dashboard/history/SessionDetailHeader";
+import LocalVideoPlayerCard from "../../components/dashboard/history/LocalVideoPlayerCard";
 import InterviewTimeline from "../../components/dashboard/history/InterviewTimeline";
 import ShareModal from "../../components/dashboard/history/ShareModal";
 import JobCategoryFilter from "../../components/dashboard/history/JobCategoryFilter";
 import DateFilter from "../../components/dashboard/history/DateFilter";
 
 import { sessionService } from "../../services/sessionService";
+import { AuthContext } from "../../services/AuthContext";
 import { jobCategoryService } from "../../services/jobCategoryService";
 import { runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
+import { deleteSessionVideo } from "../../lib/localVideoStore";
 import {
   EASE_OUT_EXPO,
   pageHeaderMotion,
@@ -194,6 +197,7 @@ const HistoryPageSkeleton = ({ loadingLabel }: { loadingLabel: string }) => (
 
 const HistoryLayout = () => {
   const { t, i18n } = useTranslation();
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -746,6 +750,7 @@ const HistoryLayout = () => {
     try {
       setDeletingId(targetSessionId);
       await sessionService.deleteSession(targetSessionId);
+      void deleteSessionVideo(targetSessionId);
 
       // Successfully deleted, invalidate cache, refresh list and auto-select next
       invalidateSessionDetail(targetSessionId);
@@ -915,6 +920,13 @@ const HistoryLayout = () => {
                   onDeleteSession={handleDeleteSession}
                   onShare={handleShareClick}
                 />
+
+                {selectedSessionId && (
+                  <LocalVideoPlayerCard
+                    sessionId={selectedSessionId}
+                    userId={user?.id}
+                  />
+                )}
 
                 {(!activeReport || activeReport.needsRegeneration) &&
                   sessionDetail?.status === "COMPLETED" &&

@@ -75,6 +75,12 @@ public class Answer extends BaseTimeEntity {
 		return submittedText != null ? submittedText : transcript;
 	}
 
+	public void updateSubmittedText(String submittedText) {
+		if (submittedText != null && !submittedText.isBlank()) {
+			this.submittedText = submittedText;
+		}
+	}
+
 	public boolean isAnalysisEligible() {
 		String text = analysisText();
 		if (completionStatus == CompletionStatus.SKIPPED || text == null || text.isBlank()) return false;

@@ -14,6 +14,8 @@ import {
   User,
   RefreshCw,
   TrendingUp,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { answerService } from "../../services/answerService";
@@ -39,6 +41,7 @@ const AnalyticsLayout = () => {
     detail: SessionDetail | null;
   }>();
   const [attempt, setAttempt] = useState(0);
+  const [expandedRawAnswerId, setExpandedRawAnswerId] = useState<number | null>(null);
   const [answerResult, setAnswerResult] = useState<{
     id: number;
     attempt: number;
@@ -285,21 +288,67 @@ const AnalyticsLayout = () => {
               {/* Transcript Block */}
               <div className="pt-6 border-t border-white/5 space-y-6">
                 <div>
-                  <div className="flex items-center gap-3 mb-3">
-                    <User size={16} className="text-[#cbc3d7]/60" />
-                    <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/50 font-bold">
-                      {t("analytics.answer_content")}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-3">
+                      <User size={16} className="text-[#cbc3d7]/60" />
+                      <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/50 font-bold">
+                        {t("analytics.answer_content")}
+                      </span>
+                    </div>
+                    {analysis.submittedText &&
+                      analysis.transcript &&
+                      analysis.submittedText.trim() !==
+                        analysis.transcript.trim() && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/20 text-[0.62rem] font-semibold text-[#cebdff]">
+                          <Sparkles size={10} />
+                          {t("analytics.polished_note")}
+                        </span>
+                      )}
                   </div>
-                  <div className="p-6 bg-black/40 rounded-2xl border border-white/5">
+                  <div className="p-6 bg-black/40 rounded-2xl border border-white/5 space-y-3">
                     <p className="text-sm text-[#e1e2e7] leading-relaxed font-light font-sans">
                       {analysis.submittedText ||
                         analysis.transcript ||
-                                                t("analytics.no_answer")}
+                        t("analytics.no_answer")}
                     </p>
+                    {analysis.submittedText &&
+                      analysis.transcript &&
+                      analysis.submittedText.trim() !==
+                        analysis.transcript.trim() && (
+                        <div className="pt-3 border-t border-white/5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedRawAnswerId((prev) =>
+                                prev === activeAnswerId
+                                  ? null
+                                  : (activeAnswerId ?? null),
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 text-[0.7rem] font-semibold text-[#cbc3d7]/70 hover:text-[#cebdff] transition-colors cursor-pointer"
+                          >
+                            {expandedRawAnswerId === activeAnswerId ? (
+                              <>
+                                <ChevronUp size={13} />
+                                {t("analytics.raw_stt_toggle_hide")}
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown size={13} />
+                                {t("analytics.raw_stt_toggle_show")}
+                              </>
+                            )}
+                          </button>
+                          {expandedRawAnswerId === activeAnswerId && (
+                            <p className="mt-2.5 p-3.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-[#cbc3d7]/65 leading-relaxed font-mono whitespace-pre-wrap">
+                              {analysis.transcript}
+                            </p>
+                          )}
+                        </div>
+                      )}
                   </div>
                 </div>
-                </div>
+              </div>
 
               </div>
             {/* Visual Analytics Columns */}

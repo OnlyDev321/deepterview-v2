@@ -12,6 +12,7 @@ export interface SubmitAnswerParams {
   durationSec: number;
   completionStatus: "COMPLETED" | "SKIPPED" | "TIMEOUT";
   nonverbalMetrics?: NonverbalMetricsPayload | null;
+  polishTranscript?: boolean;
 }
 
 export const answerService = {

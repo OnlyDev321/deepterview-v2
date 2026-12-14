@@ -87,12 +87,12 @@
   <div class="frame">
     <p class="eyebrow">Architecture · Deepterview v2 · Living Diagram</p>
     <h1>Deepterview v2 Production Architecture</h1>
-    <p class="subtitle">Browser-side MediaPipe &amp; Web Speech client on Vercel at deepterview.me connected to Spring Boot 3.5 at api.deepterview.me, MySQL 8.0, and SSU FactChat on Railway.</p>
+    <p class="subtitle">Browser-side MediaPipe, Web Speech (TTS/STT), and local IndexedDB 720p recording on Vercel at deepterview.me connected to Spring Boot 3.5 at api.deepterview.me, MySQL 8.0, and SSU FactChat on Railway.</p>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deepterview-architecture-title deepterview-architecture-desc">
         <title id="deepterview-architecture-title">Deepterview v2 Production Architecture</title>
-        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview.me communicating over HTTPS with the Spring Boot API on api.deepterview.me, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
+        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview.me (with MediaPipe Face HUD, hands-free Web Speech TTS/STT, and local-only IndexedDB 720p video storage) communicating over HTTPS with the Spring Boot API on api.deepterview.me, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
@@ -215,7 +215,7 @@
         <rect x="68" y="112" width="36" height="12" rx="2" fill="transparent" stroke="rgba(157,150,173,0.45)" stroke-width="0.8"/>
         <text x="86" y="121" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
         <text x="172" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Candidate Browser</text>
-        <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MediaPipe HUD · Web Speech</text>
+        <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MediaPipe · TTS/STT · Mic VAD</text>
 
         <!-- Node 2: React 19 SPA (edge/external) -->
         <rect x="60" y="320" width="224" height="80" rx="6" fill="#111417"/>
@@ -223,7 +223,7 @@
         <rect x="68" y="328" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
         <text x="90" y="337" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VERCEL</text>
         <text x="172" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">React 19 SPA</text>
-        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · Vite 8</text>
+        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · IndexedDB 720p</text>
 
         <!-- Node 3: Security & OAuth2 (backend) -->
         <rect x="444" y="104" width="256" height="80" rx="6" fill="#111417"/>
@@ -305,7 +305,7 @@
 
     <div class="colophon">
       <span>deepterview-v2 · docs/architecture.html</span>
-      <span>Palette: Deepterview Dark (#111417 · #cebdff · #7bd0ff) · Last synced: 2026-12-07</span>
+      <span>Palette: Deepterview Dark (#111417 · #cebdff · #7bd0ff) · Last synced: 2026-12-14</span>
     </div>
   </div>
 </body>

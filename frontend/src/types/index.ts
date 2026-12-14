@@ -54,6 +54,8 @@ export interface SubmitAnswerResponse {
   completionStatus: "COMPLETED" | "SKIPPED" | "TIMEOUT";
   analysisStatus: string;
   createdAt: string;
+  polishedTranscript?: string | null;
+  nextQuestion?: QuestionResponse | null;
 }
 
 export interface SpeechAnalysisView {

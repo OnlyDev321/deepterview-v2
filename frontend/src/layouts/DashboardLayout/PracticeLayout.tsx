@@ -1,4 +1,11 @@
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  useContext,
+  useMemo,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -8,16 +15,35 @@ import Transcript from "../../components/dashboard/practice/Transcript";
 import EmotionAnalysis from "../../components/dashboard/practice/EmotionAnalysis";
 import PerformanceVitals from "../../components/dashboard/practice/PerformanceVitals";
 import { useFaceAnalysis } from "../../hooks/useFaceAnalysis";
+import { useInterviewerSpeech } from "../../hooks/useInterviewerSpeech";
+import type { InterviewPhase } from "../../hooks/useRealtimeInterviewLoop";
 import { InterviewRecordingProvider } from "../../contexts/InterviewRecordingContext";
 import { useInterviewRecording } from "../../contexts/useInterviewRecording";
+import { AuthContext } from "../../services/AuthContext";
 import { sessionService } from "../../services/sessionService";
 import { pageHeaderMotion, pageSectionMotion } from "../../lib/motion";
-import type { QuestionResponse, SessionDetail } from "../../types";
+import type {
+  AnswerLanguage,
+  QuestionResponse,
+  SessionDetail,
+  SubmitAnswerResponse,
+} from "../../types";
 import type { FaceAnalysisResult } from "../../hooks/useFaceAnalysis";
 
 const transcriptSectionMotion = pageSectionMotion(1);
 const emotionSectionMotion = pageSectionMotion(1);
 const vitalsSectionMotion = pageSectionMotion(2);
+
+const CLOSING_REMARK_BY_LANG: Record<AnswerLanguage, string> = {
+  KOREAN:
+    "모든 면접 질문에 답변해 주셔서 감사합니다. 녹화 영상을 기기에 저장하고 지금 바로 AI 분석을 시작하겠습니다.",
+  ENGLISH:
+    "Thank you for completing all interview questions. Saving your recording locally and starting your AI evaluation now.",
+  VIETNAMESE:
+    "Cảm ơn bạn đã hoàn thành tất cả câu hỏi phỏng vấn. Hệ thống đang lưu video vào thiết bị của bạn và tiến hành phân tích kết quả ngay bây giờ.",
+};
+
+const CLOSING_SPEECH_MAX_WAIT_MS = 4500;
 
 function getScoreTextColor(val: number, isAnxiety = false): string {
   const isRed = isAnxiety ? val >= 71 : val <= 20;
@@ -81,10 +107,11 @@ function FaceMetricsSampler({
   return null;
 }
 
-const PracticeLayout = () => {
+const PracticeRoomContent = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
 
   const activeSessionIdStr = sessionStorage.getItem("activeSessionId");
   const sessionId =
@@ -94,11 +121,33 @@ const PracticeLayout = () => {
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [isInterviewStarted, setIsInterviewStarted] = useState(false);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
-  const tRef = useRef(t);
+  const [phase, setPhase] = useState<InterviewPhase>("IDLE");
+  const [isEnding, setIsEnding] = useState(false);
+  const [localSaveWarning, setLocalSaveWarning] = useState<string | null>(null);
 
+  const tRef = useRef(t);
   useEffect(() => {
     tRef.current = t;
   }, [t]);
+
+  const sessionRef = useRef<SessionDetail | null>(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const isFinalizingRef = useRef(false);
+
+  const tts = useInterviewerSpeech();
+  const {
+    mediaStream,
+    stopAndSaveLocalVideo,
+    stopInterviewSession,
+  } = useInterviewRecording();
+
+  const mediaStreamRef = useRef(mediaStream);
+  useEffect(() => {
+    mediaStreamRef.current = mediaStream;
+  }, [mediaStream]);
 
   // Sync interview state to sessionStorage so Header/Sidebar (outside this tree) can read it
   useEffect(() => {
@@ -128,7 +177,10 @@ const PracticeLayout = () => {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cameraReady, setCameraReady] = useState(false);
-  const analysisResult = useFaceAnalysis(videoRef, isInterviewStarted && cameraReady);
+  const analysisResult = useFaceAnalysis(
+    videoRef,
+    isInterviewStarted && cameraReady && phase !== "CLOSING" && phase !== "SAVING_VIDEO",
+  );
 
   useEffect(() => {
     if (!sessionId) {
@@ -188,7 +240,18 @@ const PracticeLayout = () => {
     };
   }, [session]);
 
+  const answeredCountRef = useRef(answeredCount);
+  useEffect(() => {
+    answeredCountRef.current = answeredCount;
+  }, [answeredCount]);
+
+  const stopActiveTracks = useCallback(() => {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   const handleStartInterview = useCallback(() => {
+    isFinalizingRef.current = false;
+    setLocalSaveWarning(null);
     setIsInterviewStarted(true);
     setSession((prev) =>
       prev && prev.status === "READY"
@@ -197,19 +260,198 @@ const PracticeLayout = () => {
     );
   }, []);
 
-  const handleEndInterview = useCallback(() => {
-    setIsInterviewStarted(false);
-  }, []);
+  const finalizeSession = useCallback(
+    async (mode: "auto" | "manual") => {
+      if (isFinalizingRef.current) return;
+      isFinalizingRef.current = true;
+      setIsEnding(true);
 
-  const handleQuestionAnswered = useCallback(async () => {
-    if (!sessionId) return;
-    try {
-      const detail = await sessionService.getSessionDetail(sessionId);
-      setSession(detail);
-    } catch (err) {
-      console.error("Failed to refresh session detail:", err);
-    }
-  }, [sessionId]);
+      const currentSession = sessionRef.current;
+      const status = currentSession?.status;
+      const isFinishedStatus = status === "COMPLETED" || status === "ABORTED";
+
+      try {
+        if (!sessionId || status === "READY") {
+          tts.stop();
+          stopInterviewSession();
+          stopActiveTracks();
+          sessionStorage.removeItem("activeSessionId");
+          sessionStorage.removeItem("interviewActive");
+          setIsInterviewStarted(false);
+          setPhase("IDLE");
+          navigate("/dashboard");
+          return;
+        }
+
+        if (isFinishedStatus) {
+          tts.stop();
+          stopInterviewSession();
+          stopActiveTracks();
+          sessionStorage.removeItem("activeSessionId");
+          sessionStorage.removeItem("interviewActive");
+          setIsInterviewStarted(false);
+          setPhase("IDLE");
+          navigate("/dashboard/history");
+          return;
+        }
+
+        if (mode === "auto") {
+          setPhase("CLOSING");
+          const answerLang: AnswerLanguage =
+            currentSession?.answerLanguage || "KOREAN";
+          const closingText = CLOSING_REMARK_BY_LANG[answerLang];
+
+          if (tts.isSupported && !tts.isMuted) {
+            await new Promise<void>((resolve) => {
+              let settled = false;
+              const done = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(cap);
+                resolve();
+              };
+              const cap = setTimeout(() => {
+                tts.stop();
+                done();
+              }, CLOSING_SPEECH_MAX_WAIT_MS);
+              tts.speak(closingText, { lang: answerLang, onEnd: done });
+            });
+          }
+        } else {
+          tts.stop();
+        }
+
+        setPhase("SAVING_VIDEO");
+
+        const effectiveAnsweredCount =
+          mode === "auto" ? Math.max(1, answeredCountRef.current) : answeredCountRef.current;
+
+        let localVideoSaved = false;
+        if (effectiveAnsweredCount > 0) {
+          try {
+            const saveResult = await stopAndSaveLocalVideo({
+              sessionId,
+              userId: user?.id,
+              jobTitle: currentSession?.jobTitle || `Session #${sessionId}`,
+            });
+            localVideoSaved = saveResult.saved;
+            if (
+              !saveResult.saved &&
+              saveResult.error &&
+              saveResult.error !== "no_video_chunks"
+            ) {
+              setLocalSaveWarning(tRef.current("video.local_save_warning"));
+            }
+          } catch (saveErr) {
+            console.warn("Local video save error (non-blocking):", saveErr);
+            setLocalSaveWarning(tRef.current("video.local_save_warning"));
+          }
+        } else {
+          stopInterviewSession();
+        }
+
+        try {
+          await sessionService.endSession(sessionId);
+        } catch (err) {
+          console.error("Failed to end session via API:", err);
+          alert(tRef.current("video.alert_end_failed"));
+          isFinalizingRef.current = false;
+          setIsEnding(false);
+          return;
+        }
+
+        stopActiveTracks();
+        sessionStorage.removeItem("activeSessionId");
+        sessionStorage.removeItem("interviewActive");
+        setIsInterviewStarted(false);
+
+        if (effectiveAnsweredCount === 0) {
+          navigate("/dashboard/history");
+        } else {
+          navigate("/dashboard/practice/processing", {
+            state: { sessionId, localVideoSaved },
+          });
+        }
+      } finally {
+        setIsEnding(false);
+      }
+    },
+    [
+      navigate,
+      sessionId,
+      stopActiveTracks,
+      stopAndSaveLocalVideo,
+      stopInterviewSession,
+      tts,
+      user?.id,
+    ],
+  );
+
+  const handleQuestionAnswered = useCallback(
+    async (
+      response: SubmitAnswerResponse,
+      fallbackText: string,
+    ): Promise<{ allDone: boolean }> => {
+      if (!sessionId) return { allDone: false };
+
+      const prevSession = sessionRef.current;
+      if (prevSession) {
+        const updatedQuestions = prevSession.questions.map((q) =>
+          q.id === response.questionId
+            ? {
+                ...q,
+                answerId: response.answerId,
+                answerText: response.polishedTranscript || fallbackText,
+                analysisEligible: response.completionStatus !== "SKIPPED",
+              }
+            : q,
+        );
+
+        const nextQuestion = response.nextQuestion ?? null;
+        if (
+          nextQuestion &&
+          !updatedQuestions.some((q) => q.id === nextQuestion.id)
+        ) {
+          updatedQuestions.push(nextQuestion);
+        }
+
+        const answeredNow = updatedQuestions.filter((q) => Boolean(q.answerId)).length;
+        const total = prevSession.totalQuestions ?? updatedQuestions.length;
+        const hasUnanswered = updatedQuestions.some((q) => !q.answerId);
+
+        if (nextQuestion || answeredNow >= total || hasUnanswered) {
+          const nextSession: SessionDetail = {
+            ...prevSession,
+            questions: updatedQuestions,
+          };
+          sessionRef.current = nextSession;
+          setSession(nextSession);
+          return { allDone: !hasUnanswered && answeredNow >= total };
+        }
+      }
+
+      // Fallback refresh if nextQuestion was omitted while session expects more questions
+      try {
+        const detail = await sessionService.getSessionDetail(sessionId);
+        sessionRef.current = detail;
+        setSession(detail);
+        const unanswered = detail.questions.filter((q) => !q.answerId);
+        return { allDone: unanswered.length === 0 };
+      } catch (err) {
+        console.error("Failed to refresh session detail:", err);
+        return { allDone: false };
+      }
+    },
+    [sessionId],
+  );
+
+  const handleAllQuestionsCompleted = useCallback(async () => {
+    await finalizeSession("auto");
+  }, [finalizeSession]);
+
+  const handleManualEnd = useCallback(async () => {
+    await finalizeSession("manual");
+  }, [finalizeSession]);
 
   if (!sessionId || isLoadingSession) {
     return (
@@ -260,16 +502,20 @@ const PracticeLayout = () => {
   ];
 
   return (
-    <InterviewRecordingProvider>
+    <>
       <FaceMetricsSampler
         analysisResult={analysisResult}
-        isActive={isInterviewStarted}
+        isActive={
+          isInterviewStarted &&
+          phase !== "CLOSING" &&
+          phase !== "SAVING_VIDEO"
+        }
       />
       <motion.div
         className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 xl:gap-4 lg:h-full lg:min-h-0 items-stretch"
         {...pageHeaderMotion}
       >
-        {/* Left Column: VideoFeed (+ Sticky Mobile HUD) & Unified Transcript Dock */}
+        {/* Left Column: VideoFeed (+ Sticky Mobile HUD) & Unified Real-Time Transcript Dock */}
         <div className="col-span-1 lg:col-span-8 flex flex-col gap-3 lg:h-full lg:min-h-0">
           <div className="sticky top-16 z-20 -mx-3 px-3 pt-1 pb-2 bg-[#05070a]/95 backdrop-blur-md border-b border-white/5 lg:static lg:m-0 lg:p-0 lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:flex-[1.08] lg:min-h-[210px] lg:flex lg:flex-col">
             <VideoFeed
@@ -278,11 +524,15 @@ const PracticeLayout = () => {
               sessionId={sessionId}
               sessionStatus={session?.status}
               isInterviewStarted={isInterviewStarted}
-              answeredCount={answeredCount}
+              phase={phase}
+              currentQuestion={currentQuestion}
               hasMoreQuestions={hasMoreQuestions}
               remainingQuestions={remainingQuestions}
+              isEnding={isEnding}
+              localSaveWarning={localSaveWarning}
+              onPrimeAudio={tts.prime}
               onStartInterview={handleStartInterview}
-              onEndInterview={handleEndInterview}
+              onRequestManualEnd={handleManualEnd}
             />
 
             {/* Mobile/Tablet Compact Live Metrics Strip */}
@@ -317,7 +567,11 @@ const PracticeLayout = () => {
               answerLanguage={session?.answerLanguage}
               currentQuestionNumber={currentQuestionNumber}
               totalQuestions={totalQuestions}
+              phase={phase}
+              setPhase={setPhase}
+              tts={tts}
               onQuestionAnswered={handleQuestionAnswered}
+              onAllQuestionsCompleted={handleAllQuestionsCompleted}
             />
           </motion.div>
         </div>
@@ -347,8 +601,14 @@ const PracticeLayout = () => {
           </motion.div>
         </div>
       </motion.div>
-    </InterviewRecordingProvider>
+    </>
   );
 };
+
+const PracticeLayout = () => (
+  <InterviewRecordingProvider>
+    <PracticeRoomContent />
+  </InterviewRecordingProvider>
+);
 
 export default PracticeLayout;
