@@ -17,7 +17,6 @@
   "header.confirm_leave_interview": "You have an interview in progress. Leaving this page will cancel the interview.",
 
   "sidebar.home": "Home",
-  "sidebar.practice": "Practice",
   "sidebar.history": "History",
   "sidebar.my_info": "My Info",
   "sidebar.premium_ai_coach": "Premium AI Coach",
@@ -341,7 +340,8 @@
   "history.ai_feedback_none": "No Feedback Generated",
   "history.no_duration": "No duration",
   "history.confirm_delete": "Are you sure you want to delete this interview practice record? Deleted data cannot be recovered.",
-  "history.delete_success": "Interview practice record deleted successfully.",
+  "history.deleting": "Deleting...",
+  "history.delete_cancel": "Cancel",
   "history.delete_failed": "Failed to delete session. Please try again.",
   "history.report_title": "Archive REPORT",
   "history.title": "Session History",

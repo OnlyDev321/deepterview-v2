@@ -32,9 +32,11 @@ import {
   getCachedSessions,
   fetchSessionsCached,
   getCachedSessionView,
+  isSessionViewFresh,
   fetchSessionViewCached,
   invalidateSessionList,
   invalidateSessionDetail,
+  removeCachedSession,
   updateCachedSessionItem,
   updateCachedSessionShare,
 } from "../../lib/dashboardCache";
@@ -277,7 +279,11 @@ const HistoryLayout = () => {
   const [failedId, setFailedId] = useState<number | null>(null);
   const [listRevision, setListRevision] = useState(0);
   const [detailRevision, setDetailRevision] = useState(0);
+  const [confirmDeleteForSession, setConfirmDeleteForSession] = useState<
+    number | null
+  >(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const cancelled = useRef(false);
   const sharing = useRef(false);
   const selectedSessionIdRef = useRef<number | null>(selectedSessionId);
@@ -349,6 +355,17 @@ const HistoryLayout = () => {
     navigate,
     t,
   ]);
+
+  useEffect(() => {
+    if (confirmDeleteForSession === null || deletingId !== null) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setConfirmDeleteForSession(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmDeleteForSession, deletingId]);
 
   useEffect(() => {
     cancelled.current = false;
@@ -447,6 +464,9 @@ const HistoryLayout = () => {
           setSessionDetail(validCached.detail);
           setSessionReport(validCached.report);
           setIsLoadingDetail(false);
+          if (!isForcedRefresh && isSessionViewFresh(id, normalizedLang)) {
+            return;
+          }
         } else {
           setIsLoadingDetail(true);
         }
@@ -495,6 +515,8 @@ const HistoryLayout = () => {
       setSelectedSessionId(nextId);
       setFailedId(null);
       setShowShareModal(false);
+      setConfirmDeleteForSession(null);
+      setDeleteError(null);
 
       const cachedView = getCachedSessionView(nextId, normalizedLang);
       if (
@@ -734,41 +756,149 @@ const HistoryLayout = () => {
     }
   };
 
-  const handleDeleteSession = async () => {
+  const getNextSessionAfterDelete = useCallback(
+    (targetId: number, currentSessions: SessionListItem[]) => {
+      const idx = currentSessions.findIndex((s) => s.sessionId === targetId);
+      if (idx === -1) return currentSessions[0] ?? null;
+      return currentSessions[idx + 1] ?? currentSessions[idx - 1] ?? null;
+    },
+    [],
+  );
+
+  const handleRequestDeleteSession = useCallback(() => {
+    const targetId = selectedSessionId;
+    if (!targetId || deletingId !== null) return;
+    setDeleteError(null);
+
+    if (confirmDeleteForSession === targetId) {
+      setConfirmDeleteForSession(null);
+      return;
+    }
+
+    setConfirmDeleteForSession(targetId);
+
+    // Quietly prefetch the adjacent session while user reviews the inline bar
+    // so switching after delete happens in a single frame with zero skeletons.
+    const neighbor = getNextSessionAfterDelete(targetId, sessions);
+    if (neighbor && !isSessionViewFresh(neighbor.sessionId, normalizedLang)) {
+      void fetchSessionViewCached(
+        neighbor.sessionId,
+        normalizedLang,
+        neighbor.status,
+      ).catch(() => {
+        /* silent background prefetch */
+      });
+    }
+  }, [
+    confirmDeleteForSession,
+    deletingId,
+    getNextSessionAfterDelete,
+    normalizedLang,
+    selectedSessionId,
+    sessions,
+  ]);
+
+  const handleCancelDeleteSession = useCallback(() => {
+    if (deletingId !== null) return;
+    setConfirmDeleteForSession(null);
+  }, [deletingId]);
+
+  const handleConfirmDeleteSession = async () => {
     const targetSessionId = selectedSessionId;
     if (
       !targetSessionId ||
-      deletingId ||
+      deletingId !== null ||
       sessionDetail?.sessionId !== targetSessionId
     ) {
       return;
     }
 
-    const confirmDelete = window.confirm(t("history.confirm_delete"));
-    if (!confirmDelete) return;
+    const neighbor = getNextSessionAfterDelete(targetSessionId, sessions);
+    setDeleteError(null);
+    setDeletingId(targetSessionId);
 
     try {
-      setDeletingId(targetSessionId);
-      await sessionService.deleteSession(targetSessionId);
-      void deleteSessionVideo(targetSessionId);
+      const cachedNeighbor = neighbor
+        ? getCachedSessionView(neighbor.sessionId, normalizedLang)
+        : null;
+      const neighborViewPromise = neighbor
+        ? cachedNeighbor && isSessionViewFresh(neighbor.sessionId, normalizedLang)
+          ? Promise.resolve(cachedNeighbor)
+          : fetchSessionViewCached(
+              neighbor.sessionId,
+              normalizedLang,
+              neighbor.status,
+            ).catch(() => null)
+        : Promise.resolve(null);
 
-      // Successfully deleted, invalidate cache, refresh list and auto-select next
-      invalidateSessionDetail(targetSessionId);
-      invalidateSessionList();
-      alert(t("history.delete_success"));
-      setSelectedSessionId((id) => (id === targetSessionId ? null : id));
-      setSessionDetail((prev) =>
-        prev?.sessionId === targetSessionId ? null : prev,
+      const [, neighborView] = await Promise.all([
+        sessionService.deleteSession(targetSessionId),
+        neighborViewPromise,
+      ]);
+      if (cancelled.current) return;
+
+      void deleteSessionVideo(targetSessionId);
+      removeCachedSession(targetSessionId);
+
+      const remainingSessions = sessions.filter(
+        (item) => item.sessionId !== targetSessionId,
       );
-      setSessionReport((prev) =>
-        prev?.sessionId === targetSessionId ? null : prev,
+      const resolvedNext =
+        neighbor &&
+        remainingSessions.some((item) => item.sessionId === neighbor.sessionId)
+          ? neighbor
+          : remainingSessions[0] ?? null;
+      const resolvedView =
+        resolvedNext &&
+        neighborView &&
+        neighborView.detail.sessionId === resolvedNext.sessionId
+          ? neighborView
+          : resolvedNext
+            ? getCachedSessionView(resolvedNext.sessionId, normalizedLang)
+            : null;
+
+      setConfirmDeleteForSession((prev) =>
+        prev === targetSessionId ? null : prev,
       );
-      setListRevision((v) => v + 1);
+      setShowShareModal(false);
+      setFailedId(null);
+      setSessions((prev) =>
+        prev.filter((item) => item.sessionId !== targetSessionId),
+      );
+
+      if (selectedSessionIdRef.current === targetSessionId) {
+        if (resolvedNext) {
+          setSelectedSessionId(resolvedNext.sessionId);
+          if (
+            resolvedView &&
+            resolvedView.detail.sessionId === resolvedNext.sessionId &&
+            (!resolvedView.report ||
+              resolvedView.report.sessionId === resolvedNext.sessionId)
+          ) {
+            setSessionDetail(resolvedView.detail);
+            setSessionReport(resolvedView.report);
+            setIsLoadingDetail(false);
+          } else {
+            setSessionDetail(null);
+            setSessionReport(null);
+            setIsLoadingDetail(true);
+          }
+        } else {
+          setSelectedSessionId(null);
+          setSessionDetail(null);
+          setSessionReport(null);
+          setIsLoadingDetail(false);
+        }
+      }
     } catch (err) {
       console.error("Failed to delete session:", err);
-      alert(t("history.delete_failed"));
+      if (!cancelled.current) {
+        setDeleteError(t("history.delete_failed"));
+      }
     } finally {
-      setDeletingId((prev) => (prev === targetSessionId ? null : prev));
+      if (!cancelled.current) {
+        setDeletingId((prev) => (prev === targetSessionId ? null : prev));
+      }
     }
   };
 
@@ -821,6 +951,25 @@ const HistoryLayout = () => {
             type="button"
             onClick={() => setSuccessBanner(null)}
             className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100 cursor-pointer"
+          >
+            {t("history.close")}
+          </button>
+        </motion.div>
+      )}
+
+      {deleteError && (
+        <motion.div
+          role="alert"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          className="mb-6 px-5 py-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-medium flex items-center justify-between gap-4"
+        >
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="text-xs uppercase tracking-wider opacity-75 hover:opacity-100 cursor-pointer shrink-0"
           >
             {t("history.close")}
           </button>
@@ -907,17 +1056,31 @@ const HistoryLayout = () => {
                   {t("processing.btn_retry")}
                 </button>
               </div>
-            ) : isLoadingDetail ||
-              deletingId === selectedSessionId ||
-              !selectedMappedSession ? (
+            ) : isLoadingDetail || !selectedMappedSession ? (
               <SessionDetailSkeleton ariaLabel={t("history.report_loading")} />
             ) : (
-              <>
+              <motion.div
+                animate={{
+                  opacity: deletingId === selectedSessionId ? 0.58 : 1,
+                }}
+                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                className={
+                  deletingId === selectedSessionId ? "pointer-events-none" : ""
+                }
+              >
                 <SessionDetailHeader
                   session={selectedMappedSession}
                   shareEnabled={sessionDetail?.shareEnabled ?? false}
+                  isConfirmingDelete={
+                    confirmDeleteForSession === selectedSessionId
+                  }
+                  isDeleting={deletingId === selectedSessionId}
                   onViewReport={handleViewReport}
-                  onDeleteSession={handleDeleteSession}
+                  onDeleteSession={handleRequestDeleteSession}
+                  onConfirmDelete={() => {
+                    void handleConfirmDeleteSession();
+                  }}
+                  onCancelDelete={handleCancelDeleteSession}
                   onShare={handleShareClick}
                 />
 
@@ -1061,7 +1224,7 @@ const HistoryLayout = () => {
                       onToggle={handleShareToggle}
                     />
                   )}
-              </>
+              </motion.div>
             )}
           </motion.div>
         </motion.div>

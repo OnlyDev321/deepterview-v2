@@ -1,15 +1,26 @@
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { SessionDetailHeaderProps } from "../../../types/types";
-import { Clock, FileText, MessageSquare, Share2, Trash2 } from "lucide-react";
+import {
+  Clock,
+  FileText,
+  Loader2,
+  MessageSquare,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import { EASE_OUT_EXPO } from "../../../lib/motion";
 import { prefetchRoute } from "../../../lib/routePrefetch";
 
 const SessionDetailHeader = ({
   session,
   shareEnabled,
+  isConfirmingDelete = false,
+  isDeleting = false,
   onViewReport,
   onDeleteSession,
+  onConfirmDelete,
+  onCancelDelete,
   onShare,
 }: SessionDetailHeaderProps) => {
   const { t } = useTranslation();
@@ -109,8 +120,14 @@ const SessionDetailHeader = ({
             <div className="flex justify-center lg:justify-start w-full">
               <button
                 type="button"
+                disabled={isDeleting}
+                aria-expanded={isConfirmingDelete || undefined}
                 onClick={onDeleteSession}
-                className="flex items-center justify-center h-10 w-10 bg-red-500/5 hover:bg-red-500/10 border border-red-500/10 hover:border-red-500/30 text-red-400 hover:text-red-300 rounded-full transition-all cursor-pointer shadow-md group shrink-0"
+                className={`flex items-center justify-center h-10 w-10 border rounded-full transition-all cursor-pointer shadow-md group shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isConfirmingDelete
+                    ? "bg-red-500/20 border-red-500/45 text-red-300"
+                    : "bg-red-500/5 hover:bg-red-500/10 border-red-500/10 hover:border-red-500/30 text-red-400 hover:text-red-300"
+                }`}
                 title={t("history.delete_session")}
               >
                 <Trash2
@@ -122,6 +139,50 @@ const SessionDetailHeader = ({
           )}
         </div>
       </div>
+
+      <AnimatePresence initial={false}>
+        {isConfirmingDelete && (
+          <motion.div
+            key="inline-delete-confirm"
+            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+            animate={{ opacity: 1, height: "auto", marginTop: 20 }}
+            exit={{ opacity: 0, height: 0, marginTop: 0 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-red-500/10 border border-red-500/25 px-4 py-3">
+              <p className="text-xs text-red-200/90 leading-relaxed">
+                {t("history.confirm_delete")}
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={onConfirmDelete}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-500/85 hover:bg-red-500 text-white text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isDeleting && (
+                    <Loader2 size={12} className="animate-spin shrink-0" />
+                  )}
+                  <span>
+                    {isDeleting
+                      ? t("history.deleting")
+                      : t("history.delete_session")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={onCancelDelete}
+                  className="px-3.5 py-1.5 rounded-full bg-[#111417] hover:bg-white/10 border border-[#494454]/30 text-[#cbc3d7] text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {t("history.delete_cancel")}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

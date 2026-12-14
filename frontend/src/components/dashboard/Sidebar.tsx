@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Home, BrainCircuit, History, User, Lock } from "lucide-react";
+import { Home, History, User, Lock } from "lucide-react";
 import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { prefetchRoute } from "../../lib/routePrefetch";
@@ -15,11 +15,6 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
   const { t } = useTranslation();
   const navItems = [
     { icon: Home, label: t("sidebar.home"), link: "/dashboard" },
-    {
-      icon: BrainCircuit,
-      label: t("sidebar.practice"),
-      link: "/dashboard/practice",
-    },
     {
       icon: History,
       label: t("sidebar.history"),
@@ -45,14 +40,7 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
       sessionStorage.removeItem("interviewActive");
     }
 
-    if (link === "/dashboard/practice") {
-      const activeId = sessionStorage.getItem("activeSessionId");
-      navigate(link, {
-        state: { sessionId: activeId ? Number(activeId) : undefined },
-      });
-    } else {
-      navigate(link);
-    }
+    navigate(link);
     return true;
   }
 
@@ -85,16 +73,8 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
                 ? location.pathname === "/dashboard/myinfo"
                 : location.pathname === item.link ||
                   location.pathname.startsWith(`${item.link}/`);
-          const isInPracticeRoom = location.pathname === "/dashboard/practice";
-          const hasActiveSession = !!sessionStorage.getItem("activeSessionId");
-          const isLockedByPractice =
-            isPracticeFlow && item.link !== "/dashboard/practice";
-          const isNavDisabled =
-            isLockedByPractice ||
-            (item.link === "/dashboard/practice" &&
-              !hasActiveSession &&
-              !isInPracticeRoom &&
-              !isPracticeFlow);
+          const isLockedByPractice = isPracticeFlow;
+          const isNavDisabled = isLockedByPractice;
 
           return (
             <motion.button

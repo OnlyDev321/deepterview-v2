@@ -1,5 +1,6 @@
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
+import { EASE_OUT_EXPO } from "../../../lib/motion";
 import type { SessionListProps } from "../../../types/types";
 
 const SessionList = ({
@@ -16,43 +17,60 @@ const SessionList = ({
         </h4>
       </div>
 
-      {sessions.map((session) => (
-        <motion.button
-          key={session.id}
-          type="button"
-          whileHover={{ x: 4 }}
-          onClick={() => onSelectSession(session.id)}
-          className={`shrink-0 text-left p-5 rounded-3xl transition-all duration-300 border cursor-pointer ${
-            selectedSessionId === session.id
-              ? "bg-[#cebdff]/10 border-[#cebdff]/30 shadow-[0_0_30px_rgba(206,189,255,0.05)]"
-              : "bg-[#191c1f]/40 border-transparent hover:bg-[#191c1f] hover:border-[#494454]/20"
-          }`}
-        >
-          <div className="flex flex-col gap-1">
-            <span
-              className={`text-[0.6rem] uppercase tracking-widest font-bold ${
+      <div className="relative flex flex-col gap-3">
+        <AnimatePresence initial={false} mode="popLayout">
+          {sessions.map((session) => (
+            <motion.button
+              key={session.id}
+              type="button"
+              layout="position"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{
+                opacity: 0,
+                scale: 0.96,
+                transition: { duration: 0.18, ease: EASE_OUT_EXPO },
+              }}
+              transition={{
+                duration: 0.2,
+                ease: EASE_OUT_EXPO,
+                layout: { duration: 0.24, ease: EASE_OUT_EXPO },
+              }}
+              whileHover={{ x: 4 }}
+              onClick={() => onSelectSession(session.id)}
+              className={`w-full shrink-0 text-left p-5 rounded-3xl transition-colors duration-200 border cursor-pointer ${
                 selectedSessionId === session.id
-                  ? "text-[#cebdff]"
-                  : "text-[#cbc3d7]/40"
+                  ? "bg-[#cebdff]/10 border-[#cebdff]/30 shadow-[0_0_30px_rgba(206,189,255,0.05)]"
+                  : "bg-[#191c1f]/40 border-transparent hover:bg-[#191c1f] hover:border-[#494454]/20"
               }`}
             >
-              {selectedSessionId === session.id ? t("history.selected") : t("history.archive")}
-            </span>
-            <h5 className="text-sm font-bold text-[#e1e2e7] leading-tight">
-              {session.company} @ {session.role}
-            </h5>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="text-[0.65rem] text-[#cbc3d7]/40">
-                {session.date}
-              </span>
-              <span className="w-1 h-1 rounded-full bg-[#494454]/30" />
-              <span className="text-[0.65rem] text-[#cbc3d7]/40">
-                {session.duration}
-              </span>
-            </div>
-          </div>
-        </motion.button>
-      ))}
+              <div className="flex flex-col gap-1">
+                <span
+                  className={`text-[0.6rem] uppercase tracking-widest font-bold ${
+                    selectedSessionId === session.id
+                      ? "text-[#cebdff]"
+                      : "text-[#cbc3d7]/40"
+                  }`}
+                >
+                  {selectedSessionId === session.id ? t("history.selected") : t("history.archive")}
+                </span>
+                <h5 className="text-sm font-bold text-[#e1e2e7] leading-tight">
+                  {session.company} @ {session.role}
+                </h5>
+                <div className="flex items-center gap-2 mt-2">
+                  <span className="text-[0.65rem] text-[#cbc3d7]/40">
+                    {session.date}
+                  </span>
+                  <span className="w-1 h-1 rounded-full bg-[#494454]/30" />
+                  <span className="text-[0.65rem] text-[#cbc3d7]/40">
+                    {session.duration}
+                  </span>
+                </div>
+              </div>
+            </motion.button>
+          ))}
+        </AnimatePresence>
+      </div>
     </div>
   );
 };

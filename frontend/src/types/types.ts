@@ -50,8 +50,12 @@ export interface SessionListProps {
 export interface SessionDetailHeaderProps {
   session: InterviewSession;
   shareEnabled?: boolean;
+  isConfirmingDelete?: boolean;
+  isDeleting?: boolean;
   onViewReport?: () => void;
   onDeleteSession?: () => void;
+  onConfirmDelete?: () => void;
+  onCancelDelete?: () => void;
   onShare?: () => void;
 }
 

@@ -17,7 +17,6 @@
   "header.confirm_leave_interview": "Bạn đang có buổi phỏng vấn đang diễn ra. Rời khỏi trang này sẽ hủy buổi phỏng vấn.",
 
   "sidebar.home": "Trang chủ",
-  "sidebar.practice": "Luyện tập",
   "sidebar.history": "Lịch sử",
   "sidebar.my_info": "Thông tin của tôi",
   "sidebar.premium_ai_coach": "Huấn luyện AI Cao cấp",
@@ -341,7 +340,8 @@
   "history.ai_feedback_none": "Chưa tạo Phản hồi",
   "history.no_duration": "Không có thời gian",
   "history.confirm_delete": "Bạn có chắc muốn xóa bản ghi luyện tập này? Dữ liệu đã xóa không thể khôi phục.",
-  "history.delete_success": "Đã xóa bản ghi luyện tập phỏng vấn thành công.",
+  "history.deleting": "Đang xóa...",
+  "history.delete_cancel": "Hủy",
   "history.delete_failed": "Xóa phiên thất bại. Vui lòng thử lại.",
   "history.report_title": "Lưu trữ BÁO CÁO",
   "history.title": "Lịch sử Phiên",

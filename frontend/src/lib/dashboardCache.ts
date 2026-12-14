@@ -71,6 +71,17 @@ export function invalidateSessionDetail(sessionId: number): void {
   }
 }
 
+export function removeCachedSession(sessionId: number): void {
+  ensureSessionScope();
+  for (const [key, entry] of listCache.entries()) {
+    const next = entry.data.filter((item) => item.sessionId !== sessionId);
+    if (next.length !== entry.data.length) {
+      listCache.set(key, { data: next, fetchedAt: entry.fetchedAt });
+    }
+  }
+  invalidateSessionDetail(sessionId);
+}
+
 export function getCachedSessions(
   days: number | null,
   categoryId: number | null,
@@ -160,6 +171,16 @@ export function getCachedSessionView(
   ensureSessionScope();
   const entry = detailCache.get(detailKey(sessionId, lang));
   return entry ? entry.data : null;
+}
+
+export function isSessionViewFresh(
+  sessionId: number | null,
+  lang: string,
+): boolean {
+  if (!sessionId) return false;
+  ensureSessionScope();
+  const entry = detailCache.get(detailKey(sessionId, lang));
+  return Boolean(entry && Date.now() - entry.fetchedAt < CACHE_TTL_MS);
 }
 
 export function fetchSessionViewCached(
