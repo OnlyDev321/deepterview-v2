@@ -526,6 +526,34 @@ const Transcript = memo(
               </span>
             </button>
 
+            {/* Voice Gender Toggle (Female / Male) */}
+            {tts.isSupported && (
+              <button
+                type="button"
+                onClick={tts.toggleGender}
+                disabled={isAutoClosing}
+                title={t("transcript.voice_toggle_title")}
+                className="hidden sm:inline-flex items-center px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-[0.62rem] font-bold transition-all cursor-pointer disabled:opacity-40"
+              >
+                {tts.gender === "FEMALE"
+                  ? t("transcript.voice_female")
+                  : t("transcript.voice_male")}
+              </button>
+            )}
+
+            {/* Speech Speed Cycle (0.9x / 1x / 1.15x) */}
+            {tts.isSupported && (
+              <button
+                type="button"
+                onClick={tts.cycleRate}
+                disabled={isAutoClosing}
+                title={t("transcript.speed_toggle_title")}
+                className="hidden sm:inline-flex items-center px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-[0.62rem] font-mono font-bold transition-all cursor-pointer disabled:opacity-40"
+              >
+                {tts.rate === 1 ? "1.0x" : `${tts.rate}x`}
+              </button>
+            )}
+
             {/* TTS Mute / Unmute */}
             {tts.isSupported && (
               <button

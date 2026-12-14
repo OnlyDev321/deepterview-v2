@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   AlertTriangle,
   CheckCircle2,
+  FastForward,
   Loader2,
   Mic,
   Play,
@@ -32,6 +33,7 @@ interface VideoFeedProps {
   onPrimeAudio?: () => void;
   onStartInterview?: () => void;
   onRequestManualEnd?: () => void | Promise<void>;
+  onSkipClosing?: () => void;
 }
 
 const VideoFeed = memo(
@@ -51,6 +53,7 @@ const VideoFeed = memo(
         onPrimeAudio,
         onStartInterview,
         onRequestManualEnd,
+        onSkipClosing,
       },
       ref,
     ) => {
@@ -477,15 +480,28 @@ const VideoFeed = memo(
                       </p>
                       <p className="text-[0.65rem] text-emerald-200/75 truncate">
                         {localSaveWarning ||
-                          (isAutoClosing
-                            ? t("video.phase_saving_video")
-                            : t("video.all_done_hint"))}
+                          (phase === "CLOSING"
+                            ? t("video.phase_closing_speaking")
+                            : isAutoClosing
+                              ? t("video.phase_saving_video")
+                              : t("video.all_done_hint"))}
                       </p>
                     </div>
-                    <CheckCircle2
-                      size={16}
-                      className="text-emerald-400 shrink-0"
-                    />
+                    {phase === "CLOSING" && onSkipClosing ? (
+                      <button
+                        type="button"
+                        onClick={onSkipClosing}
+                        className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[0.65rem] font-bold transition-colors cursor-pointer"
+                      >
+                        <FastForward size={11} />
+                        <span>{t("video.btn_skip_closing")}</span>
+                      </button>
+                    ) : (
+                      <CheckCircle2
+                        size={16}
+                        className="text-emerald-400 shrink-0"
+                      />
+                    )}
                   </div>
                 </motion.div>
               </motion.div>

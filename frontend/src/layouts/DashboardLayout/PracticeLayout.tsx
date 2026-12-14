@@ -43,7 +43,9 @@ const CLOSING_REMARK_BY_LANG: Record<AnswerLanguage, string> = {
     "Cảm ơn bạn đã hoàn thành tất cả câu hỏi phỏng vấn. Hệ thống đang lưu video vào thiết bị của bạn và tiến hành phân tích kết quả ngay bây giờ.",
 };
 
-const CLOSING_SPEECH_MAX_WAIT_MS = 4500;
+const CLOSING_BREATH_MS = 450;
+const CLOSING_WATCHDOG_MIN_MS = 20000;
+const CLOSING_WATCHDOG_MS_PER_CHAR = 180;
 
 function getScoreTextColor(val: number, isAnxiety = false): string {
   const isRed = isAnxiety ? val >= 71 : val <= 20;
@@ -136,6 +138,7 @@ const PracticeRoomContent = () => {
   }, [session]);
 
   const isFinalizingRef = useRef(false);
+  const skipClosingResolverRef = useRef<(() => void) | null>(null);
 
   const tts = useInterviewerSpeech();
   const {
@@ -260,6 +263,30 @@ const PracticeRoomContent = () => {
     );
   }, []);
 
+  const handleSkipClosing = useCallback(() => {
+    tts.stop();
+    const resolveSkip = skipClosingResolverRef.current;
+    skipClosingResolverRef.current = null;
+    if (resolveSkip) {
+      setPhase("SAVING_VIDEO");
+      resolveSkip();
+    }
+  }, [tts]);
+
+  // Prefetch Cloud TTS audio for the active question (0ms playback on Start / next question)
+  const answerLanguage = session?.answerLanguage;
+  const currentQuestionContent = currentQuestion?.content;
+  useEffect(() => {
+    if (!currentQuestionContent || !answerLanguage) return;
+    tts.prefetch(currentQuestionContent, answerLanguage);
+  }, [currentQuestionContent, answerLanguage, tts]);
+
+  // Prefetch Cloud TTS audio for the closing remark while answering the final question
+  useEffect(() => {
+    if (!isInterviewStarted || !answerLanguage || remainingQuestions > 1) return;
+    tts.prefetch(CLOSING_REMARK_BY_LANG[answerLanguage], answerLanguage);
+  }, [isInterviewStarted, answerLanguage, remainingQuestions, tts]);
+
   const finalizeSession = useCallback(
     async (mode: "auto" | "manual") => {
       if (isFinalizingRef.current) return;
@@ -295,66 +322,107 @@ const PracticeRoomContent = () => {
           return;
         }
 
+        const effectiveAnsweredCount =
+          mode === "auto"
+            ? Math.max(1, answeredCountRef.current)
+            : answeredCountRef.current;
+
+        const saveAndEndSession = async (): Promise<{
+          ok: boolean;
+          localVideoSaved: boolean;
+        }> => {
+          let localVideoSaved = false;
+          if (effectiveAnsweredCount > 0) {
+            try {
+              const saveResult = await stopAndSaveLocalVideo({
+                sessionId,
+                userId: user?.id,
+                jobTitle: currentSession?.jobTitle || `Session #${sessionId}`,
+              });
+              localVideoSaved = saveResult.saved;
+              if (
+                !saveResult.saved &&
+                saveResult.error &&
+                saveResult.error !== "no_video_chunks"
+              ) {
+                setLocalSaveWarning(tRef.current("video.local_save_warning"));
+              }
+            } catch (saveErr) {
+              console.warn("Local video save error (non-blocking):", saveErr);
+              setLocalSaveWarning(tRef.current("video.local_save_warning"));
+            }
+          } else {
+            stopInterviewSession();
+          }
+
+          try {
+            await sessionService.endSession(sessionId);
+            return { ok: true, localVideoSaved };
+          } catch (err) {
+            console.error("Failed to end session via API:", err);
+            alert(tRef.current("video.alert_end_failed"));
+            return { ok: false, localVideoSaved };
+          }
+        };
+
+        let outcome: { ok: boolean; localVideoSaved: boolean };
+
         if (mode === "auto") {
           setPhase("CLOSING");
           const answerLang: AnswerLanguage =
             currentSession?.answerLanguage || "KOREAN";
           const closingText = CLOSING_REMARK_BY_LANG[answerLang];
 
-          if (tts.isSupported && !tts.isMuted) {
-            await new Promise<void>((resolve) => {
-              let settled = false;
-              const done = () => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(cap);
-                resolve();
-              };
-              const cap = setTimeout(() => {
-                tts.stop();
-                done();
-              }, CLOSING_SPEECH_MAX_WAIT_MS);
-              tts.speak(closingText, { lang: answerLang, onEnd: done });
-            });
-          }
+          const waitClosingSpeech =
+            tts.isSupported && !tts.isMuted
+              ? new Promise<void>((resolve) => {
+                  let settled = false;
+                  let breathTimer: ReturnType<typeof setTimeout> | null = null;
+                  const watchdogMs = Math.max(
+                    CLOSING_WATCHDOG_MIN_MS,
+                    closingText.length * CLOSING_WATCHDOG_MS_PER_CHAR,
+                  );
+
+                  const finish = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(watchdog);
+                    if (breathTimer !== null) clearTimeout(breathTimer);
+                    skipClosingResolverRef.current = null;
+                    resolve();
+                  };
+
+                  skipClosingResolverRef.current = finish;
+
+                  const watchdog = setTimeout(() => {
+                    tts.stop();
+                    finish();
+                  }, watchdogMs);
+
+                  tts.speak(closingText, {
+                    lang: answerLang,
+                    onEnd: () => {
+                      if (settled) return;
+                      breathTimer = setTimeout(finish, CLOSING_BREATH_MS);
+                    },
+                  });
+                })
+              : Promise.resolve();
+
+          // Run video repair/IndexedDB save + PATCH /end IN PARALLEL while AI speaks closing remark,
+          // and NEVER navigate until BOTH the closing speech finishes (or user skips) AND save/end complete.
+          const [, saveOutcome] = await Promise.all([
+            waitClosingSpeech,
+            saveAndEndSession(),
+          ]);
+          outcome = saveOutcome;
         } else {
           tts.stop();
+          setPhase("SAVING_VIDEO");
+          outcome = await saveAndEndSession();
         }
 
-        setPhase("SAVING_VIDEO");
-
-        const effectiveAnsweredCount =
-          mode === "auto" ? Math.max(1, answeredCountRef.current) : answeredCountRef.current;
-
-        let localVideoSaved = false;
-        if (effectiveAnsweredCount > 0) {
-          try {
-            const saveResult = await stopAndSaveLocalVideo({
-              sessionId,
-              userId: user?.id,
-              jobTitle: currentSession?.jobTitle || `Session #${sessionId}`,
-            });
-            localVideoSaved = saveResult.saved;
-            if (
-              !saveResult.saved &&
-              saveResult.error &&
-              saveResult.error !== "no_video_chunks"
-            ) {
-              setLocalSaveWarning(tRef.current("video.local_save_warning"));
-            }
-          } catch (saveErr) {
-            console.warn("Local video save error (non-blocking):", saveErr);
-            setLocalSaveWarning(tRef.current("video.local_save_warning"));
-          }
-        } else {
-          stopInterviewSession();
-        }
-
-        try {
-          await sessionService.endSession(sessionId);
-        } catch (err) {
-          console.error("Failed to end session via API:", err);
-          alert(tRef.current("video.alert_end_failed"));
+        if (!outcome.ok) {
           isFinalizingRef.current = false;
           setIsEnding(false);
           return;
@@ -369,10 +437,11 @@ const PracticeRoomContent = () => {
           navigate("/dashboard/history");
         } else {
           navigate("/dashboard/practice/processing", {
-            state: { sessionId, localVideoSaved },
+            state: { sessionId, localVideoSaved: outcome.localVideoSaved },
           });
         }
       } finally {
+        skipClosingResolverRef.current = null;
         setIsEnding(false);
       }
     },
@@ -533,6 +602,7 @@ const PracticeRoomContent = () => {
               onPrimeAudio={tts.prime}
               onStartInterview={handleStartInterview}
               onRequestManualEnd={handleManualEnd}
+              onSkipClosing={handleSkipClosing}
             />
 
             {/* Mobile/Tablet Compact Live Metrics Strip */}

@@ -6,9 +6,14 @@ import {
   Film,
   HardDrive,
   Info,
+  Loader2,
   Trash2,
 } from "lucide-react";
 import { EASE_OUT_EXPO } from "../../../lib/motion";
+import {
+  fixWebmSeekable,
+  hasWebmSeekMetadata,
+} from "../../../lib/fixWebmSeekable";
 import {
   deleteSessionVideo,
   downloadLocalVideo,
@@ -16,6 +21,7 @@ import {
   formatVideoTimestamp,
   getLocalVideoUsage,
   getSessionVideo,
+  saveSessionVideo,
   type LocalInterviewVideoRecord,
   type LocalStorageUsage,
 } from "../../../lib/localVideoStore";
@@ -44,8 +50,14 @@ export const LocalVideoPlayerCard = ({
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const activeUrlRef = useRef<string | null>(null);
+  const isProbingDurationRef = useRef(false);
+  const probeCleanupRef = useRef<(() => void) | null>(null);
+  const pendingSeekCleanupRef = useRef<(() => void) | null>(null);
 
   const [loadedState, setLoadedState] = useState<LoadedVideoState | null>(null);
+  const [repairingForSession, setRepairingForSession] = useState<number | null>(
+    null,
+  );
   const [playbackTime, setPlaybackTime] = useState<PlaybackTimeState>({
     sessionId,
     time: 0,
@@ -68,24 +80,67 @@ export const LocalVideoPlayerCard = ({
         if (cancelled) return;
 
         if (!record) {
+          setRepairingForSession((prev) => (prev === sessionId ? null : prev));
           setLoadedState((prev) =>
             prev?.sessionId === sessionId ? null : prev,
           );
           return;
         }
 
-        createdUrl = URL.createObjectURL(record.blob);
+        let effectiveRecord = record;
+        let effectiveUsage = usage;
+
+        if (
+          record.mimeType.toLowerCase().includes("webm") &&
+          !(await hasWebmSeekMetadata(record.blob))
+        ) {
+          if (cancelled) return;
+          setRepairingForSession(sessionId);
+          try {
+            const repairedBlob = await fixWebmSeekable(
+              record.blob,
+              Math.max(1000, record.durationSec * 1000),
+            );
+            if (!cancelled && repairedBlob !== record.blob) {
+              const repairedRecord: LocalInterviewVideoRecord = {
+                ...record,
+                blob: repairedBlob,
+                sizeBytes: repairedBlob.size,
+              };
+              effectiveRecord = repairedRecord;
+              if (effectiveUsage) {
+                const sizeDelta = repairedRecord.sizeBytes - record.sizeBytes;
+                effectiveUsage = {
+                  ...effectiveUsage,
+                  totalBytes: Math.max(0, effectiveUsage.totalBytes + sizeDelta),
+                };
+              }
+              void saveSessionVideo(repairedRecord);
+            }
+          } finally {
+            if (!cancelled) {
+              setRepairingForSession((prev) =>
+                prev === sessionId ? null : prev,
+              );
+            }
+          }
+        }
+
+        if (cancelled) return;
+
+        createdUrl = URL.createObjectURL(effectiveRecord.blob);
         activeUrlRef.current = createdUrl;
         setLoadedState({
           sessionId,
-          record,
+          record: effectiveRecord,
           videoUrl: createdUrl,
-          usage,
+          usage: effectiveUsage,
         });
         setPlaybackTime({ sessionId, time: 0 });
         setConfirmDeleteForSession(null);
       } catch {
         if (!cancelled) {
+          setRepairingForSession((prev) => (prev === sessionId ? null : prev));
           setLoadedState((prev) =>
             prev?.sessionId === sessionId ? null : prev,
           );
@@ -97,6 +152,11 @@ export const LocalVideoPlayerCard = ({
 
     return () => {
       cancelled = true;
+      probeCleanupRef.current?.();
+      probeCleanupRef.current = null;
+      isProbingDurationRef.current = false;
+      pendingSeekCleanupRef.current?.();
+      pendingSeekCleanupRef.current = null;
       if (createdUrl) {
         URL.revokeObjectURL(createdUrl);
         if (activeUrlRef.current === createdUrl) {
@@ -109,6 +169,7 @@ export const LocalVideoPlayerCard = ({
 
   const activeVideo =
     loadedState && loadedState.sessionId === sessionId ? loadedState : null;
+  const isRepairing = repairingForSession === sessionId;
   const currentTime =
     playbackTime.sessionId === sessionId ? playbackTime.time : 0;
   const isConfirmingDelete = confirmDeleteForSession === sessionId;
@@ -134,22 +195,115 @@ export const LocalVideoPlayerCard = ({
   }, [sortedChapters, currentTime]);
 
   if (!activeVideo) {
-    return null;
+    if (!isRepairing) {
+      return null;
+    }
+    return (
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+        className="mt-6 bg-[#191c1f] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border border-[#494454]/15 shadow-[0_0_50px_rgba(0,0,0,0.2)]"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="size-11 rounded-2xl bg-[#cebdff]/10 border border-[#cebdff]/20 flex items-center justify-center shrink-0">
+            <Film size={18} className="text-[#cebdff]" />
+          </div>
+          <h4 className="text-base sm:text-lg font-black tracking-tight text-[#e1e2e7]">
+            {t("history.local_video_title")}
+          </h4>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-bold text-[#cebdff] tracking-wide">
+            <Loader2 size={11} className="shrink-0 animate-spin" />
+            <span>{t("history.local_video_repairing")}</span>
+          </span>
+        </div>
+      </motion.section>
+    );
   }
 
   const { record, videoUrl, usage } = activeVideo;
 
-  const handleTimeUpdate = () => {
+  const handleLoadedMetadata = () => {
     const video = videoRef.current;
     if (!video) return;
+    if (
+      (video.duration === Infinity || !Number.isFinite(video.duration)) &&
+      !isProbingDurationRef.current
+    ) {
+      probeCleanupRef.current?.();
+      isProbingDurationRef.current = true;
+
+      let detachProbe = () => {};
+      const handleProbeTimeUpdate = () => {
+        detachProbe();
+        if (videoRef.current === video) {
+          video.currentTime = 0;
+          setPlaybackTime({ sessionId, time: 0 });
+        }
+      };
+
+      detachProbe = () => {
+        video.removeEventListener("timeupdate", handleProbeTimeUpdate);
+        isProbingDurationRef.current = false;
+        if (probeCleanupRef.current === detachProbe) {
+          probeCleanupRef.current = null;
+        }
+      };
+
+      probeCleanupRef.current = detachProbe;
+      video.addEventListener("timeupdate", handleProbeTimeUpdate, {
+        once: true,
+      });
+
+      try {
+        video.currentTime = 1e101;
+      } catch {
+        detachProbe();
+      }
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    const video = videoRef.current;
+    if (!video || isProbingDurationRef.current) return;
     setPlaybackTime({ sessionId, time: video.currentTime });
   };
 
   const handleSeekChapter = (offsetSec: number) => {
     const video = videoRef.current;
     if (!video) return;
-    video.currentTime = offsetSec;
-    setPlaybackTime({ sessionId, time: offsetSec });
+    probeCleanupRef.current?.();
+    pendingSeekCleanupRef.current?.();
+
+    const applySeek = () => {
+      const targetTime = Math.max(
+        0,
+        Math.min(
+          offsetSec,
+          Number.isFinite(video.duration)
+            ? Math.max(0, video.duration - 0.1)
+            : offsetSec,
+        ),
+      );
+      video.currentTime = targetTime;
+      setPlaybackTime({ sessionId, time: targetTime });
+    };
+
+    if (video.readyState < 1) {
+      const onMeta = () => {
+        pendingSeekCleanupRef.current = null;
+        if (videoRef.current === video) {
+          applySeek();
+        }
+      };
+      pendingSeekCleanupRef.current = () => {
+        video.removeEventListener("loadedmetadata", onMeta);
+        pendingSeekCleanupRef.current = null;
+      };
+      video.addEventListener("loadedmetadata", onMeta, { once: true });
+    }
+
+    applySeek();
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === "function") {
       void playPromise.catch(() => {
@@ -204,6 +358,12 @@ export const LocalVideoPlayerCard = ({
                   {formatBytes(record.sizeBytes)}
                 </span>
               </span>
+              {isRepairing && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-bold text-[#cebdff] tracking-wide">
+                  <Loader2 size={11} className="shrink-0 animate-spin" />
+                  <span>{t("history.local_video_repairing")}</span>
+                </span>
+              )}
             </div>
 
             {usage && (
@@ -280,6 +440,8 @@ export const LocalVideoPlayerCard = ({
         src={videoUrl}
         controls
         playsInline
+        preload="metadata"
+        onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
         className="w-full aspect-video max-h-[420px] rounded-2xl bg-black object-contain border border-white/10"
       />

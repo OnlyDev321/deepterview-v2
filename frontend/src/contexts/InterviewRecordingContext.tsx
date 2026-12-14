@@ -12,6 +12,7 @@ import {
   saveSessionVideo,
   type VideoChapter,
 } from "../lib/localVideoStore";
+import { fixWebmSeekable } from "../lib/fixWebmSeekable";
 import {
   InterviewRecordingContext,
   normalizeEmotion,
@@ -280,18 +281,17 @@ export function InterviewRecordingProvider({
         }
 
         const mimeType = mimeTypeRef.current || "video/webm";
-        const blob = new Blob(chunks, { type: mimeType });
-        if (blob.size === 0) {
+        const rawBlob = new Blob(chunks, { type: mimeType });
+        if (rawBlob.size === 0) {
           return { saved: false, error: "empty_blob" };
         }
 
-        const durationSec =
+        const rawDurationMs =
           recordingStartedAtMsRef.current > 0
-            ? Math.max(
-                1,
-                Math.round((Date.now() - recordingStartedAtMsRef.current) / 1000),
-              )
-            : 1;
+            ? Math.max(1000, Date.now() - recordingStartedAtMsRef.current)
+            : 1000;
+        const durationSec = Math.max(1, Math.round(rawDurationMs / 1000));
+        const seekableBlob = await fixWebmSeekable(rawBlob, rawDurationMs);
 
         const saveResult = await saveSessionVideo({
           sessionId,
@@ -299,14 +299,14 @@ export function InterviewRecordingProvider({
           jobTitle,
           mimeType,
           durationSec,
-          sizeBytes: blob.size,
+          sizeBytes: seekableBlob.size,
           createdAt: new Date().toISOString(),
           chapters: [...chaptersRef.current],
-          blob,
+          blob: seekableBlob,
         });
 
         if (saveResult.saved) {
-          return { saved: true, sizeBytes: blob.size };
+          return { saved: true, sizeBytes: seekableBlob.size };
         }
         return { saved: false, error: saveResult.error ?? "save_failed" };
       })();

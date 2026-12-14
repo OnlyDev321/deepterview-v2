@@ -82,6 +82,8 @@
   "video.phase_saving_video": "Đang lưu video cục bộ vào máy & chuyển sang phân tích AI...",
   "video.closing_remark": "Cảm ơn bạn đã hoàn thành tất cả câu hỏi phỏng vấn. Hệ thống đang lưu video vào thiết bị của bạn và tiến hành phân tích kết quả ngay bây giờ.",
   "video.local_save_warning": "Không thể lưu video cục bộ (giới hạn bộ nhớ trình duyệt), nhưng kết quả phỏng vấn vẫn đang được phân tích.",
+  "video.phase_closing_speaking": "Đang đọc lời kết & lưu video cục bộ...",
+  "video.btn_skip_closing": "Bỏ qua & phân tích ngay",
 
   "emotion.title": "Phân tích cảm xúc trực tiếp (LIVE)",
   "emotion.eye_contact": "Giao tiếp mắt",
@@ -119,6 +121,10 @@
   "transcript.tts_mute": "Tắt giọng người phỏng vấn",
   "transcript.tts_unmute": "Bật giọng người phỏng vấn",
   "transcript.tts_replay": "Nghe lại câu hỏi",
+  "transcript.voice_female": "Nữ",
+  "transcript.voice_male": "Nam",
+  "transcript.voice_toggle_title": "Đổi giọng người phỏng vấn (Nữ / Nam)",
+  "transcript.speed_toggle_title": "Chỉnh tốc độ đọc câu hỏi (0.9x / 1.0x / 1.15x)",
   "transcript.status_ai_speaking": "Người phỏng vấn đang đọc câu hỏi...",
   "transcript.btn_answer_now": "Trả lời ngay",
   "transcript.status_listening_auto": "Đang lắng nghe — cứ trả lời tự nhiên, dừng ~3.5s để tự gửi",
@@ -390,6 +396,7 @@
   "history.local_video_chapters": "Mốc câu hỏi",
   "history.local_video_chapter_label": "Câu {{num}}",
   "history.local_video_notice": "Video chỉ lưu trong trình duyệt trên thiết bị này (HD 720p). Hãy tải về máy nếu bạn muốn lưu vĩnh viễn.",
+  "history.local_video_repairing": "Đang tối ưu thanh tua video...",
 
   "myinfo.title": "Hồ sơ của Tôi",
   "myinfo.desc": "Quản lý thông tin cá nhân và cài đặt tài khoản",

@@ -3,19 +3,35 @@ import type { AnswerLanguage } from "../types";
 import {
   createDefaultTtsProvider,
   type TtsProvider,
+  type TtsSpeedRate,
+  type TtsVoiceGender,
 } from "../lib/speech/ttsProvider";
 
 const TTS_MUTED_STORAGE_KEY = "deepterview.ttsMuted";
+const TTS_GENDER_STORAGE_KEY = "deepterview.ttsGender";
+const TTS_RATE_STORAGE_KEY = "deepterview.ttsRate";
+
+const SPEED_CYCLE: readonly TtsSpeedRate[] = [0.9, 1, 1.15];
 
 export interface InterviewerSpeechController {
   isSpeaking: boolean;
   isMuted: boolean;
   isSupported: boolean;
+  gender: TtsVoiceGender;
+  rate: TtsSpeedRate;
   toggleMute: () => void;
+  toggleGender: () => void;
+  cycleRate: () => void;
   prime: () => void;
+  prefetch: (text: string, lang: AnswerLanguage) => void;
   speak: (
     text: string,
-    options: { lang: AnswerLanguage; rate?: number; onEnd?: () => void },
+    options: {
+      lang: AnswerLanguage;
+      gender?: TtsVoiceGender;
+      rate?: number;
+      onEnd?: () => void;
+    },
   ) => void;
   stop: () => void;
 }
@@ -31,6 +47,34 @@ function readInitialMutedState(): boolean {
   }
 }
 
+function readInitialGenderState(): TtsVoiceGender {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      window.localStorage.getItem(TTS_GENDER_STORAGE_KEY) === "MALE"
+    ) {
+      return "MALE";
+    }
+  } catch {
+    /* noop */
+  }
+  return "FEMALE";
+}
+
+function readInitialRateState(): TtsSpeedRate {
+  try {
+    if (typeof window !== "undefined") {
+      const raw = Number(window.localStorage.getItem(TTS_RATE_STORAGE_KEY));
+      if (raw === 0.9 || raw === 1 || raw === 1.15) {
+        return raw;
+      }
+    }
+  } catch {
+    /* noop */
+  }
+  return 1;
+}
+
 export function useInterviewerSpeech(
   provider?: TtsProvider,
 ): InterviewerSpeechController {
@@ -42,8 +86,12 @@ export function useInterviewerSpeech(
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState<boolean>(readInitialMutedState);
+  const [gender, setGender] = useState<TtsVoiceGender>(readInitialGenderState);
+  const [rate, setRate] = useState<TtsSpeedRate>(readInitialRateState);
 
   const isMutedRef = useRef(isMuted);
+  const genderRef = useRef(gender);
+  const rateRef = useRef(rate);
   const isSpeakingRef = useRef(false);
   const pendingOnEndRef = useRef<(() => void) | null>(null);
   const speakSeqRef = useRef(0);
@@ -55,12 +103,17 @@ export function useInterviewerSpeech(
 
   useEffect(() => {
     isMountedRef.current = true;
+    const currentProvider = providerRef.current;
     return () => {
       isMountedRef.current = false;
       speakSeqRef.current += 1;
       pendingOnEndRef.current = null;
       isSpeakingRef.current = false;
-      providerRef.current.cancel();
+      if (currentProvider.dispose) {
+        currentProvider.dispose();
+      } else {
+        currentProvider.cancel();
+      }
     };
   }, []);
 
@@ -89,7 +142,10 @@ export function useInterviewerSpeech(
       /* noop */
     }
 
-    if (nextMuted && (isSpeakingRef.current || pendingOnEndRef.current !== null)) {
+    if (
+      nextMuted &&
+      (isSpeakingRef.current || pendingOnEndRef.current !== null)
+    ) {
       speakSeqRef.current += 1;
       const pendingCallback = pendingOnEndRef.current;
       pendingOnEndRef.current = null;
@@ -100,10 +156,54 @@ export function useInterviewerSpeech(
     }
   }, []);
 
+  const toggleGender = useCallback(() => {
+    const nextGender: TtsVoiceGender =
+      genderRef.current === "FEMALE" ? "MALE" : "FEMALE";
+    genderRef.current = nextGender;
+    setGender(nextGender);
+
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(TTS_GENDER_STORAGE_KEY, nextGender);
+      }
+    } catch {
+      /* noop */
+    }
+  }, []);
+
+  const cycleRate = useCallback(() => {
+    const currentIdx = SPEED_CYCLE.indexOf(rateRef.current);
+    const nextRate = SPEED_CYCLE[(currentIdx + 1) % SPEED_CYCLE.length];
+    rateRef.current = nextRate;
+    setRate(nextRate);
+
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(TTS_RATE_STORAGE_KEY, String(nextRate));
+      }
+    } catch {
+      /* noop */
+    }
+  }, []);
+
+  const prefetch = useCallback((text: string, lang: AnswerLanguage) => {
+    if (isMutedRef.current || !text.trim()) return;
+    providerRef.current.prefetch?.(text, {
+      lang,
+      gender: genderRef.current,
+      rate: rateRef.current,
+    });
+  }, []);
+
   const speak = useCallback(
     (
       text: string,
-      options: { lang: AnswerLanguage; rate?: number; onEnd?: () => void },
+      options: {
+        lang: AnswerLanguage;
+        gender?: TtsVoiceGender;
+        rate?: number;
+        onEnd?: () => void;
+      },
     ) => {
       const activeProvider = providerRef.current;
       const trimmed = text.trim();
@@ -145,7 +245,8 @@ export function useInterviewerSpeech(
 
       activeProvider.speak(trimmed, {
         lang: options.lang,
-        rate: options.rate,
+        gender: options.gender ?? genderRef.current,
+        rate: options.rate ?? rateRef.current,
         onStart: () => {
           if (speakSeqRef.current === seq && isMountedRef.current) {
             isSpeakingRef.current = true;
@@ -164,8 +265,13 @@ export function useInterviewerSpeech(
       isSpeaking,
       isMuted,
       isSupported: resolvedProvider.isSupported,
+      gender,
+      rate,
       toggleMute,
+      toggleGender,
+      cycleRate,
       prime,
+      prefetch,
       speak,
       stop,
     }),
@@ -173,8 +279,13 @@ export function useInterviewerSpeech(
       isSpeaking,
       isMuted,
       resolvedProvider.isSupported,
+      gender,
+      rate,
       toggleMute,
+      toggleGender,
+      cycleRate,
       prime,
+      prefetch,
       speak,
       stop,
     ],

@@ -82,6 +82,8 @@
   "video.phase_saving_video": "영상을 기기에 저장하고 AI 분석으로 이동 중...",
   "video.closing_remark": "모든 면접 질문에 답변해 주셔서 감사합니다. 녹화 영상을 기기에 저장하고 지금 바로 AI 분석을 시작하겠습니다.",
   "video.local_save_warning": "브라우저 저장 공간 제한으로 로컬 영상을 저장하지 못했지만 면접 분석은 정상 진행됩니다.",
+  "video.phase_closing_speaking": "마무리 안내 및 로컬 영상 저장 중...",
+  "video.btn_skip_closing": "건너뛰고 바로 분석",
 
   "emotion.title": "실시간 감정 분석 (LIVE)",
   "emotion.eye_contact": "아이 컨택",
@@ -119,6 +121,10 @@
   "transcript.tts_mute": "면접관 음성 끄기",
   "transcript.tts_unmute": "면접관 음성 켜기",
   "transcript.tts_replay": "질문 다시 듣기",
+  "transcript.voice_female": "여성",
+  "transcript.voice_male": "남성",
+  "transcript.voice_toggle_title": "면접관 음성 전환 (여성 / 남성)",
+  "transcript.speed_toggle_title": "질문 읽기 속도 조절 (0.9x / 1.0x / 1.15x)",
   "transcript.status_ai_speaking": "면접관이 질문을 읽고 있습니다...",
   "transcript.btn_answer_now": "바로 답변하기",
   "transcript.status_listening_auto": "듣는 중 — 편하게 말씀하세요. 약 3.5초 멈추면 자동 제출됩니다",
@@ -390,6 +396,7 @@
   "history.local_video_chapters": "질문별 이동",
   "history.local_video_chapter_label": "질문 {{num}}",
   "history.local_video_notice": "영상은 이 기기의 브라우저에만 저장됩니다 (HD 720p). 영구 보관하려면 다운로드해 주세요.",
+  "history.local_video_repairing": "영상 탐색 바 최적화 중...",
 
   "myinfo.title": "내 프로필",
   "myinfo.desc": "개인 정보 및 계정 설정을 관리하세요",
