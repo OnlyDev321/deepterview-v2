@@ -9,10 +9,11 @@ import {
 import type { FaceAnalysisResult } from "../hooks/useFaceAnalysis";
 import type { EmotionType, NonverbalMetricsPayload } from "../types";
 import {
+  CURRENT_SEEK_METADATA_VERSION,
   saveSessionVideo,
   type VideoChapter,
 } from "../lib/localVideoStore";
-import { fixWebmSeekable } from "../lib/fixWebmSeekable";
+import { fixWebmSeekable, hasWebmSeekMetadata } from "../lib/fixWebmSeekable";
 import {
   InterviewRecordingContext,
   normalizeEmotion,
@@ -292,6 +293,9 @@ export function InterviewRecordingProvider({
             : 1000;
         const durationSec = Math.max(1, Math.round(rawDurationMs / 1000));
         const seekableBlob = await fixWebmSeekable(rawBlob, rawDurationMs);
+        const isSeekMetadataValid =
+          !mimeType.toLowerCase().includes("webm") ||
+          (await hasWebmSeekMetadata(seekableBlob));
 
         const saveResult = await saveSessionVideo({
           sessionId,
@@ -303,6 +307,9 @@ export function InterviewRecordingProvider({
           createdAt: new Date().toISOString(),
           chapters: [...chaptersRef.current],
           blob: seekableBlob,
+          ...(isSeekMetadataValid
+            ? { seekMetadataVersion: CURRENT_SEEK_METADATA_VERSION }
+            : {}),
         });
 
         if (saveResult.saved) {

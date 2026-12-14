@@ -4,6 +4,7 @@ const STORE_NAME = "videos";
 
 export const MAX_LOCAL_VIDEOS = 5;
 export const MAX_LOCAL_VIDEO_TOTAL_BYTES = 300 * 1024 * 1024; // 300 MB
+export const CURRENT_SEEK_METADATA_VERSION = 2;
 
 export interface VideoChapter {
   questionId: number;
@@ -22,6 +23,7 @@ export interface LocalInterviewVideoRecord {
   createdAt: string;
   chapters: VideoChapter[];
   blob: Blob;
+  seekMetadataVersion?: number;
 }
 
 export interface LocalStorageUsage {

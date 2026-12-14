@@ -21,6 +21,7 @@ const ID_SIMPLE_BLOCK = 0xa3;
 const ID_BLOCK_GROUP = 0xa0;
 const ID_BLOCK = 0xa1;
 const ID_BLOCK_DURATION = 0x9b;
+const ID_REFERENCE_BLOCK = 0xfb;
 const ID_CUES = 0x1c53bb6b;
 const ID_CUE_POINT = 0xbb;
 const ID_CUE_TIME = 0xb3;
@@ -79,10 +80,25 @@ export interface ElementHeader {
   isUnknown: boolean;
 }
 
+export interface FixWebmSeekableOptions {
+  forceRebuild?: boolean;
+}
+
 interface ParsedInfo {
   timecodeScale: number;
   existingDuration: number | null;
   preservedChildren: ByteArray[];
+}
+
+interface ParsedTrackInfo {
+  trackNumber: number;
+  hasVideoTrack: boolean;
+}
+
+interface ParsedBlockHeader {
+  trackNumber: number;
+  relativeTimecode: number;
+  flags: number;
 }
 
 interface ParsedCluster {
@@ -94,6 +110,13 @@ interface ParsedCluster {
   timecode: number;
   maxTimestampTicks: number;
   maxBlockEndTicks: number;
+  firstKeyframeRelTsByTrack: Map<number, number>;
+}
+
+interface ParsedCueEntry {
+  timecode: number;
+  trackNumber: number;
+  clusterPosition: number;
 }
 
 interface EmittedSliceGroup {
@@ -406,11 +429,11 @@ function parseInfo(
   return { timecodeScale, existingDuration, preservedChildren };
 }
 
-function parseVideoTrackNumber(
+function parseTrackInfo(
   bytes: Uint8Array,
   dataStart: number,
   dataEnd: number,
-): number {
+): ParsedTrackInfo {
   let firstTrackNumber = 0;
   let pos = dataStart;
 
@@ -443,7 +466,7 @@ function parseVideoTrackNumber(
           firstTrackNumber = trackNumber;
         }
         if (trackType === TRACK_TYPE_VIDEO) {
-          return trackNumber;
+          return { trackNumber, hasVideoTrack: true };
         }
       }
     }
@@ -451,20 +474,27 @@ function parseVideoTrackNumber(
     pos = childEnd;
   }
 
-  return firstTrackNumber > 0 ? firstTrackNumber : 1;
+  return {
+    trackNumber: firstTrackNumber > 0 ? firstTrackNumber : 1,
+    hasVideoTrack: false,
+  };
 }
 
-function readBlockRelativeTimecode(
+function readBlockHeader(
   bytes: Uint8Array,
   dataStart: number,
   dataEnd: number,
-): number | null {
+): ParsedBlockHeader | null {
   const trackVint = readVintSize(bytes, dataStart, dataEnd);
-  if (!trackVint || trackVint.isUnknown) return null;
+  if (!trackVint || trackVint.isUnknown || trackVint.value <= 0) return null;
   const tsOffset = dataStart + trackVint.length;
-  if (tsOffset + 2 > dataEnd) return null;
+  if (tsOffset + 3 > dataEnd) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset + tsOffset, 2);
-  return view.getInt16(0, false);
+  return {
+    trackNumber: trackVint.value,
+    relativeTimecode: view.getInt16(0, false),
+    flags: bytes[tsOffset + 2],
+  };
 }
 
 function parseCluster(
@@ -484,6 +514,14 @@ function parseCluster(
   let hasBlockDuration = false;
   let maxRelativeBlockEnd = -Infinity;
   let end = limit;
+  const firstKeyframeRelTsByTrack = new Map<number, number>();
+
+  const recordKeyframe = (trackNumber: number, relTs: number) => {
+    const existing = firstKeyframeRelTsByTrack.get(trackNumber);
+    if (existing === undefined || relTs < existing) {
+      firstKeyframeRelTsByTrack.set(trackNumber, relTs);
+    }
+  };
 
   let pos = header.dataStart;
   while (pos < limit) {
@@ -510,16 +548,20 @@ function parseCluster(
     if (child.id === ID_TIMECODE) {
       timecode = readUint(bytes, child.dataStart, childEnd - child.dataStart);
     } else if (child.id === ID_SIMPLE_BLOCK) {
-      const relTs = readBlockRelativeTimecode(bytes, child.dataStart, childEnd);
-      if (relTs !== null) {
+      const block = readBlockHeader(bytes, child.dataStart, childEnd);
+      if (block !== null) {
         hasBlock = true;
-        if (relTs > maxRelativeTs) {
-          maxRelativeTs = relTs;
+        if (block.relativeTimecode > maxRelativeTs) {
+          maxRelativeTs = block.relativeTimecode;
+        }
+        if ((block.flags & 0x80) !== 0) {
+          recordKeyframe(block.trackNumber, block.relativeTimecode);
         }
       }
     } else if (child.id === ID_BLOCK_GROUP) {
-      let blockRelTs: number | null = null;
+      let blockHeader: ParsedBlockHeader | null = null;
       let blockDuration: number | null = null;
+      let hasReferenceBlock = false;
       let groupPos = child.dataStart;
       while (groupPos < childEnd) {
         const sub = readElementHeader(bytes, groupPos, childEnd);
@@ -528,21 +570,26 @@ function parseCluster(
         if (subEnd <= groupPos) break;
 
         if (sub.id === ID_BLOCK) {
-          blockRelTs = readBlockRelativeTimecode(bytes, sub.dataStart, subEnd);
+          blockHeader = readBlockHeader(bytes, sub.dataStart, subEnd);
         } else if (sub.id === ID_BLOCK_DURATION) {
           blockDuration = readUint(bytes, sub.dataStart, subEnd - sub.dataStart);
+        } else if (sub.id === ID_REFERENCE_BLOCK) {
+          hasReferenceBlock = true;
         }
         groupPos = subEnd;
       }
 
-      if (blockRelTs !== null) {
+      if (blockHeader !== null) {
         hasBlock = true;
-        if (blockRelTs > maxRelativeTs) {
-          maxRelativeTs = blockRelTs;
+        if (blockHeader.relativeTimecode > maxRelativeTs) {
+          maxRelativeTs = blockHeader.relativeTimecode;
+        }
+        if (!hasReferenceBlock) {
+          recordKeyframe(blockHeader.trackNumber, blockHeader.relativeTimecode);
         }
         if (blockDuration !== null && blockDuration > 0) {
           hasBlockDuration = true;
-          const relEnd = blockRelTs + blockDuration;
+          const relEnd = blockHeader.relativeTimecode + blockDuration;
           if (relEnd > maxRelativeBlockEnd) {
             maxRelativeBlockEnd = relEnd;
           }
@@ -569,7 +616,192 @@ function parseCluster(
     timecode,
     maxTimestampTicks,
     maxBlockEndTicks,
+    firstKeyframeRelTsByTrack,
   };
+}
+
+function parseCuesEntries(
+  bytes: Uint8Array,
+  dataStart: number,
+  dataEnd: number,
+): ParsedCueEntry[] {
+  const entries: ParsedCueEntry[] = [];
+  let pos = dataStart;
+
+  while (pos < dataEnd) {
+    const cuePoint = readElementHeader(bytes, pos, dataEnd);
+    if (!cuePoint || cuePoint.isUnknown) break;
+    const cuePointEnd = Math.min(dataEnd, cuePoint.dataStart + cuePoint.dataSize);
+    if (cuePointEnd <= pos) break;
+
+    if (cuePoint.id === ID_CUE_POINT) {
+      let cueTime: number | null = null;
+      const trackPositions: { trackNumber: number; clusterPosition: number }[] = [];
+      let ptPos = cuePoint.dataStart;
+
+      while (ptPos < cuePointEnd) {
+        const sub = readElementHeader(bytes, ptPos, cuePointEnd);
+        if (!sub || sub.isUnknown) break;
+        const subEnd = Math.min(cuePointEnd, sub.dataStart + sub.dataSize);
+        if (subEnd <= ptPos) break;
+
+        if (sub.id === ID_CUE_TIME) {
+          cueTime = readUint(bytes, sub.dataStart, subEnd - sub.dataStart);
+        } else if (sub.id === ID_CUE_TRACK_POSITIONS) {
+          let trackNumber: number | null = null;
+          let clusterPosition: number | null = null;
+          let tpPos = sub.dataStart;
+          while (tpPos < subEnd) {
+            const prop = readElementHeader(bytes, tpPos, subEnd);
+            if (!prop || prop.isUnknown) break;
+            const propEnd = Math.min(subEnd, prop.dataStart + prop.dataSize);
+            if (propEnd <= tpPos) break;
+
+            if (prop.id === ID_CUE_TRACK) {
+              trackNumber = readUint(bytes, prop.dataStart, propEnd - prop.dataStart);
+            } else if (prop.id === ID_CUE_CLUSTER_POSITION) {
+              clusterPosition = readUint(
+                bytes,
+                prop.dataStart,
+                propEnd - prop.dataStart,
+              );
+            }
+            tpPos = propEnd;
+          }
+          if (trackNumber !== null && clusterPosition !== null) {
+            trackPositions.push({ trackNumber, clusterPosition });
+          }
+        }
+        ptPos = subEnd;
+      }
+
+      if (cueTime !== null) {
+        for (const tp of trackPositions) {
+          entries.push({
+            timecode: cueTime,
+            trackNumber: tp.trackNumber,
+            clusterPosition: tp.clusterPosition,
+          });
+        }
+      }
+    }
+
+    pos = cuePointEnd;
+  }
+
+  return entries;
+}
+
+function clusterContainsKeyframeForTrack(
+  bytes: Uint8Array,
+  clusterOffset: number,
+  segmentDataEnd: number,
+  targetTrackNumber: number,
+): boolean {
+  const header = readElementHeader(bytes, clusterOffset, segmentDataEnd);
+  if (!header || header.id !== ID_CLUSTER) return false;
+
+  const limit = header.isUnknown
+    ? segmentDataEnd
+    : Math.min(segmentDataEnd, header.dataStart + header.dataSize);
+
+  let pos = header.dataStart;
+  while (pos < limit) {
+    const child = readElementHeader(bytes, pos, limit);
+    if (!child) break;
+    if (header.isUnknown && SEGMENT_BOUNDARY_IDS.has(child.id)) break;
+    if (child.isUnknown) break;
+
+    const childEnd = Math.min(limit, child.dataStart + child.dataSize);
+    if (childEnd <= pos) break;
+
+    if (child.id === ID_SIMPLE_BLOCK) {
+      const block = readBlockHeader(bytes, child.dataStart, childEnd);
+      if (
+        block !== null &&
+        block.trackNumber === targetTrackNumber &&
+        (block.flags & 0x80) !== 0
+      ) {
+        return true;
+      }
+    } else if (child.id === ID_BLOCK_GROUP) {
+      let blockTrack: number | null = null;
+      let hasReferenceBlock = false;
+      let groupPos = child.dataStart;
+      while (groupPos < childEnd) {
+        const sub = readElementHeader(bytes, groupPos, childEnd);
+        if (!sub || sub.isUnknown) break;
+        const subEnd = Math.min(childEnd, sub.dataStart + sub.dataSize);
+        if (subEnd <= groupPos) break;
+
+        if (sub.id === ID_BLOCK) {
+          const block = readBlockHeader(bytes, sub.dataStart, subEnd);
+          if (block !== null) {
+            blockTrack = block.trackNumber;
+          }
+        } else if (sub.id === ID_REFERENCE_BLOCK) {
+          hasReferenceBlock = true;
+        }
+        groupPos = subEnd;
+      }
+      if (blockTrack === targetTrackNumber && !hasReferenceBlock) {
+        return true;
+      }
+    }
+
+    pos = childEnd;
+  }
+
+  return false;
+}
+
+function areCuesKeyframeValid(
+  bytes: Uint8Array,
+  segmentDataStart: number,
+  segmentDataEnd: number,
+  cuesHeader: ElementHeader,
+  trackInfo: ParsedTrackInfo,
+): boolean {
+  if (cuesHeader.isUnknown || cuesHeader.dataSize <= 0) {
+    return false;
+  }
+
+  const cuesEnd = Math.min(
+    segmentDataEnd,
+    cuesHeader.dataStart + cuesHeader.dataSize,
+  );
+  const allEntries = parseCuesEntries(bytes, cuesHeader.dataStart, cuesEnd);
+  if (allEntries.length === 0) {
+    return false;
+  }
+
+  const targetEntries = allEntries.filter(
+    (entry) => entry.trackNumber === trackInfo.trackNumber,
+  );
+  if (targetEntries.length === 0) {
+    return false;
+  }
+
+  // Every CuePoint for the primary track must point to a real Cluster containing
+  // a keyframe for that track. Delta-only CuePoints stall Chromium's demuxer.
+  for (const entry of targetEntries) {
+    const absOffset = segmentDataStart + entry.clusterPosition;
+    if (absOffset < segmentDataStart || absOffset >= segmentDataEnd) {
+      return false;
+    }
+    if (
+      !clusterContainsKeyframeForTrack(
+        bytes,
+        absOffset,
+        segmentDataEnd,
+        trackInfo.trackNumber,
+      )
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function parseSeekHeadEntries(
@@ -684,7 +916,9 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
 
     const { segmentDataStart, segmentDataEnd } = segment;
     let hasDuration = false;
-    let hasCues = false;
+    let hasTracks = false;
+    let trackInfo: ParsedTrackInfo = { trackNumber: 1, hasVideoTrack: false };
+    let cuesHeader: ElementHeader | null = null;
 
     const inspectInfoAt = (offset: number) => {
       const hdr = readElementHeader(bytes, offset, segmentDataEnd);
@@ -696,16 +930,22 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
       }
     };
 
+    const inspectTracksAt = (offset: number) => {
+      const hdr = readElementHeader(bytes, offset, segmentDataEnd);
+      if (!hdr || hdr.id !== ID_TRACKS || hdr.isUnknown) return;
+      const end = Math.min(segmentDataEnd, hdr.dataStart + hdr.dataSize);
+      trackInfo = parseTrackInfo(bytes, hdr.dataStart, end);
+      hasTracks = true;
+    };
+
     const inspectCuesAt = (offset: number) => {
       const hdr = readElementHeader(bytes, offset, segmentDataEnd);
       if (!hdr || hdr.id !== ID_CUES) return;
-      if (hdr.isUnknown || hdr.dataSize > 0) {
-        hasCues = true;
-      }
+      cuesHeader = hdr;
     };
 
     let pos = segmentDataStart;
-    while (pos < segmentDataEnd && !(hasDuration && hasCues)) {
+    while (pos < segmentDataEnd && !(hasDuration && hasTracks && cuesHeader !== null)) {
       const header = readElementHeader(bytes, pos, segmentDataEnd);
       if (!header) break;
 
@@ -719,11 +959,15 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
           }
           if (entry.id === ID_INFO && !hasDuration) {
             inspectInfoAt(targetOffset);
-          } else if (entry.id === ID_CUES && !hasCues) {
+          } else if (entry.id === ID_TRACKS && !hasTracks) {
+            inspectTracksAt(targetOffset);
+          } else if (entry.id === ID_CUES && cuesHeader === null) {
             inspectCuesAt(targetOffset);
           }
         }
-        if (hasDuration && hasCues) return true;
+        if (hasDuration && hasTracks && cuesHeader !== null) {
+          break;
+        }
         if (end <= pos) break;
         pos = end;
         continue;
@@ -740,10 +984,17 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
         continue;
       }
 
+      if (header.id === ID_TRACKS && !header.isUnknown) {
+        const end = Math.min(segmentDataEnd, header.dataStart + header.dataSize);
+        trackInfo = parseTrackInfo(bytes, header.dataStart, end);
+        hasTracks = true;
+        if (end <= pos) break;
+        pos = end;
+        continue;
+      }
+
       if (header.id === ID_CUES) {
-        if (header.isUnknown || header.dataSize > 0) {
-          hasCues = true;
-        }
+        cuesHeader = header;
         if (header.isUnknown) break;
         const end = Math.min(segmentDataEnd, header.dataStart + header.dataSize);
         if (end <= pos) break;
@@ -766,7 +1017,17 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
       pos = next;
     }
 
-    return hasDuration && hasCues;
+    if (!hasDuration || cuesHeader === null) {
+      return false;
+    }
+
+    return areCuesKeyframeValid(
+      bytes,
+      segmentDataStart,
+      segmentDataEnd,
+      cuesHeader,
+      trackInfo,
+    );
   } catch {
     return true;
   }
@@ -775,6 +1036,7 @@ export async function hasWebmSeekMetadata(blob: Blob): Promise<boolean> {
 export async function fixWebmSeekable(
   blob: Blob,
   fallbackDurationMs: number,
+  options?: FixWebmSeekableOptions,
 ): Promise<Blob> {
   if (!blob.type.toLowerCase().includes("webm") || blob.size < MIN_WEBM_BYTES) {
     return blob;
@@ -792,8 +1054,8 @@ export async function fixWebmSeekable(
 
     let parsedInfo: ParsedInfo | null = null;
     let tracksGroup: EmittedSliceGroup | null = null;
-    let videoTrackNumber = 1;
-    let hasExistingCues = false;
+    let trackInfo: ParsedTrackInfo = { trackNumber: 1, hasVideoTrack: false };
+    let existingCuesHeader: ElementHeader | null = null;
     const extraGroups: EmittedSliceGroup[] = [];
     const clusters: ParsedCluster[] = [];
 
@@ -811,9 +1073,7 @@ export async function fixWebmSeekable(
       }
 
       if (header.id === ID_CUES) {
-        if (header.isUnknown || header.dataSize > 0) {
-          hasExistingCues = true;
-        }
+        existingCuesHeader = header;
         if (header.isUnknown) break;
         const next = Math.min(segmentDataEnd, header.dataStart + header.dataSize);
         if (next <= pos) break;
@@ -831,7 +1091,7 @@ export async function fixWebmSeekable(
       if (header.id === ID_INFO) {
         parsedInfo = parseInfo(bytes, header.dataStart, end);
       } else if (header.id === ID_TRACKS) {
-        videoTrackNumber = parseVideoTrackNumber(bytes, header.dataStart, end);
+        trackInfo = parseTrackInfo(bytes, header.dataStart, end);
         tracksGroup = makeSliceGroup(bytes, header, end);
       } else if (header.id !== ID_SEEK_HEAD && header.id !== ID_VOID) {
         extraGroups.push(makeSliceGroup(bytes, header, end));
@@ -844,11 +1104,19 @@ export async function fixWebmSeekable(
       return blob;
     }
 
-    // Already seekable (both positive Duration and Cues exist) -> idempotent no-op
+    // Already seekable (positive Duration + keyframe-only Cues) -> idempotent no-op
     if (
+      !options?.forceRebuild &&
       parsedInfo &&
       isValidDuration(parsedInfo.existingDuration) &&
-      hasExistingCues
+      existingCuesHeader !== null &&
+      areCuesKeyframeValid(
+        bytes,
+        segmentDataStart,
+        segmentDataEnd,
+        existingCuesHeader,
+        trackInfo,
+      )
     ) {
       return blob;
     }
@@ -892,7 +1160,11 @@ export async function fixWebmSeekable(
       extrasByteLength += group.byteLength;
     }
 
-    const clusterOutputs: { timecode: number; group: EmittedSliceGroup }[] = [];
+    const clusterOutputs: {
+      timecode: number;
+      firstKeyframeRelTsByTrack: Map<number, number>;
+      group: EmittedSliceGroup;
+    }[] = [];
     let totalClustersByteLength = 0;
     for (const cluster of clusters) {
       let group: EmittedSliceGroup;
@@ -910,7 +1182,11 @@ export async function fixWebmSeekable(
           byteLength: patchedHeader.byteLength + payload.byteLength,
         };
       }
-      clusterOutputs.push({ timecode: cluster.timecode, group });
+      clusterOutputs.push({
+        timecode: cluster.timecode,
+        firstKeyframeRelTsByTrack: cluster.firstKeyframeRelTsByTrack,
+        group,
+      });
       totalClustersByteLength += group.byteLength;
     }
 
@@ -943,14 +1219,35 @@ export async function fixWebmSeekable(
       return blob;
     }
 
+    // Emit CuePoint entries ONLY for Clusters containing a keyframe on the target track.
+    // Delta-only Clusters must never appear in Cues or Chromium's demuxer fails seeking.
     const cueTargets: { timecode: number; offset: number }[] = [];
     let clusterCursor = clustersStartOffset;
-    for (const item of clusterOutputs) {
-      cueTargets.push({ timecode: item.timecode, offset: clusterCursor });
+    let lastCueTime = -1;
+    for (let i = 0; i < clusterOutputs.length; i++) {
+      const item = clusterOutputs[i];
+      const keyframeRelTs = item.firstKeyframeRelTsByTrack.get(
+        trackInfo.trackNumber,
+      );
+      if (keyframeRelTs !== undefined) {
+        const rawCueTime = Math.max(0, item.timecode + keyframeRelTs);
+        const cueTime = i === 0 && item.timecode === 0 ? 0 : rawCueTime;
+        if (cueTargets.length === 0 || cueTime > lastCueTime) {
+          cueTargets.push({ timecode: cueTime, offset: clusterCursor });
+          lastCueTime = cueTime;
+        }
+      }
       clusterCursor += item.group.byteLength;
     }
 
-    const cuesBytes = buildCues(cueTargets, videoTrackNumber);
+    if (cueTargets.length === 0 && clusterOutputs.length > 0) {
+      cueTargets.push({
+        timecode: Math.max(0, clusterOutputs[0].timecode),
+        offset: clustersStartOffset,
+      });
+    }
+
+    const cuesBytes = buildCues(cueTargets, trackInfo.trackNumber);
     const segmentPayloadSize = cuesOffset + cuesBytes.byteLength;
     const segmentHeaderBytes = concatBytes([
       encodeElementId(ID_SEGMENT),

@@ -15,6 +15,7 @@ import {
   hasWebmSeekMetadata,
 } from "../../../lib/fixWebmSeekable";
 import {
+  CURRENT_SEEK_METADATA_VERSION,
   deleteSessionVideo,
   downloadLocalVideo,
   formatBytes,
@@ -90,22 +91,28 @@ export const LocalVideoPlayerCard = ({
         let effectiveRecord = record;
         let effectiveUsage = usage;
 
-        if (
-          record.mimeType.toLowerCase().includes("webm") &&
-          !(await hasWebmSeekMetadata(record.blob))
-        ) {
+        const isWebm = record.mimeType.toLowerCase().includes("webm");
+        const needsVersionUpgrade =
+          (record.seekMetadataVersion ?? 0) < CURRENT_SEEK_METADATA_VERSION;
+
+        if (isWebm && needsVersionUpgrade) {
           if (cancelled) return;
           setRepairingForSession(sessionId);
           try {
             const repairedBlob = await fixWebmSeekable(
               record.blob,
               Math.max(1000, record.durationSec * 1000),
+              { forceRebuild: true },
             );
-            if (!cancelled && repairedBlob !== record.blob) {
+            const isRepairedValid = await hasWebmSeekMetadata(repairedBlob);
+            if (!cancelled && (repairedBlob !== record.blob || isRepairedValid)) {
               const repairedRecord: LocalInterviewVideoRecord = {
                 ...record,
                 blob: repairedBlob,
                 sizeBytes: repairedBlob.size,
+                ...(isRepairedValid
+                  ? { seekMetadataVersion: CURRENT_SEEK_METADATA_VERSION }
+                  : {}),
               };
               effectiveRecord = repairedRecord;
               if (effectiveUsage) {
@@ -301,9 +308,9 @@ export const LocalVideoPlayerCard = ({
         pendingSeekCleanupRef.current = null;
       };
       video.addEventListener("loadedmetadata", onMeta, { once: true });
+    } else {
+      applySeek();
     }
-
-    applySeek();
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === "function") {
       void playPromise.catch(() => {
