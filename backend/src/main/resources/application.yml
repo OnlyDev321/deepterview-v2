@@ -77,7 +77,7 @@ spring:
         completions-path: ${LLM_COMPLETIONS_PATH:/chat/completions}
         options:
           model: ${LLM_MODEL:claude-haiku-5-5}
-          max-tokens: 2048
+          max-tokens: ${LLM_MAX_TOKENS:4096}
 
 server:
   port: ${PORT:8080}

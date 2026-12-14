@@ -21,7 +21,10 @@ import DateFilter from "../../components/dashboard/history/DateFilter";
 import { sessionService } from "../../services/sessionService";
 import { AuthContext } from "../../services/AuthContext";
 import { jobCategoryService } from "../../services/jobCategoryService";
-import { runSessionAnalysisPipeline } from "../../lib/sessionAnalysisPipeline";
+import {
+  runSessionAnalysisPipeline,
+  type PipelineProgress,
+} from "../../lib/sessionAnalysisPipeline";
 import { deleteSessionVideo } from "../../lib/localVideoStore";
 import {
   EASE_OUT_EXPO,
@@ -276,6 +279,14 @@ const HistoryLayout = () => {
     return !(cachedView && cachedView.detail.sessionId === targetId);
   });
   const [creatingId, setCreatingId] = useState<number | null>(null);
+  const [reportProgress, setReportProgress] = useState<{
+    sessionId: number;
+    progress: PipelineProgress;
+  } | null>(null);
+  const [reportError, setReportError] = useState<{
+    sessionId: number;
+    message: string;
+  } | null>(null);
   const [failedId, setFailedId] = useState<number | null>(null);
   const [listRevision, setListRevision] = useState(0);
   const [detailRevision, setDetailRevision] = useState(0);
@@ -538,6 +549,29 @@ const HistoryLayout = () => {
     [normalizedLang],
   );
 
+  const syncSessionDetailSilently = useCallback(
+    async (id: number) => {
+      try {
+        const fresh = await fetchSessionViewCached(
+          id,
+          normalizedLang,
+          "COMPLETED",
+          { force: true },
+        );
+        if (cancelled.current || selectedSessionIdRef.current !== id) return;
+        if (fresh.detail.sessionId === id) {
+          setSessionDetail(fresh.detail);
+          if (fresh.report && fresh.report.sessionId === id) {
+            setSessionReport(fresh.report);
+          }
+        }
+      } catch {
+        /* keep current rendered detail intact on transient background sync failure */
+      }
+    },
+    [normalizedLang],
+  );
+
   const handleCreateReport = async () => {
     const targetSessionId = selectedSessionId;
     if (
@@ -548,10 +582,18 @@ const HistoryLayout = () => {
       return;
     }
     setCreatingId(targetSessionId);
+    setReportError((prev) =>
+      prev?.sessionId === targetSessionId ? null : prev,
+    );
+    setReportProgress(null);
     try {
       const result = await runSessionAnalysisPipeline(targetSessionId, {
         cancelledRef: cancelled,
         regenerate: true,
+        onProgress: (progress) => {
+          if (cancelled.current) return;
+          setReportProgress({ sessionId: targetSessionId, progress });
+        },
       });
       if (cancelled.current) return;
 
@@ -580,23 +622,41 @@ const HistoryLayout = () => {
       const stillViewingTarget =
         selectedSessionIdRef.current === targetSessionId;
       if (result.report) {
+        setReportError((prev) =>
+          prev?.sessionId === targetSessionId ? null : prev,
+        );
         if (stillViewingTarget) {
           setSessionReport(result.report);
           setSuccessBanner(t("history.ai_report_ready"));
-          setDetailRevision((v) => v + 1);
+          void syncSessionDetailSilently(targetSessionId);
         }
       } else if (!result.success) {
-        alert(result.message ?? t("history.error_report"));
+        setReportError({
+          sessionId: targetSessionId,
+          message: result.message ?? t("history.error_report"),
+        });
         if (stillViewingTarget) {
-          setDetailRevision((v) => v + 1);
+          void syncSessionDetailSilently(targetSessionId);
         }
       } else if (stillViewingTarget) {
-        setDetailRevision((v) => v + 1);
+        void syncSessionDetailSilently(targetSessionId);
       }
     } finally {
       setCreatingId((prev) => (prev === targetSessionId ? null : prev));
+      setReportProgress((prev) =>
+        prev?.sessionId === targetSessionId ? null : prev,
+      );
     }
   };
+
+  const activeReportProgress =
+    reportProgress && reportProgress.sessionId === selectedSessionId
+      ? reportProgress.progress
+      : null;
+  const activeReportError =
+    reportError && reportError.sessionId === selectedSessionId
+      ? reportError
+      : null;
 
   const activeReport =
     sessionReport && sessionReport.sessionId === selectedSessionId
@@ -1098,25 +1158,93 @@ const HistoryLayout = () => {
                   ) &&
                   (creatingId === selectedSessionId ? (
                     <motion.div
-                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/25 space-y-3.5"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
                     >
-                      <div className="flex items-center gap-4">
-                        <Loader
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <Loader
+                            size={20}
+                            className="text-[#cebdff] animate-spin shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-bold text-[#cebdff] mb-0.5">
+                              {t("history.analysis_in_progress")}
+                            </h4>
+                            <p className="text-xs text-[#cbc3d7]/70 truncate">
+                              {activeReportProgress?.message ||
+                                t("history.analysis_in_progress_desc")}
+                            </p>
+                          </div>
+                        </div>
+                        {activeReportProgress &&
+                          activeReportProgress.totalAnswers > 0 && (
+                            <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-mono font-bold text-[#cebdff] tabular-nums">
+                              {activeReportProgress.completedAnswers}/
+                              {activeReportProgress.totalAnswers}
+                            </span>
+                          )}
+                      </div>
+                      {activeReportProgress &&
+                        activeReportProgress.totalAnswers > 0 && (
+                          <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                            <motion.div
+                              className="h-full rounded-full bg-gradient-to-r from-[#9b7fed] to-[#cebdff]"
+                              initial={{ width: "8%" }}
+                              animate={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.max(
+                                    10,
+                                    activeReportProgress.phase ===
+                                      "creating-report"
+                                      ? 92
+                                      : Math.round(
+                                          (activeReportProgress.completedAnswers /
+                                            activeReportProgress.totalAnswers) *
+                                            85,
+                                        ),
+                                  ),
+                                )}%`,
+                              }}
+                              transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+                            />
+                          </div>
+                        )}
+                    </motion.div>
+                  ) : activeReportError ? (
+                    <motion.div
+                      role="alert"
+                      className="mt-6 p-6 rounded-[2rem] bg-red-500/[0.06] border border-red-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    >
+                      <div className="flex items-start gap-3.5 text-left min-w-0">
+                        <AlertCircle
                           size={20}
-                          className="text-[#cebdff] animate-spin shrink-0"
+                          className="text-red-400 shrink-0 mt-0.5"
                         />
-                        <div>
-                          <h4 className="text-sm font-bold text-[#cebdff] mb-1">
-                            {t("history.analysis_in_progress")}
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-red-300 mb-1">
+                            {t("processing.title_failed")}
                           </h4>
-                          <p className="text-xs text-[#cbc3d7]/60">
-                            {t("history.analysis_in_progress_desc")}
+                          <p className="text-xs text-red-200/80 leading-relaxed">
+                            {activeReportError.message}
                           </p>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCreateReport()}
+                        disabled={creatingId !== null}
+                        className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw size={14} />
+                        {t("processing.btn_retry")}
+                      </button>
                     </motion.div>
                   ) : (
                     <motion.div

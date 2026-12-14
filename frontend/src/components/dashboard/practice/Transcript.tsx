@@ -727,14 +727,6 @@ const Transcript = memo(
                         <Pause size={10} />
                         {t("transcript.btn_hold_mic")}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleSubmit()}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#9b7fed] text-[#31057e] hover:brightness-110 text-[0.65rem] font-bold transition-all cursor-pointer"
-                      >
-                        <Send size={10} />
-                        {t("transcript.btn_send_now")}
-                      </button>
                     </div>
                   </div>
                   <div className="h-1 bg-black/40 rounded-full overflow-hidden">
@@ -762,16 +754,6 @@ const Transcript = memo(
                           <Play size={10} />
                           {t("transcript.btn_resume_auto")}
                         </button>
-                        {combinedDraft && (
-                          <button
-                            type="button"
-                            onClick={() => void handleSubmit()}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#9b7fed] text-[#31057e] text-[0.65rem] font-bold transition-all cursor-pointer"
-                          >
-                            <Send size={10} />
-                            {t("transcript.btn_send_now")}
-                          </button>
-                        )}
                       </div>
                     </>
                   ) : (

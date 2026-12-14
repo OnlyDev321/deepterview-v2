@@ -22,6 +22,18 @@ export async function findReport(sessionId: number) {
   }
 }
 
+const RETRY_DELAY_MS = 800;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableReportError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return true;
+  const status = err.response?.status;
+  return status == null || status >= 500 || status === 429;
+}
+
 export async function runSessionAnalysisPipeline(
   sessionId: number,
   options: {
@@ -52,7 +64,7 @@ export async function runSessionAnalysisPipeline(
     if (eligible.length === 0) return { ...stopped, success: true };
     const pending = eligible.filter((q) => !q.analysisReady);
     let completed = eligible.length - pending.length;
-    const failed: number[] = [];
+    const failedQuestions: typeof pending = [];
     const notify = () => options.onProgress?.({
       phase: "polling",
       message: i18n.t("pipeline.generating_detail"),
@@ -70,21 +82,58 @@ export async function runSessionAnalysisPipeline(
         if (r.status === "fulfilled" && r.value?.llmFeedback && r.value.starAnalysis) {
           completed++;
         } else {
-          failed.push(batch[index].orderNum);
+          failedQuestions.push(batch[index]);
         }
       });
       notify();
     }
-    if (failed.length) {
-      return fail(i18n.t("pipeline.incomplete", { questions: failed.join(", ") }));
+
+    // Automatic single sequential retry pass for any transiently failed question(s)
+    const stillFailed: number[] = [];
+    for (const q of failedQuestions) {
+      if (cancelled()) return stopped;
+      await sleep(RETRY_DELAY_MS);
+      if (cancelled()) return stopped;
+      try {
+        const retried = await answerService.getAnalysis(q.answerId!);
+        if (cancelled()) return stopped;
+        if (retried?.llmFeedback && retried.starAnalysis) {
+          completed++;
+          notify();
+        } else {
+          stillFailed.push(q.orderNum);
+        }
+      } catch {
+        if (cancelled()) return stopped;
+        stillFailed.push(q.orderNum);
+      }
     }
+
+    if (stillFailed.length) {
+      return fail(i18n.t("pipeline.incomplete", { questions: stillFailed.join(", ") }));
+    }
+
     options.onProgress?.({
       phase: "creating-report",
       message: i18n.t("pipeline.generating_report"),
       completedAnswers: completed,
       totalAnswers: eligible.length,
     });
-    const report = await reportService.createSessionReport(sessionId);
+
+    let report: SessionReport | null = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        report = await reportService.createSessionReport(sessionId);
+        break;
+      } catch (err) {
+        if (cancelled()) return stopped;
+        if (attempt === 2 || !isRetryableReportError(err)) {
+          throw err;
+        }
+        await sleep(RETRY_DELAY_MS);
+      }
+    }
+
     if (cancelled()) return stopped;
     if (!report || report.needsRegeneration) return fail(i18n.t("pipeline.report_error"));
     addNotification(sessionId);
