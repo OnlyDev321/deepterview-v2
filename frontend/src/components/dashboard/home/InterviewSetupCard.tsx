@@ -135,6 +135,7 @@ const InterviewSetupCard = ({
           <PositionDropdown
             categories={jobCategories}
             value={displayPosition}
+            selectedId={jobCategoryId}
             onSelect={(name, id, type) => {
               setOpenPosition(name);
               setJobCategoryId(id);
