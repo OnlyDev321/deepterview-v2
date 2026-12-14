@@ -47,6 +47,10 @@ public class InterviewSession extends BaseTimeEntity {
 	private AnswerLanguage answerLanguage;
 
 	@Enumerated(EnumType.STRING)
+	@Column(name = "interviewer_style", length = 30)
+	private InterviewerStyle interviewerStyle = InterviewerStyle.STANDARD;
+
+	@Enumerated(EnumType.STRING)
 	@Column(name = "status", nullable = false, length = 20)
 	private SessionStatus status;
 
@@ -89,6 +93,18 @@ public class InterviewSession extends BaseTimeEntity {
 			SessionType sessionType,
 			int totalQuestions,
 			AnswerLanguage answerLanguage) {
+		return create(user, jobCategory, jobTitle, careerYears, sessionType, totalQuestions, answerLanguage, InterviewerStyle.STANDARD);
+	}
+
+	public static InterviewSession create(
+			User user,
+			JobCategory jobCategory,
+			String jobTitle,
+			int careerYears,
+			SessionType sessionType,
+			int totalQuestions,
+			AnswerLanguage answerLanguage,
+			InterviewerStyle interviewerStyle) {
 		InterviewSession session = new InterviewSession();
 		session.user = user;
 		session.jobCategory = jobCategory;
@@ -97,8 +113,13 @@ public class InterviewSession extends BaseTimeEntity {
 		session.sessionType = sessionType;
 		session.totalQuestions = totalQuestions;
 		session.answerLanguage = answerLanguage != null ? answerLanguage : KOREAN;
+		session.interviewerStyle = interviewerStyle != null ? interviewerStyle : InterviewerStyle.STANDARD;
 		session.status = SessionStatus.READY;
 		return session;
+	}
+
+	public InterviewerStyle getEffectiveInterviewerStyle() {
+		return interviewerStyle != null ? interviewerStyle : InterviewerStyle.STANDARD;
 	}
 
 	public void start(LocalDateTime startedAt) {

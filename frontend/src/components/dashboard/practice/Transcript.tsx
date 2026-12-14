@@ -1,6 +1,7 @@
 import { memo, useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "motion/react";
 import {
+  Building2,
   FastForward,
   Hand,
   Loader2,
@@ -25,6 +26,7 @@ import {
 import type { InterviewerSpeechController } from "../../../hooks/useInterviewerSpeech";
 import type {
   AnswerLanguage,
+  InterviewerStyle,
   QuestionResponse,
   SubmitAnswerResponse,
 } from "../../../types";
@@ -42,6 +44,7 @@ interface TranscriptProps {
   currentQuestion?: QuestionResponse | null;
   hasMoreQuestions?: boolean;
   answerLanguage?: AnswerLanguage;
+  interviewerStyle?: InterviewerStyle;
   currentQuestionNumber?: number;
   totalQuestions?: number;
   phase: InterviewPhase;
@@ -60,6 +63,7 @@ const Transcript = memo(
     currentQuestion = null,
     hasMoreQuestions = true,
     answerLanguage = "KOREAN",
+    interviewerStyle = "STANDARD",
     currentQuestionNumber,
     totalQuestions,
     phase,
@@ -497,6 +501,12 @@ const Transcript = memo(
                   current: currentQuestionNumber || 1,
                   total: totalQuestions,
                 })}
+              </span>
+            ) : null}
+            {interviewerStyle && interviewerStyle !== "STANDARD" ? (
+              <span className="hidden sm:inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#7bd0ff]/10 border border-[#7bd0ff]/25 text-[0.62rem] font-bold text-[#7bd0ff]">
+                <Building2 size={10} className="shrink-0" />
+                {t(`session_setup.style_${interviewerStyle.toLowerCase()}`)}
               </span>
             ) : null}
           </div>

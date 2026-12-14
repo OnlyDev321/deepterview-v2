@@ -746,6 +746,7 @@ const HistoryLayout = () => {
           ? Math.round(activeReport.overallScore)
           : 0,
       questionCount: sessionDetail.totalQuestions,
+      interviewerStyle: sessionDetail.interviewerStyle,
       qaPairs: mappedPairs,
     };
   };

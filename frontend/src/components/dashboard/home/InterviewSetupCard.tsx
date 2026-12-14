@@ -1,10 +1,15 @@
-import { AlertCircle, ChevronDown, RefreshCw, Sliders } from "lucide-react";
+import { AlertCircle, ChevronDown, RefreshCw, Sliders, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { jobCategoryService } from "../../../services/jobCategoryService";
 import PositionDropdown from "./PositionDropdown";
-import type { JobCategory, SessionType, AnswerLanguage } from "../../../types";
+import type {
+  AnswerLanguage,
+  InterviewerStyle,
+  JobCategory,
+  SessionType,
+} from "../../../types";
 
 type InterviewSetupCardProps = {
   totalQuestions: number;
@@ -13,12 +18,14 @@ type InterviewSetupCardProps = {
   jobCategoryId: number | null;
   sessionType: SessionType;
   answerLanguage: AnswerLanguage;
+  interviewerStyle: InterviewerStyle;
   setTotalQuestions: (m: number) => void;
   setCareerYears: (m: number) => void;
   setOpenPosition: (m: string) => void;
   setJobCategoryId: (id: number) => void;
   setSessionType: (t: SessionType) => void;
   setAnswerLanguage: (l: AnswerLanguage) => void;
+  setInterviewerStyle: (s: InterviewerStyle) => void;
 };
 
 const LANGUAGES: { value: AnswerLanguage; labelKey: string }[] = [
@@ -27,18 +34,30 @@ const LANGUAGES: { value: AnswerLanguage; labelKey: string }[] = [
   { value: "VIETNAMESE", labelKey: "session_setup.language_vietnamese" },
 ];
 
+const INTERVIEWER_STYLES: { value: InterviewerStyle; labelKey: string }[] = [
+  { value: "STANDARD", labelKey: "session_setup.style_standard" },
+  { value: "GOOGLE", labelKey: "session_setup.style_google" },
+  { value: "NAVER", labelKey: "session_setup.style_naver" },
+  { value: "KAKAO", labelKey: "session_setup.style_kakao" },
+  { value: "MICROSOFT", labelKey: "session_setup.style_microsoft" },
+  { value: "AMAZON", labelKey: "session_setup.style_amazon" },
+  { value: "STARTUP", labelKey: "session_setup.style_startup" },
+];
+
 const InterviewSetupCard = ({
   totalQuestions,
   careerYears,
   openPosition,
   jobCategoryId,
   answerLanguage,
+  interviewerStyle,
   setTotalQuestions,
   setCareerYears,
   setOpenPosition,
   setJobCategoryId,
   setSessionType,
   setAnswerLanguage,
+  setInterviewerStyle,
 }: InterviewSetupCardProps) => {
   const { t, i18n } = useTranslation();
   const [jobCategories, setJobCategories] = useState<JobCategory[]>([]);
@@ -148,13 +167,13 @@ const InterviewSetupCard = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 mb-3 font-semibold">
+          <div className="space-y-3">
+            <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
               {t("session_setup.total_questions")}
             </label>
             <div className="relative group">
               <select
-                className="w-full bg-[#0c0e12] border border-[#494454]/10 rounded-2xl py-4 px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
                 value={totalQuestions}
                 onChange={(e) => setTotalQuestions(Number(e.target.value))}
               >
@@ -171,25 +190,61 @@ const InterviewSetupCard = ({
         </div>
 
         <div className="space-y-3">
-          <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
-            {t("session_setup.answer_language")}
-          </label>
-          <div className="relative group">
-            <select
-              className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
-              value={answerLanguage}
-              onChange={(e) => setAnswerLanguage(e.target.value as AnswerLanguage)}
-            >
-              {LANGUAGES.map((lang) => (
-                <option key={lang.value} value={lang.value}>
-                  {t(lang.labelKey)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={18}
-              className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-[#cbc3d7] group-hover:text-[#cebdff] transition-colors"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+            <div className="space-y-3">
+              <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+                {t("session_setup.answer_language")}
+              </label>
+              <div className="relative group">
+                <select
+                  className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                  value={answerLanguage}
+                  onChange={(e) => setAnswerLanguage(e.target.value as AnswerLanguage)}
+                >
+                  {LANGUAGES.map((lang) => (
+                    <option key={lang.value} value={lang.value}>
+                      {t(lang.labelKey)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={18}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-[#cbc3d7] group-hover:text-[#cebdff] transition-colors"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+                {t("session_setup.interviewer_style")}
+              </label>
+              <div className="relative group">
+                <select
+                  className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 pr-11 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                  value={interviewerStyle}
+                  onChange={(e) =>
+                    setInterviewerStyle(e.target.value as InterviewerStyle)
+                  }
+                >
+                  {INTERVIEWER_STYLES.map((style) => (
+                    <option key={style.value} value={style.value}>
+                      {t(style.labelKey)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={18}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-[#cbc3d7] group-hover:text-[#cebdff] transition-colors"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2 rounded-2xl border border-[#cebdff]/12 bg-[#cebdff]/[0.04] px-4 py-2.5 text-xs text-[#cbc3d7]/80">
+            <Sparkles size={13} className="mt-0.5 shrink-0 text-[#cebdff]" />
+            <p className="leading-relaxed">
+              {t(`session_setup.style_desc_${interviewerStyle.toLowerCase()}`)}
+            </p>
           </div>
         </div>
       </form>

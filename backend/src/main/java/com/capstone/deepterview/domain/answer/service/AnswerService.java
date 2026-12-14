@@ -6,6 +6,7 @@ import com.capstone.deepterview.domain.answer.dto.response.*;
 import com.capstone.deepterview.domain.answer.repository.*;
 import com.capstone.deepterview.domain.interview.domain.AnswerLanguage;
 import com.capstone.deepterview.domain.interview.domain.InterviewSession;
+import com.capstone.deepterview.domain.interview.domain.InterviewerStyle;
 import com.capstone.deepterview.domain.interview.domain.Question;
 import com.capstone.deepterview.domain.interview.domain.QuestionType;
 import com.capstone.deepterview.domain.interview.domain.SessionStatus;
@@ -61,6 +62,7 @@ public class AnswerService {
 				QuestionType questionType,
 				String resumeContent,
 				AnswerLanguage answerLanguage,
+				InterviewerStyle interviewerStyle,
 				boolean needsPolish,
 				boolean needsFollowUp,
 				CompletionStatus status
@@ -105,6 +107,7 @@ public class AnswerService {
 						question.getQuestionType(),
 						session.getResumeContent(),
 						session.getAnswerLanguage(),
+						session.getEffectiveInterviewerStyle(),
 						request.shouldPolish() && answer.isAnalysisEligible(),
 						needsFollowUp,
 						status
@@ -117,13 +120,13 @@ public class AnswerService {
 		String polishedText = ctx.responseText();
 		String followUpContent = null;
 		if (ctx.needsPolish() && ctx.needsFollowUp()) {
-			var result = llmFeedbackService.polishAndGenerateFollowUp(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage());
+			var result = llmFeedbackService.polishAndGenerateFollowUp(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle());
 			polishedText = result.polishedTranscript();
 			followUpContent = result.followUpQuestion();
 		} else if (ctx.needsPolish()) {
 			polishedText = llmFeedbackService.polishTranscript(ctx.questionContent(), ctx.responseText(), ctx.answerLanguage());
 		} else if (ctx.needsFollowUp()) {
-			followUpContent = llmFeedbackService.generateFollowUpQuestion(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage());
+			followUpContent = llmFeedbackService.generateFollowUpQuestion(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle());
 		}
 		final String resolvedPolishedText = polishedText;
 		final String resolvedFollowUpContent = followUpContent;
@@ -166,7 +169,7 @@ public class AnswerService {
 	private boolean isBlank(String value) { return value == null || value.isBlank(); }
 
 	public AnswerAnalysisResponse getAnalysis(Long userId, Long answerId) {
-		record AnalysisPrep(AnswerAnalysisResponse cached, String text, String question, AnswerLanguage language) {}
+		record AnalysisPrep(AnswerAnalysisResponse cached, String text, String question, AnswerLanguage language, InterviewerStyle interviewerStyle) {}
 
 		AnalysisPrep prep;
 		try {
@@ -174,14 +177,15 @@ public class AnswerService {
 				Answer answer = getOwnedAnswer(userId, answerId);
 				Question question = answer.getQuestion();
 				AnswerLanguage language = question.getSession().getAnswerLanguage();
+				InterviewerStyle interviewerStyle = question.getSession().getEffectiveInterviewerStyle();
 				if (!answer.isAnalysisEligible()) {
 					throw new CustomException(ErrorCode.VALIDATION_ERROR, "분석할 답변이 없습니다.");
 				}
 				if (answer.hasValidStar() && answer.hasValidFeedback()) {
 					return new AnalysisPrep(toAnalysisResponse(answer, answer.getStarAnalysis(), answer.getLlmFeedback()),
-							null, null, null);
+							 null, null, null, interviewerStyle);
 				}
-				return new AnalysisPrep(null, answer.analysisText(), question.getContent(), language);
+				return new AnalysisPrep(null, answer.analysisText(), question.getContent(), language, interviewerStyle);
 			});
 		} catch (DataIntegrityViolationException e) {
 			// A concurrent request may already have backfilled speech_analysis for this answer.
@@ -194,7 +198,7 @@ public class AnswerService {
 		if (prep.cached() != null) return prep.cached();
 
 		// Never hold a database transaction open during the provider call.
-		var result = llmFeedbackService.generateAnalysis(prep.text(), prep.question(), prep.language());
+		var result = llmFeedbackService.generateAnalysis(prep.text(), prep.question(), prep.language(), prep.interviewerStyle());
 		try {
 			return transactionTemplate.execute(tx -> {
 				Answer answer = getOwnedAnswer(userId, answerId);

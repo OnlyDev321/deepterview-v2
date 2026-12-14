@@ -4,6 +4,7 @@ import com.capstone.deepterview.domain.answer.domain.Answer;
 import com.capstone.deepterview.domain.answer.repository.AnswerRepository;
 import com.capstone.deepterview.domain.interview.domain.AnswerLanguage;
 import com.capstone.deepterview.domain.interview.domain.InterviewSession;
+import com.capstone.deepterview.domain.interview.domain.InterviewerStyle;
 import com.capstone.deepterview.domain.interview.domain.SessionStatus;
 import com.capstone.deepterview.domain.interview.dto.response.SessionReportResponse;
 import com.capstone.deepterview.domain.interview.repository.InterviewSessionRepository;
@@ -55,7 +56,8 @@ public class ReportService {
                 SessionReportResponse existingReport,
                 InterviewSession session,
                 List<Answer> answers,
-                AnswerLanguage language
+                AnswerLanguage language,
+                InterviewerStyle interviewerStyle
         ) {}
 
         ReportPrep prep = transactionTemplate.execute(tx -> {
@@ -74,11 +76,11 @@ public class ReportService {
             }
             Optional<FeedbackReport> existing = feedbackReportRepository.findBySession_Id(sessionId);
             if (existing.isPresent() && !existing.get().needsRegeneration(answers)) {
-                return new ReportPrep(SessionReportResponse.of(existing.get(), false), null, null, null);
+                return new ReportPrep(SessionReportResponse.of(existing.get(), false), null, null, null, null);
             }
 
             AnswerLanguage language = session.getAnswerLanguage() != null ? session.getAnswerLanguage() : AnswerLanguage.KOREAN;
-            return new ReportPrep(null, session, answers, language);
+            return new ReportPrep(null, session, answers, language, session.getEffectiveInterviewerStyle());
         });
 
         if (prep.existingReport() != null) {
@@ -87,7 +89,7 @@ public class ReportService {
 
         LlmReportSummary summary;
         try {
-            summary = llmFeedbackService.generateReportSummary(prep.session(), prep.answers(), prep.language());
+            summary = llmFeedbackService.generateReportSummary(prep.session(), prep.answers(), prep.language(), prep.interviewerStyle());
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {

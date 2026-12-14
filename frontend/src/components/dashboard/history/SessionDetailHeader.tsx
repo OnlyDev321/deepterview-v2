@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { SessionDetailHeaderProps } from "../../../types/types";
 import {
+  Building2,
   Clock,
   FileText,
   Loader2,
@@ -77,7 +78,7 @@ const SessionDetailHeader = ({
             <p className="text-[#cbc3d7]/60 text-sm mt-1">
               {t("history.session_date", { date: session.date })}
             </p>
-            <div className="flex items-center gap-2 sm:gap-3 mt-4 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-4 min-w-0">
               <div className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 py-1.5 bg-[#cebdff]/10 rounded-full border border-[#cebdff]/20 min-w-0">
                 <Clock size={12} className="text-[#cebdff] shrink-0" />
                 <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-widest whitespace-nowrap">
@@ -90,6 +91,17 @@ const SessionDetailHeader = ({
                   {t("history.questions_count", { count: session.questionCount })}
                 </span>
               </div>
+              {session.interviewerStyle &&
+                session.interviewerStyle !== "STANDARD" && (
+                  <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white/5 rounded-full border border-white/15 min-w-0">
+                    <Building2 size={12} className="text-[#cebdff] shrink-0" />
+                    <span className="text-[0.65rem] font-bold text-[#e1e2e7] uppercase tracking-widest whitespace-nowrap">
+                      {t(
+                        `session_setup.style_${session.interviewerStyle.toLowerCase()}`,
+                      )}
+                    </span>
+                  </div>
+                )}
             </div>
           </div>
         </div>

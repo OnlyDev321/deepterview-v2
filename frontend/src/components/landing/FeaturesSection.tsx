@@ -1,12 +1,20 @@
 import iconEye from "../../assets/iconEye.svg";
 import iconPeople from "../../assets/iconPeople.svg";
 import iconLightning from "../../assets/iconLightning.svg";
-import keyboardScene from "../../assets/keyboardScene.webp";
 import iconChart from "../../assets/iconChart.svg";
 import personaAvatar1 from "../../assets/personaAvatar1.jpeg";
 import personaAvatar2 from "../../assets/personaAvatar2.jpeg";
 
 import { useTranslation } from "react-i18next";
+
+const PERSONA_PILLS = [
+  { name: "Google", tagKey: "features.persona_google_tag", dot: "bg-[#7bd0ff]" },
+  { name: "Naver", tagKey: "features.persona_naver_tag", dot: "bg-emerald-400" },
+  { name: "Microsoft", tagKey: "features.persona_microsoft_tag", dot: "bg-[#cebdff]" },
+  { name: "Kakao", tagKey: "features.persona_kakao_tag", dot: "bg-amber-400" },
+  { name: "Amazon", tagKey: "features.persona_amazon_tag", dot: "bg-orange-400" },
+  { name: "Startup", tagKey: "features.persona_startup_tag", dot: "bg-violet-400" },
+];
 
 const FeaturesSection = () => {
   const { t } = useTranslation();
@@ -70,18 +78,27 @@ const FeaturesSection = () => {
               {t("features.card2_desc")}
             </p>
           </div>
-          <div className="mt-8 overflow-hidden rounded-[32px] border border-[rgba(255,255,255,0.06)] bg-[#0c0e12]">
-            <div className="relative aspect-[518/96] w-full overflow-hidden rounded-[32px]">
-              <img
-                loading="lazy" decoding="async"
-                src={keyboardScene}
-                alt=""
-                className="absolute inset-0 size-full object-cover object-center"
-              />
-              <div
-                className="pointer-events-none absolute inset-0 rounded-[32px] bg-linear-to-t from-[#05070a]/90 via-transparent to-transparent"
-                aria-hidden
-              />
+          <div className="relative mt-8 pt-2">
+            {/* Soft ambient glow blending directly into the card surface (no hard rectangular frame) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-3 -inset-y-2 bg-[radial-gradient(ellipse_at_center,rgba(206,189,255,0.14),rgba(123,208,255,0.06)_50%,transparent_76%)] blur-xl"
+            />
+            <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {PERSONA_PILLS.map((pill) => (
+                <div
+                  key={pill.name}
+                  className="flex items-center gap-2.5 rounded-full border border-white/[0.07] bg-[#161920]/75 px-3.5 py-2 text-xs backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.22)] min-w-0"
+                >
+                  <span className={`size-2 rounded-full shrink-0 ${pill.dot}`} />
+                  <span className="font-bold text-[#e1e2e7] shrink-0">
+                    {pill.name}
+                  </span>
+                  <span className="truncate text-[0.68rem] text-[#cbc3d7]/65">
+                    {t(pill.tagKey)}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </article>

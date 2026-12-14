@@ -116,6 +116,15 @@ export type SessionType = "TECHNICAL" | "GLOBAL_TRADE" | "KOREAN_STUDIES" | "BUS
 
 export type AnswerLanguage = "KOREAN" | "ENGLISH" | "VIETNAMESE";
 
+export type InterviewerStyle =
+  | "STANDARD"
+  | "GOOGLE"
+  | "NAVER"
+  | "KAKAO"
+  | "MICROSOFT"
+  | "AMAZON"
+  | "STARTUP";
+
 export interface JobCategory {
   id: number;
   name: string;
@@ -175,6 +184,7 @@ export interface CreateSessionRequest {
   sessionType: SessionType;
   totalQuestions?: number;
   answerLanguage?: AnswerLanguage;
+  interviewerStyle?: InterviewerStyle;
 }
 
 export interface QuestionResponse {
@@ -203,6 +213,7 @@ export interface SessionDetail {
   careerYears: number;
   sessionType: SessionType;
   answerLanguage?: AnswerLanguage;
+  interviewerStyle?: InterviewerStyle;
   status: SessionStatus;
   totalQuestions: number;
   startedAt?: string | Date;

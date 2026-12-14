@@ -635,6 +635,7 @@ const PracticeRoomContent = () => {
               currentQuestion={currentQuestion}
               hasMoreQuestions={hasMoreQuestions}
               answerLanguage={session?.answerLanguage}
+              interviewerStyle={session?.interviewerStyle}
               currentQuestionNumber={currentQuestionNumber}
               totalQuestions={totalQuestions}
               phase={phase}

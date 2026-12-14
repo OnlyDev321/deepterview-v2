@@ -1,3 +1,5 @@
+import type { InterviewerStyle } from "./index";
+
 export interface UploadedFile {
   id: string;
   name: string;
@@ -22,6 +24,7 @@ export interface InterviewSession {
   duration: string;
   score: number;
   questionCount: number;
+  interviewerStyle?: InterviewerStyle;
   qaPairs: QAPair[];
 }
 export interface QAPair {

@@ -9,6 +9,7 @@ import com.capstone.deepterview.domain.interview.domain.InterviewSession;
 import com.capstone.deepterview.domain.interview.domain.JobCategoryTranslation;
 import com.capstone.deepterview.domain.interview.domain.SessionStatus;
 import com.capstone.deepterview.domain.interview.domain.SessionType;
+import com.capstone.deepterview.domain.interview.domain.InterviewerStyle;
 
 public record SessionDetailResponse(
 		Long sessionId,
@@ -17,6 +18,7 @@ public record SessionDetailResponse(
 		int careerYears,
 		SessionType sessionType,
 		AnswerLanguage answerLanguage,
+		InterviewerStyle interviewerStyle,
 		SessionStatus status,
 		int totalQuestions,
 		LocalDateTime startedAt,
@@ -39,6 +41,7 @@ public record SessionDetailResponse(
 				session.getCareerYears(),
 				session.getSessionType(),
 				session.getAnswerLanguage(),
+				session.getEffectiveInterviewerStyle(),
 				session.getStatus(),
 				session.getTotalQuestions(),
 				session.getStartedAt(),

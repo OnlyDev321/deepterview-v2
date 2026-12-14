@@ -72,8 +72,11 @@ public class InterviewService {
 		AnswerLanguage normalizedLanguage = request.answerLanguage() != null
 				? request.answerLanguage()
 				: AnswerLanguage.KOREAN;
+		InterviewerStyle normalizedStyle = request.interviewerStyle() != null
+				? request.interviewerStyle()
+				: InterviewerStyle.STANDARD;
 
-		record SessionPrep(String jobCategoryName, List<String> pastQuestions) {}
+		record SessionPrep(String jobCategoryName, List<String> pastQuestions, InterviewerStyle interviewerStyle) {}
 		SessionPrep prep = transactionTemplate.execute(status -> {
 			userRepository.findById(userId)
 					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
@@ -81,7 +84,7 @@ public class InterviewService {
 					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "유효하지 않은 직군 카테고리입니다."));
 			List<String> pastQuestions = questionRepository
 					.findPastQuestionContentsByUserAndJobCategory(userId, jobCategory.getId(), PageRequest.of(0, 20));
-			return new SessionPrep(jobCategory.getName(), pastQuestions);
+			return new SessionPrep(jobCategory.getName(), pastQuestions, normalizedStyle);
 		});
 
 		String initialContent = llmFeedbackService.generateInitialQuestion(
@@ -90,7 +93,8 @@ public class InterviewService {
 				normalizedCareerYears,
 				resumeText,
 				prep.pastQuestions(),
-				normalizedLanguage
+				normalizedLanguage,
+				prep.interviewerStyle()
 		);
 
 		final String finalResumeText = resumeText;
@@ -107,7 +111,8 @@ public class InterviewService {
 					normalizedCareerYears,
 					normalizedSessionType,
 					request.totalQuestions(),
-					normalizedLanguage);
+					normalizedLanguage,
+					normalizedStyle);
 
 			if (finalResumeText != null) {
 				session.updateResumeContent(finalResumeText);
