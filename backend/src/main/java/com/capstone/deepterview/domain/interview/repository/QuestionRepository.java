@@ -1,7 +1,6 @@
 package com.capstone.deepterview.domain.interview.repository;
 
 import com.capstone.deepterview.domain.interview.domain.Question;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,15 +28,12 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
 	int countBySessionId(Long sessionId);
 
-	@Query("""
-			SELECT q.content FROM Question q
-			JOIN q.session s
-			WHERE s.user.id = :userId
-			  AND s.jobCategory.id = :jobCategoryId
-			  AND s.deletedAt IS NULL
-			  AND q.deletedAt IS NULL
-			ORDER BY q.createdAt DESC""")
-	List<String> findPastQuestionContentsByUserAndJobCategory(@Param("userId") Long userId,
-			@Param("jobCategoryId") Long jobCategoryId, Pageable pageable);
+	@Query(value = "SELECT q.content FROM question q INNER JOIN interview_session s ON q.session_id = s.id WHERE s.user_id = :userId AND s.job_category_id = :jobCategoryId ORDER BY q.created_at DESC LIMIT :limit", nativeQuery = true)
+	List<String> findAllRecentQuestionContentsByUserAndJobCategory(@Param("userId") Long userId,
+			@Param("jobCategoryId") Long jobCategoryId, @Param("limit") int limit);
+
+	@Query(value = "SELECT DISTINCT q.bank_question_id FROM question q INNER JOIN interview_session s ON q.session_id = s.id WHERE s.user_id = :userId AND s.job_category_id = :jobCategoryId AND q.bank_question_id IS NOT NULL", nativeQuery = true)
+	List<Long> findSeenBankQuestionIdsByUserAndJobCategory(@Param("userId") Long userId,
+			@Param("jobCategoryId") Long jobCategoryId);
 }
 

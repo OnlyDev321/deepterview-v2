@@ -17,13 +17,13 @@ import com.capstone.deepterview.domain.report.repository.FeedbackReportRepositor
 import com.capstone.deepterview.domain.interview.repository.JobCategoryRepository;
 import com.capstone.deepterview.domain.interview.repository.JobCategoryTranslationRepository;
 import com.capstone.deepterview.domain.interview.repository.QuestionRepository;
+import com.capstone.deepterview.domain.interview.repository.QuestionBankRepository;
 import com.capstone.deepterview.domain.member.domain.User;
 import com.capstone.deepterview.domain.member.repository.UserRepository;
 import com.capstone.deepterview.global.ai.LlmFeedbackService;
 import com.capstone.deepterview.global.exception.CustomException;
 import com.capstone.deepterview.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,15 +33,21 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class InterviewService {
+	private static final int BANK_REUSE_MIN_POOL_SIZE = 8;
+	private static final int PAST_QUESTION_HISTORY_LIMIT = 40;
 
 	private final InterviewSessionRepository interviewSessionRepository;
 	private final QuestionRepository questionRepository;
+	private final QuestionBankRepository questionBankRepository;
 	private final JobCategoryRepository jobCategoryRepository;
 	private final UserRepository userRepository;
 	private final AnswerRepository answerRepository;
@@ -64,6 +70,8 @@ public class InterviewService {
 			}
 		}
 
+		final String finalResumeText = resumeText;
+
 		// careerYears가 0이면 신입으로 취급합니다.
 		int normalizedCareerYears = Math.max(request.careerYears(), 0);
 		SessionType normalizedSessionType = request.sessionType() != null
@@ -76,28 +84,81 @@ public class InterviewService {
 				? request.interviewerStyle()
 				: InterviewerStyle.STANDARD;
 
-		record SessionPrep(String jobCategoryName, List<String> pastQuestions, InterviewerStyle interviewerStyle) {}
+		int careerBucket = normalizedCareerYears <= 0 ? 0 : (normalizedCareerYears < 3 ? 1 : 3);
+		record SessionPrep(String jobCategoryName, List<String> pastQuestions, InterviewerStyle interviewerStyle, Long reusedBankId, String reusedBankContent, String topicAngle) {}
 		SessionPrep prep = transactionTemplate.execute(status -> {
 			userRepository.findById(userId)
 					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 			JobCategory jobCategory = jobCategoryRepository.findById(request.jobCategoryId())
 					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "유효하지 않은 직군 카테고리입니다."));
-			List<String> pastQuestions = questionRepository
-					.findPastQuestionContentsByUserAndJobCategory(userId, jobCategory.getId(), PageRequest.of(0, 20));
-			return new SessionPrep(jobCategory.getName(), pastQuestions, normalizedStyle);
+			List<String> pastQuestions = questionRepository.findAllRecentQuestionContentsByUserAndJobCategory(userId, jobCategory.getId(), PAST_QUESTION_HISTORY_LIMIT);
+			List<Long> seenBankIds = questionRepository.findSeenBankQuestionIdsByUserAndJobCategory(userId, jobCategory.getId());
+			List<String> avoidQuestions = pastQuestions;
+			Long reusedId = null;
+			String reusedContent = null;
+			String angle;
+			if (finalResumeText == null) {
+				List<QuestionBank> bankPool = questionBankRepository.findTop30ByJobCategory_IdAndCareerYearsAndAnswerLanguageAndInterviewerStyleAndActiveTrueOrderByUsageCountAscIdAsc(jobCategory.getId(), careerBucket, normalizedLanguage, normalizedStyle);
+				HashSet<Long> seen = new HashSet<>(seenBankIds);
+				List<QuestionBank> unseen = bankPool.stream()
+						.filter(b -> !seen.contains(b.getId()) && !LlmFeedbackService.isTooSimilarToAny(b.getContent(), pastQuestions))
+						.toList();
+				if (bankPool.size() >= BANK_REUSE_MIN_POOL_SIZE && !unseen.isEmpty()) {
+					List<QuestionBank> candidates = unseen.subList(0, Math.min(3, unseen.size()));
+					QuestionBank selected = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+					reusedId = selected.getId();
+					reusedContent = selected.getContent();
+					angle = selected.getTopicAngle();
+				} else {
+					LinkedHashSet<String> avoid = new LinkedHashSet<>(pastQuestions);
+					for (QuestionBank bank : bankPool) {
+						if (avoid.size() >= PAST_QUESTION_HISTORY_LIMIT) break;
+						avoid.add(bank.getContent());
+					}
+					avoidQuestions = List.copyOf(avoid);
+					angle = LlmFeedbackService.pickDiverseTopicAngle(bankPool.stream()
+							.limit(6)
+							.map(QuestionBank::getTopicAngle)
+							.filter(java.util.Objects::nonNull)
+							.toList());
+				}
+			} else {
+				angle = LlmFeedbackService.pickDiverseTopicAngle(List.of());
+			}
+			return new SessionPrep(jobCategory.getName(), avoidQuestions, normalizedStyle, reusedId, reusedContent, angle);
 		});
 
-		String initialContent = llmFeedbackService.generateInitialQuestion(
+		String initialContent = prep.reusedBankId() != null ? prep.reusedBankContent() : llmFeedbackService.generateInitialQuestion(
 				prep.jobCategoryName(),
 				request.jobTitle(),
 				normalizedCareerYears,
-				resumeText,
+				finalResumeText,
 				prep.pastQuestions(),
 				normalizedLanguage,
-				prep.interviewerStyle()
+				prep.interviewerStyle(),
+				prep.topicAngle()
 		);
 
-		final String finalResumeText = resumeText;
+		Long freshBankId = null;
+		if (prep.reusedBankId() == null && finalResumeText == null && initialContent != null && !initialContent.isBlank() && !llmFeedbackService.isFallbackInitialQuestion(initialContent)) {
+			String hash = LlmFeedbackService.normalizedContentHash(initialContent);
+			try {
+				freshBankId = transactionTemplate.execute(status -> {
+					var existing = questionBankRepository.findByContentHash(hash);
+					if (existing.isPresent()) {
+						questionBankRepository.incrementUsageCount(existing.get().getId());
+						return existing.get().getId();
+					}
+					JobCategory categoryRef = jobCategoryRepository.getReferenceById(request.jobCategoryId());
+					return questionBankRepository.save(QuestionBank.create(
+							categoryRef, careerBucket, normalizedLanguage, normalizedStyle, prep.topicAngle(), initialContent, hash
+					)).getId();
+				});
+			} catch (org.springframework.dao.DataIntegrityViolationException race) {
+				// A concurrent bank insert is optional and must not prevent session creation.
+			}
+		}
+		final Long persistedBankId = freshBankId;
 		return transactionTemplate.execute(status -> {
 			User user = userRepository.findById(userId)
 					.orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
@@ -119,13 +180,17 @@ public class InterviewService {
 			}
 
 			interviewSessionRepository.save(session);
+			Long savedBankId = prep.reusedBankId();
+			if (savedBankId != null) questionBankRepository.incrementUsageCount(savedBankId);
+			else savedBankId = persistedBankId;
 
 			Question initialQuestion = Question.create(
 					session,
 					initialContent,
 					QuestionType.TECHNICAL,
 					1,
-					180
+				180,
+				savedBankId
 			);
 			questionRepository.save(initialQuestion);
 

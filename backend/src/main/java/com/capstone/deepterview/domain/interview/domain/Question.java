@@ -36,6 +36,9 @@ public class Question extends BaseTimeEntity {
 	@Column(name = "time_limit_sec", nullable = false)
 	private int timeLimitSec;
 
+	@Column(name = "bank_question_id")
+	private Long bankQuestionId;
+
 	@Column(name = "deleted_at")
 	private LocalDateTime deletedAt;
 
@@ -52,12 +55,24 @@ public class Question extends BaseTimeEntity {
 			int orderNum,
 			int timeLimitSec
 	) {
+		return create(session, content, questionType, orderNum, timeLimitSec, null);
+	}
+
+	public static Question create(
+			InterviewSession session,
+			String content,
+			QuestionType questionType,
+			int orderNum,
+			int timeLimitSec,
+			Long bankQuestionId
+	) {
 		Question question = new Question();
 		question.session = session;
 		question.content = content;
 		question.questionType = questionType;
 		question.orderNum = orderNum;
 		question.timeLimitSec = timeLimitSec;
+		question.bankQuestionId = bankQuestionId;
 		return question;
 	}
 

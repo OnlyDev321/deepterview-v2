@@ -65,6 +65,7 @@ public class AnswerService {
 				InterviewerStyle interviewerStyle,
 				boolean needsPolish,
 				boolean needsFollowUp,
+				List<String> sessionQuestions,
 				CompletionStatus status
 		) {}
 
@@ -86,6 +87,8 @@ public class AnswerService {
 				if (answerRepository.existsByQuestion_Id(request.questionId())) {
 					throw new BusinessException(ErrorCode.CONFLICT, "이미 해당 질문에 대한 답변이 존재합니다.");
 				}
+				List<String> sessionQuestions = questionRepository.findBySessionIdOrderByOrderNumAsc(session.getId())
+						.stream().map(Question::getContent).toList();
 
 				Answer answer = Answer.create(question, request.transcript(), request.transcript(), request.durationSec(), status);
 				answerRepository.save(answer);
@@ -110,6 +113,7 @@ public class AnswerService {
 						session.getEffectiveInterviewerStyle(),
 						request.shouldPolish() && answer.isAnalysisEligible(),
 						needsFollowUp,
+						sessionQuestions,
 						status
 				);
 			});
@@ -120,13 +124,13 @@ public class AnswerService {
 		String polishedText = ctx.responseText();
 		String followUpContent = null;
 		if (ctx.needsPolish() && ctx.needsFollowUp()) {
-			var result = llmFeedbackService.polishAndGenerateFollowUp(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle());
+			var result = llmFeedbackService.polishAndGenerateFollowUp(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle(), ctx.sessionQuestions());
 			polishedText = result.polishedTranscript();
 			followUpContent = result.followUpQuestion();
 		} else if (ctx.needsPolish()) {
 			polishedText = llmFeedbackService.polishTranscript(ctx.questionContent(), ctx.responseText(), ctx.answerLanguage());
 		} else if (ctx.needsFollowUp()) {
-			followUpContent = llmFeedbackService.generateFollowUpQuestion(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle());
+			followUpContent = llmFeedbackService.generateFollowUpQuestion(ctx.questionContent(), ctx.responseText(), ctx.resumeContent(), ctx.answerLanguage(), ctx.interviewerStyle(), ctx.sessionQuestions());
 		}
 		final String resolvedPolishedText = polishedText;
 		final String resolvedFollowUpContent = followUpContent;

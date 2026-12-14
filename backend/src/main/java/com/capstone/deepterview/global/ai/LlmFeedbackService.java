@@ -20,6 +20,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,6 +33,54 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class LlmFeedbackService {
+
+    public static final List<String> TOPIC_ANGLE_KEYS = List.of("ARCHITECTURE_DESIGN", "TROUBLESHOOTING_PRACTICE", "PERFORMANCE_OPTIMIZATION", "CORE_FUNDAMENTALS", "SCENARIO_TRADEOFF", "QUALITY_PROCESS");
+    private static final Map<String, Map<AnswerLanguage, String>> TOPIC_ANGLE_INSTRUCTIONS = Map.of(
+            "ARCHITECTURE_DESIGN", Map.of(AnswerLanguage.KOREAN, "구성 요소와 구조를 설계한 경험을 물으세요.", AnswerLanguage.ENGLISH, "Ask about designing structure and coordinating its parts.", AnswerLanguage.VIETNAMESE, "Hỏi về kinh nghiệm thiết kế cấu trúc và phối hợp các phần."),
+            "TROUBLESHOOTING_PRACTICE", Map.of(AnswerLanguage.KOREAN, "실제 문제를 진단하고 해결한 과정을 물으세요.", AnswerLanguage.ENGLISH, "Ask how they diagnosed and resolved a real problem.", AnswerLanguage.VIETNAMESE, "Hỏi cách họ chẩn đoán và giải quyết một vấn đề thực tế."),
+            "PERFORMANCE_OPTIMIZATION", Map.of(AnswerLanguage.KOREAN, "성과나 효율을 측정하고 개선한 사례를 물으세요.", AnswerLanguage.ENGLISH, "Ask about measuring and improving results or efficiency.", AnswerLanguage.VIETNAMESE, "Hỏi về cách đo lường và cải thiện kết quả hoặc hiệu quả."),
+            "CORE_FUNDAMENTALS", Map.of(AnswerLanguage.KOREAN, "업무에 필요한 핵심 원리와 적용을 물으세요.", AnswerLanguage.ENGLISH, "Ask about core principles and how they apply them at work.", AnswerLanguage.VIETNAMESE, "Hỏi về nguyên lý cốt lõi và cách áp dụng trong công việc."),
+            "SCENARIO_TRADEOFF", Map.of(AnswerLanguage.KOREAN, "구체적 상황에서 선택지와 절충을 판단하게 하세요.", AnswerLanguage.ENGLISH, "Present a concrete scenario and ask how they weigh options.", AnswerLanguage.VIETNAMESE, "Đưa ra tình huống cụ thể và hỏi cách cân nhắc các lựa chọn."),
+            "QUALITY_PROCESS", Map.of(AnswerLanguage.KOREAN, "품질을 지키는 절차와 기준을 물으세요.", AnswerLanguage.ENGLISH, "Ask about processes and standards they use to ensure quality.", AnswerLanguage.VIETNAMESE, "Hỏi về quy trình và tiêu chuẩn họ dùng để đảm bảo chất lượng."));
+
+    public static String normalizedContentHash(String text) {
+        String normalized = normalizeForSimilarity(text);
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(normalized.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : hash) hex.append(String.format("%02x", value));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    public static boolean isTooSimilarToAny(String candidate, List<String> existingQuestions) {
+        if (candidate == null || existingQuestions == null || existingQuestions.isEmpty()) return false;
+        String normalized = normalizeForSimilarity(candidate);
+        Set<String> words = wordSet(normalized);
+        Set<String> bigrams = bigramSet(normalized);
+        for (String existing : existingQuestions) {
+            String other = normalizeForSimilarity(existing);
+            if (normalized.equals(other)) return true;
+            Set<String> otherWords = wordSet(other);
+            if (words.size() >= 4 && jaccard(words, otherWords) >= 0.55) return true;
+            Set<String> otherBigrams = bigramSet(other);
+            if (words.size() >= 5 && jaccard(bigrams, otherBigrams) >= 0.45) return true;
+        }
+        return false;
+    }
+
+    public static String pickDiverseTopicAngle(List<String> recentAngles) {
+        List<String> available = TOPIC_ANGLE_KEYS.stream().filter(a -> recentAngles == null || !recentAngles.contains(a)).toList();
+        List<String> choices = available.isEmpty() ? TOPIC_ANGLE_KEYS : available;
+        return choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
+    }
+
+    private static String normalizeForSimilarity(String text) {
+        return text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\s+", " ");
+    }
+    private static Set<String> wordSet(String text) { Set<String> result = new HashSet<>(); if (!text.isBlank()) result.addAll(List.of(text.split("\\s+"))); return result; }
+    private static Set<String> bigramSet(String text) { List<String> words = text.isBlank() ? List.of() : List.of(text.split("\\s+")); Set<String> result = new HashSet<>(); for (int i=1;i<words.size();i++) result.add(words.get(i-1)+" "+words.get(i)); return result; }
+    private static double jaccard(Set<String> a, Set<String> b) { if (a.isEmpty() && b.isEmpty()) return 1; Set<String> intersection = new HashSet<>(a); intersection.retainAll(b); Set<String> union = new HashSet<>(a); union.addAll(b); return union.isEmpty() ? 0 : (double) intersection.size()/union.size(); }
 
     private static final Pattern CODE_FENCE_OPEN_PATTERN = Pattern.compile("(?i)```(?:[a-z0-9_-]+)?\\s*");
     private static final Pattern CODE_FENCE_CLOSE_PATTERN = Pattern.compile("```\\s*");
@@ -580,9 +634,9 @@ public class LlmFeedbackService {
     );
 
     private static final Map<AnswerLanguage, String> PAST_QUESTIONS_DUPLICATE = Map.of(
-            AnswerLanguage.KOREAN, "- 위의 \"지금까지 이 지원자에게 했던 질문들\"에 있는 질문과 중복되거나 같은 주제의 질문은 절대 생성하지 마세요.\n",
-            AnswerLanguage.ENGLISH, "- Never generate a question that duplicates or is on the same topic as any question in the \"Questions previously asked to this candidate\" list above.\n",
-            AnswerLanguage.VIETNAMESE, "- Không bao giờ tạo câu hỏi trùng lặp hoặc cùng chủ đề với bất kỳ câu hỏi nào trong danh sách \"Các câu hỏi đã hỏi ứng viên này trước đây\" ở trên.\n"
+            AnswerLanguage.KOREAN, "- 기존 질문과 표현만 다른 바꿔쓰기, 같은 핵심 개념이나 주제를 묻는 질문도 금지합니다. 완전히 다른 개념을 선택하세요.\n",
+            AnswerLanguage.ENGLISH, "- Do not repeat wording, paraphrase, or ask about the same core concept or topic as any earlier question. Choose a completely different concept.\n",
+            AnswerLanguage.VIETNAMESE, "- Không lặp lại, diễn đạt lại hoặc hỏi cùng khái niệm/chủ đề cốt lõi như câu hỏi trước. Hãy chọn một khái niệm hoàn toàn khác.\n"
     );
 
     private static final Map<AnswerLanguage, String> NO_EXTRA_TEXT = Map.of(
@@ -892,10 +946,12 @@ public class LlmFeedbackService {
     }
 
     public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang) {
-        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, lang, InterviewerStyle.STANDARD);
+        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, lang, InterviewerStyle.STANDARD, null);
     }
 
-    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style) {
+    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style) { return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, lang, style, null); }
+
+    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style, String topicAngle) {
         AnswerLanguage safeLang = safeLang(lang);
         String careerLabel = careerYears == 0
                 ? CAREER_LABEL.getOrDefault(safeLang, CAREER_LABEL.get(AnswerLanguage.KOREAN))
@@ -907,7 +963,7 @@ public class LlmFeedbackService {
         String prompt = persona(style, safeLang) + promptTemplate.formatted(
                 jobCategory, sanitizePromptData(jobTitle, "job_title"), careerLabel,
                 formatPastQuestionsSection(pastQuestions, safeLang),
-                conditions
+                topicAngleInstruction(topicAngle, safeLang) + conditions
         );
 
         try {
@@ -917,7 +973,20 @@ public class LlmFeedbackService {
                     .call()
                     .content();
             if (response != null && !response.trim().isEmpty()) {
-                return response.trim();
+                String trimmed = response.trim();
+                if (!isTooSimilarToAny(trimmed, pastQuestions)) return trimmed;
+                try {
+                    String retryPrompt = prompt + "\n\n" + similarityRetryInstruction(safeLang) + "\n- " + sanitizePromptData(trimmed, "question");
+                    String retry = chatClient.prompt()
+                            .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                            .user(retryPrompt)
+                            .call()
+                            .content();
+                    if (retry != null && !retry.trim().isEmpty()) return retry.trim();
+                } catch (Exception retryEx) {
+                    log.warn("LLM initial question similarity retry failed, keeping first attempt: {}", retryEx.getMessage());
+                }
+                return trimmed;
             }
         } catch (Exception e) {
             log.warn("LLM initial question generation failed, using fallback: {}", e.getMessage());
@@ -927,13 +996,15 @@ public class LlmFeedbackService {
     }
 
     public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, String resumeContent, List<String> pastQuestions, AnswerLanguage lang) {
-        return generateInitialQuestion(jobCategory, jobTitle, careerYears, resumeContent, pastQuestions, lang, InterviewerStyle.STANDARD);
+        return generateInitialQuestion(jobCategory, jobTitle, careerYears, resumeContent, pastQuestions, lang, InterviewerStyle.STANDARD, null);
     }
 
-    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, String resumeContent, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style) {
+    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, String resumeContent, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style) { return generateInitialQuestion(jobCategory, jobTitle, careerYears, resumeContent, pastQuestions, lang, style, null); }
+
+    public String generateInitialQuestion(String jobCategory, String jobTitle, int careerYears, String resumeContent, List<String> pastQuestions, AnswerLanguage lang, InterviewerStyle style, String topicAngle) {
         AnswerLanguage safeLang = safeLang(lang);
         if (resumeContent == null || resumeContent.trim().isEmpty()) {
-            return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang, style);
+            return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang, style, topicAngle);
         }
 
         String careerLabel = careerYears == 0
@@ -947,7 +1018,7 @@ public class LlmFeedbackService {
                 jobCategory, sanitizePromptData(jobTitle, "job_title"), careerLabel,
                 sanitizePromptData(resumeContent, "resume_content"),
                 formatPastQuestionsSection(pastQuestions, safeLang),
-                conditions
+                topicAngleInstruction(topicAngle, safeLang) + conditions
         );
 
         try {
@@ -957,13 +1028,37 @@ public class LlmFeedbackService {
                     .call()
                     .content();
             if (response != null && !response.trim().isEmpty()) {
-                return response.trim();
+                String trimmed = response.trim();
+                if (!isTooSimilarToAny(trimmed, pastQuestions)) return trimmed;
+                try {
+                    String retryPrompt = prompt + "\n\n" + similarityRetryInstruction(safeLang) + "\n- " + sanitizePromptData(trimmed, "question");
+                    String retry = chatClient.prompt()
+                            .system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
+                            .user(retryPrompt)
+                            .call()
+                            .content();
+                    if (retry != null && !retry.trim().isEmpty()) return retry.trim();
+                } catch (Exception retryEx) {
+                    log.warn("LLM initial question (with resume) similarity retry failed, keeping first attempt: {}", retryEx.getMessage());
+                }
+                return trimmed;
             }
         } catch (Exception e) {
             log.warn("LLM initial question (with resume) generation failed, falling back: {}", e.getMessage());
         }
-        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang, style);
+        return generateInitialQuestion(jobCategory, jobTitle, careerYears, pastQuestions, safeLang, style, topicAngle);
     }
+
+
+    private String topicAngleInstruction(String angle, AnswerLanguage lang) {
+        if (angle == null) return "";
+        String instruction = TOPIC_ANGLE_INSTRUCTIONS.getOrDefault(angle, Map.of()).get(safeLang(lang));
+        if (instruction == null) return "";
+        String heading = switch (safeLang(lang)) { case KOREAN -> "\n[질문 관점]\n"; case ENGLISH -> "\n[Question angle]\n"; case VIETNAMESE -> "\n[Góc độ câu hỏi]\n"; };
+        return heading + instruction + "\n";
+    }
+    private String similarityRetryInstruction(AnswerLanguage lang) { return switch (safeLang(lang)) { case KOREAN -> "이전 질문은 이미 나온 주제와 겹칩니다. 완전히 다른 주제와 개념을 다른 관점으로 질문하세요."; case ENGLISH -> "The previous question overlapped with an already asked topic. Ask about a completely different topic and concept from a different angle."; case VIETNAMESE -> "Câu hỏi trước trùng với chủ đề đã hỏi. Hãy hỏi một chủ đề và khái niệm hoàn toàn khác từ góc độ khác."; }; }
+    public boolean isFallbackInitialQuestion(String content) { if (content == null) return false; return FALLBACK_INITIAL.values().stream().anyMatch(template -> content.equals(String.format(template, "", "")) || content.contains("Technical interview question. Please answer based on your experience.") || content.contains("기술 면접 질문입니다. 본인의 경험을 기반으로 답변해 주세요.") || content.contains("Câu hỏi phỏng vấn kỹ thuật. Hãy trả lời dựa trên kinh nghiệm của bạn.")); }
 
     private String mainCondition(AnswerLanguage lang, boolean hasResume) {
         AnswerLanguage safeLang = safeLang(lang);
@@ -1028,15 +1123,20 @@ public class LlmFeedbackService {
 
     public PolishAndFollowUpResult polishAndGenerateFollowUp(String previousQuestion, String rawTranscript,
                                                               String resumeContent, AnswerLanguage lang) {
-        return polishAndGenerateFollowUp(previousQuestion, rawTranscript, resumeContent, lang, InterviewerStyle.STANDARD);
+        return polishAndGenerateFollowUp(previousQuestion, rawTranscript, resumeContent, lang, InterviewerStyle.STANDARD, List.of());
     }
 
     public PolishAndFollowUpResult polishAndGenerateFollowUp(String previousQuestion, String rawTranscript,
                                                               String resumeContent, AnswerLanguage lang, InterviewerStyle style) {
+        return polishAndGenerateFollowUp(previousQuestion, rawTranscript, resumeContent, lang, style, List.of());
+    }
+
+    public PolishAndFollowUpResult polishAndGenerateFollowUp(String previousQuestion, String rawTranscript,
+                                                              String resumeContent, AnswerLanguage lang, InterviewerStyle style, List<String> sessionQuestions) {
         AnswerLanguage safeLang = safeLang(lang);
         if (isBlank(rawTranscript)) return new PolishAndFollowUpResult("", FALLBACK_TIMEOUT.getOrDefault(safeLang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN)));
         try {
-            String prompt = persona(style, safeLang) + POLISH_AND_FOLLOW_UP_PROMPTS.get(safeLang).formatted(
+            String prompt = persona(style, safeLang) + sessionQuestionGuard(sessionQuestions, safeLang) + POLISH_AND_FOLLOW_UP_PROMPTS.get(safeLang).formatted(
                     sanitizePromptData(previousQuestion, "question"), sanitizePromptData(rawTranscript, "candidate_answer"),
                     sanitizePromptData(resumeContent, "resume_content"), safeLang.name());
             String response = chatClient.prompt().system(SYSTEM_PROMPTS.getOrDefault(safeLang, SYSTEM_PROMPTS.get(AnswerLanguage.KOREAN)))
@@ -1050,7 +1150,7 @@ public class LlmFeedbackService {
         } catch (Exception e) {
             log.warn("Combined transcript polish and follow-up generation failed: {}", e.getMessage());
             String followUp;
-            try { followUp = generateFollowUpQuestion(previousQuestion, rawTranscript, resumeContent, safeLang, style); }
+            try { followUp = generateFollowUpQuestion(previousQuestion, rawTranscript, resumeContent, safeLang, style, sessionQuestions); }
             catch (Exception fallbackError) {
                 log.warn("Follow-up fallback generation failed: {}", fallbackError.getMessage());
                 followUp = FALLBACK_FOLLOW_UPS.getOrDefault(safeLang, FALLBACK_FOLLOW_UPS.get(AnswerLanguage.KOREAN));
@@ -1058,6 +1158,14 @@ public class LlmFeedbackService {
             if (isBlank(followUp)) followUp = FALLBACK_FOLLOW_UPS.getOrDefault(safeLang, FALLBACK_FOLLOW_UPS.get(AnswerLanguage.KOREAN));
             return new PolishAndFollowUpResult(rawTranscript, followUp);
         }
+    }
+
+
+    private String sessionQuestionGuard(List<String> questions, AnswerLanguage lang) {
+        if (questions == null || questions.size() <= 1) return "";
+        String heading = switch (safeLang(lang)) { case KOREAN -> "\n[이 세션에서 이미 한 질문]\n"; case ENGLISH -> "\n[Already asked in this session]\n"; case VIETNAMESE -> "\n[Đã hỏi trong phiên này]\n"; };
+        String instruction = switch (safeLang(lang)) { case KOREAN -> "이전 질문을 반복하거나 같은 주제로 되돌아가지 마세요.\n"; case ENGLISH -> "Do not repeat or circle back to any earlier question or its topic.\n"; case VIETNAMESE -> "Không lặp lại hoặc quay lại chủ đề của câu hỏi trước.\n"; };
+        return heading + String.join("\n", questions.stream().map(q -> "- " + sanitizePromptData(q, "question")).toList()) + "\n" + instruction;
     }
 
     public String polishTranscript(String question, String rawTranscript, AnswerLanguage lang) {
@@ -1083,17 +1191,19 @@ public class LlmFeedbackService {
     }
 
     public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang) {
-        return generateFollowUpQuestion(previousQuestion, userResponse, lang, InterviewerStyle.STANDARD);
+        return generateFollowUpQuestion(previousQuestion, userResponse, lang, InterviewerStyle.STANDARD, List.of());
     }
 
-    public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang, InterviewerStyle style) {
+    public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang, InterviewerStyle style) { return generateFollowUpQuestion(previousQuestion, userResponse, lang, style, List.of()); }
+
+    public String generateFollowUpQuestion(String previousQuestion, String userResponse, AnswerLanguage lang, InterviewerStyle style, List<String> sessionQuestions) {
         AnswerLanguage safeLang = safeLang(lang);
         if (isBlank(userResponse)) {
             return FALLBACK_TIMEOUT.getOrDefault(safeLang, FALLBACK_TIMEOUT.get(AnswerLanguage.KOREAN));
         }
 
         String promptTemplate = FOLLOW_UP_PROMPTS.getOrDefault(safeLang, FOLLOW_UP_PROMPTS.get(AnswerLanguage.KOREAN));
-        String prompt = persona(style, safeLang) + promptTemplate.formatted(
+        String prompt = persona(style, safeLang) + sessionQuestionGuard(sessionQuestions, safeLang) + promptTemplate.formatted(
                 sanitizePromptData(previousQuestion, "question"),
                 sanitizePromptData(userResponse, "candidate_answer")
         );
@@ -1114,13 +1224,15 @@ public class LlmFeedbackService {
     }
 
     public String generateFollowUpQuestion(String previousQuestion, String userResponse, String resumeContent, AnswerLanguage lang) {
-        return generateFollowUpQuestion(previousQuestion, userResponse, resumeContent, lang, InterviewerStyle.STANDARD);
+        return generateFollowUpQuestion(previousQuestion, userResponse, resumeContent, lang, InterviewerStyle.STANDARD, List.of());
     }
 
-    public String generateFollowUpQuestion(String previousQuestion, String userResponse, String resumeContent, AnswerLanguage lang, InterviewerStyle style) {
+    public String generateFollowUpQuestion(String previousQuestion, String userResponse, String resumeContent, AnswerLanguage lang, InterviewerStyle style) { return generateFollowUpQuestion(previousQuestion, userResponse, resumeContent, lang, style, List.of()); }
+
+    public String generateFollowUpQuestion(String previousQuestion, String userResponse, String resumeContent, AnswerLanguage lang, InterviewerStyle style, List<String> sessionQuestions) {
         AnswerLanguage safeLang = safeLang(lang);
         if (resumeContent == null || resumeContent.trim().isEmpty()) {
-            return generateFollowUpQuestion(previousQuestion, userResponse, safeLang, style);
+            return generateFollowUpQuestion(previousQuestion, userResponse, safeLang, style, sessionQuestions);
         }
 
         if (isBlank(userResponse)) {
@@ -1128,7 +1240,7 @@ public class LlmFeedbackService {
         }
 
         String promptTemplate = FOLLOW_UP_RESUME_PROMPTS.getOrDefault(safeLang, FOLLOW_UP_RESUME_PROMPTS.get(AnswerLanguage.KOREAN));
-        String prompt = persona(style, safeLang) + promptTemplate.formatted(
+        String prompt = persona(style, safeLang) + sessionQuestionGuard(sessionQuestions, safeLang) + promptTemplate.formatted(
                 sanitizePromptData(resumeContent, "resume_content"),
                 sanitizePromptData(previousQuestion, "question"),
                 sanitizePromptData(userResponse, "candidate_answer")
@@ -1146,6 +1258,6 @@ public class LlmFeedbackService {
         } catch (Exception e) {
             log.warn("LLM follow-up question (with resume) generation failed, falling back: {}", e.getMessage());
         }
-        return generateFollowUpQuestion(previousQuestion, userResponse, safeLang, style);
+        return generateFollowUpQuestion(previousQuestion, userResponse, safeLang, style, sessionQuestions);
     }
 }
