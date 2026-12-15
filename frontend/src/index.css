@@ -2,6 +2,9 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --radius-control: 0.75rem;
+  --radius-card: 1.125rem;
+  --radius-panel: 1.5rem;
 
   --color-background: #05070a;
   --color-primary: #cebdff;
@@ -17,8 +20,20 @@
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-background text-on-background antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 
@@ -67,77 +82,58 @@ html {
 
 @layer utilities {
   .glow-button {
-    box-shadow: 0 0 20px rgba(155, 127, 237, 0.2);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease;
   }
-  .glow-button:hover {
-    box-shadow: 0 0 30px rgba(155, 127, 237, 0.4);
-    transform: scale(1.01);
-  }
+
   .glass-panel {
-    @apply bg-surface-container-lowest/60 backdrop-blur-3xl border border-white/5;
+    @apply bg-surface-container-low border border-white/5;
   }
 }
 
-@keyframes mock-void-gradient {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgba(206, 189, 255, 0.9);
+  outline-offset: 3px;
 }
 
-@keyframes mock-void-width {
-  0%,
-  100% {
-    width: 30%;
-  }
-  50% {
-    width: 100%;
-  }
+:where(button, a, input, select, textarea) {
+  touch-action: manipulation;
 }
 
-@keyframes mock-void-sheen {
-  0% {
-    transform: translateX(-120%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.55;
-  }
-  50% {
-    transform: translateX(120%);
-    opacity: 0.35;
-  }
-  100% {
-    transform: translateX(120%);
-    opacity: 0;
-  }
+::selection {
+  background: rgba(206, 189, 255, 0.28);
+  color: #e1e2e7;
 }
 
-@keyframes mock-emotion-wave {
-  0%,
-  100% {
-    transform: scaleY(0.88);
-  }
-  50% {
-    transform: scaleY(1.06);
-  }
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(calc(-100% - 1rem));
+  border: 1px solid rgba(206, 189, 255, 0.45);
+  border-radius: 0.75rem;
+  background: #191c1f;
+  padding: 0.625rem 0.875rem;
+  color: #e1e2e7;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mock-void-fill,
-  .mock-void-sheen,
-  .mock-emotion-bar {
-    animation: none !important;
-  }
-
-  .mock-void-fill {
-    width: 66% !important;
-  }
-
-  .mock-emotion-bar {
-    transform: scaleY(1) !important;
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

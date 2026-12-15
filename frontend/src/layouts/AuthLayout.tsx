@@ -10,14 +10,16 @@ const AuthLayout = () => {
       className="bg-[#05070a] text-white min-h-screen flex flex-col"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.24 }}
     >
       <Header />
       <motion.main
+        id="main-content"
+        tabIndex={-1}
         className="flex-1 flex flex-col md:flex-row md:min-h-[calc(100vh-4rem)]"
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.2 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
       >
         {/* Left Side: Editorial Content */}
         <Leftside />

@@ -47,7 +47,7 @@ const localeMap: Record<string, string> = {
 };
 
 const ghostNavigationButtonClass =
-  "group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium text-[#cbc3d7] transition hover:border-[#cebdff]/30 hover:bg-white/[0.07] hover:text-white cursor-pointer";
+  "group inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-[#cbc3d7] transition-colors hover:border-[#cebdff]/30 hover:bg-white/[0.07] hover:text-white cursor-pointer sm:text-sm";
 
 const Header = ({
   activeNav,
@@ -405,7 +405,7 @@ const Header = ({
 
   const navLinkClass = (key: NavKey) => {
     const base =
-      "border-b-2 pb-1.5 text-sm font-medium tracking-wide transition-colors";
+      "border-b pb-1.5 text-sm font-medium transition-colors";
     if (activeNav === key) {
       return `${base} border-[#cebdff] text-[#cebdff]`;
     }
@@ -413,7 +413,7 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 h-16 w-full shrink-0 border-b border-[rgba(206,189,255,0.1)] bg-[rgba(2,6,23,0.6)] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] backdrop-blur-[32px]">
+    <header className="sticky top-0 z-50 h-16 w-full shrink-0 border-b border-white/5 bg-[#05070a]/95 backdrop-blur-xl">
       <div className="relative flex h-full w-full items-center justify-between gap-2 px-4 sm:px-8">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {isDashBoardPage && (
@@ -475,7 +475,7 @@ const Header = ({
           </nav>
         )}
         {isLandingPage && (
-          <div className="flex items-center gap-6">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-6">
             {isLogged ? (
               <button
                 type="button"
@@ -495,7 +495,7 @@ const Header = ({
               <>
                 <button
                   type="button"
-                  className="text-sm font-medium text-white transition hover:opacity-80 cursor-pointer"
+                  className="whitespace-nowrap text-sm font-medium text-white transition hover:opacity-80 cursor-pointer"
                   onMouseEnter={() => prefetchRoute("/signin")}
                   onFocus={() => prefetchRoute("/signin")}
                   onClick={() =>
@@ -504,23 +504,17 @@ const Header = ({
                 >
                   {t("header.login")}
                 </button>
-                <div className="relative">
-                  <div
-                    className="absolute inset-0 rounded-full bg-purple-500 opacity-40 blur-xl"
-                    aria-hidden
-                  />
-                  <button
-                    type="button"
-                    className="relative z-10 rounded-full bg-[rgba(155,127,237,0.8)] px-6 py-2 text-sm font-medium text-[#31057e] transition hover:opacity-90 cursor-pointer"
-                    onMouseEnter={() => prefetchRoute("/signin")}
-                    onFocus={() => prefetchRoute("/signin")}
-                    onClick={() =>
-                      navigate("/signin", { state: { tab: "register" } })
-                    }
-                  >
-                    {t("header.signup")}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="min-h-10 whitespace-nowrap rounded-full bg-[#cebdff] px-4 py-2 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d9ceff] cursor-pointer sm:px-5"
+                  onMouseEnter={() => prefetchRoute("/signin")}
+                  onFocus={() => prefetchRoute("/signin")}
+                  onClick={() =>
+                    navigate("/signin", { state: { tab: "register" } })
+                  }
+                >
+                  {t("header.signup")}
+                </button>
               </>
             )}
           </div>
@@ -566,7 +560,7 @@ const Header = ({
               </button>
 
               {showNotifMenu && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[rgba(15,23,42,0.98)] border border-white/10 shadow-2xl backdrop-blur-xl overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-[#111417] shadow-xl z-50">
                   <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
                     <h3 className="text-sm font-bold text-white">
                       {t("header.notifications")}
@@ -575,7 +569,7 @@ const Header = ({
                       {allNotifs.length > 0 && (
                         <button
                           onClick={handleMarkAllRead}
-                          className="text-[0.6rem] uppercase tracking-wider text-[#cebdff] hover:text-white transition cursor-pointer"
+                          className="min-h-8 text-xs font-medium text-[#cebdff] hover:text-white transition-colors cursor-pointer"
                         >
                           {t("header.mark_all_read")}
                         </button>
@@ -696,7 +690,7 @@ const Header = ({
                     <div className="border-t border-white/5 px-5 py-3">
                       <button
                         onClick={handleDismissAll}
-                        className="w-full text-[0.6rem] uppercase tracking-wider text-[#494454] hover:text-white transition cursor-pointer text-center"
+                        className="min-h-8 w-full text-xs font-medium text-[#cbc3d7]/55 hover:text-white transition-colors cursor-pointer text-center"
                       >
                         {t("header.dismiss_all")}
                       </button>
@@ -750,7 +744,7 @@ const Header = ({
               </button>
 
               {showAvatarMenu && (
-                <div className="absolute right-0 mt-2 w-44 rounded-xl bg-[rgba(15,23,42,0.95)] border border-white/10 shadow-lg backdrop-blur-md overflow-hidden">
+                <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-white/10 bg-[#111417] shadow-lg">
                   <button
                     onMouseEnter={() => prefetchRoute("/dashboard/myinfo")}
                     onFocus={() => prefetchRoute("/dashboard/myinfo")}

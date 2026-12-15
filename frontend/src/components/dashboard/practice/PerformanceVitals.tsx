@@ -48,17 +48,15 @@ const PerformanceVitals = ({
       label: t("vitals.smile_ratio"),
       value: `${smileRatio}%`,
       progress: smileRatio,
-      color:
-        "bg-gradient-to-r from-emerald-700 via-green-600 to-emerald-500 shadow-[0_0_10px_rgba(22,163,74,0.2)]",
+      color: "bg-emerald-400/80",
       textColor: "text-emerald-400",
     },
     {
       label: t("vitals.head_stability"),
       value: `${headStability}%`,
       progress: headStability,
-      color:
-        "bg-gradient-to-r from-[#5b4423] via-[#8b6a2b] to-[#c08a32] shadow-[0_0_10px_rgba(192,138,50,0.16)]",
-      textColor: "text-[#d4af37]",
+      color: "bg-[#7bd0ff]/80",
+      textColor: "text-[#7bd0ff]",
     },
     {
       label: t("vitals.dominant_emotion"),
@@ -68,8 +66,8 @@ const PerformanceVitals = ({
   ];
 
   return (
-    <div className="bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] p-4 xl:p-5 border border-[#494454]/10 flex-1 h-full min-h-0 flex flex-col overflow-hidden">
-      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-3 xl:mb-4">
+    <section className="bg-[#191c1f] rounded-2xl p-4 sm:p-5 border border-white/[0.07] flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      <h4 className="text-sm text-[#cbc3d7] font-medium mb-3 xl:mb-4">
         {t("vitals.title")}
       </h4>
 
@@ -77,11 +75,11 @@ const PerformanceVitals = ({
         {vitals.map((v) => (
           <div key={v.label} className="space-y-1.5 xl:space-y-2">
             <div className="flex justify-between items-end gap-2">
-              <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/60 font-bold truncate">
+              <span className="text-xs text-[#cbc3d7]/75 font-medium truncate">
                 {v.label}
               </span>
               <span
-                className={`text-xl xl:text-2xl font-mono font-black leading-none shrink-0 ${v.textColor}`}
+                className={`text-lg xl:text-xl font-semibold leading-none shrink-0 ${v.textColor}`}
               >
                 {v.value}
               </span>
@@ -99,7 +97,7 @@ const PerformanceVitals = ({
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

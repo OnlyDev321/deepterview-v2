@@ -12,28 +12,32 @@ const AnalyticsHeader = ({
 }: AnalyticsHeaderProps) => {
   const { t } = useTranslation();
   return (
-    <div className="flex items-start justify-between mb-12">
-      <div className="space-y-4">
-        <span className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black">
+    <div className="mb-8 sm:mb-10 flex flex-col-reverse items-start justify-between gap-5 sm:flex-row sm:items-center">
+      <div className="min-w-0 space-y-3 sm:space-y-4">
+        <span className="text-xs tracking-wide text-[#cebdff] font-semibold">
           {t("analytics.session_label")}
         </span>
-        <h1 className="text-5xl font-black tracking-tighter text-[#e1e2e7]">
+        <h1 className="break-words text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-tight text-[#e1e2e7]">
           {company} • {role}
         </h1>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-[#191c1f] border border-[#494454]/20 rounded-xl text-[0.7rem] text-[#cbc3d7]/60">
-            <Calendar size={14} />
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 px-3 py-2 bg-[#191c1f] border border-[#494454]/20 rounded-xl text-xs text-[#cbc3d7]/75">
+            <Calendar size={14} aria-hidden="true" />
             {date}
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-[#191c1f] border border-[#494454]/20 rounded-xl text-[0.7rem] text-[#cbc3d7]/60">
-            <Clock size={14} />
+          <div className="flex items-center gap-2 px-3 py-2 bg-[#191c1f] border border-[#494454]/20 rounded-xl text-xs text-[#cbc3d7]/75">
+            <Clock size={14} aria-hidden="true" />
             {duration}
           </div>
         </div>
       </div>
 
-      <div className="relative w-32 h-32 flex items-center justify-center">
-        <svg className="w-full h-full -rotate-90">
+      <div
+        role="img"
+        aria-label={`${t("analytics.score_label")}: ${score} / 100`}
+        className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center"
+      >
+        <svg viewBox="0 0 128 128" aria-hidden="true" className="w-full h-full -rotate-90">
           <circle
             cx="64"
             cy="64"
@@ -58,11 +62,11 @@ const AnalyticsHeader = ({
           />
         </svg>
         <div className="absolute flex flex-col items-center">
-          <span className="text-3xl font-black text-[#e1e2e7] leading-none">
+          <span className="text-2xl sm:text-3xl font-semibold text-[#e1e2e7] leading-none tabular-nums">
             {score}
           </span>
-          <span className="text-[0.5rem] uppercase tracking-widest text-[#cbc3d7]/40 font-bold mt-1">
-            {t("analytics.score_label")} / 100
+          <span aria-hidden="true" className="text-xs text-[#cbc3d7]/75 font-medium mt-1">
+            {t("analytics.score_label")}
           </span>
         </div>
       </div>

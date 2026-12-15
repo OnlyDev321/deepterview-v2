@@ -210,7 +210,7 @@ export const LocalVideoPlayerCard = ({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-        className="mt-6 bg-[#191c1f] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border border-[#494454]/15 shadow-[0_0_50px_rgba(0,0,0,0.2)]"
+        className="mt-6 bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-[#494454]/15"
       >
         <div className="flex flex-wrap items-center gap-3">
           <div className="size-11 rounded-2xl bg-[#cebdff]/10 border border-[#cebdff]/20 flex items-center justify-center shrink-0">
@@ -219,7 +219,7 @@ export const LocalVideoPlayerCard = ({
           <h4 className="text-base sm:text-lg font-black tracking-tight text-[#e1e2e7]">
             {t("history.local_video_title")}
           </h4>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-bold text-[#cebdff] tracking-wide">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-xs font-bold text-[#cebdff] tracking-wide">
             <Loader2 size={11} className="shrink-0 animate-spin" />
             <span>{t("history.local_video_repairing")}</span>
           </span>
@@ -345,7 +345,7 @@ export const LocalVideoPlayerCard = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-      className="mt-6 bg-[#191c1f] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 border border-[#494454]/15 shadow-[0_0_50px_rgba(0,0,0,0.2)] space-y-5"
+      className="mt-6 bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-[#494454]/15 space-y-5"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -358,7 +358,7 @@ export const LocalVideoPlayerCard = ({
               <h4 className="text-base sm:text-lg font-black tracking-tight text-[#e1e2e7]">
                 {t("history.local_video_title")}
               </h4>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7bd0ff]/10 border border-[#7bd0ff]/20 text-[0.65rem] font-bold text-[#7bd0ff] tracking-wide">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7bd0ff]/10 border border-[#7bd0ff]/20 text-xs font-bold text-[#7bd0ff] tracking-wide">
                 <HardDrive size={11} className="shrink-0" />
                 <span>
                   {t("history.local_video_badge")} ·{" "}
@@ -366,7 +366,7 @@ export const LocalVideoPlayerCard = ({
                 </span>
               </span>
               {isRepairing && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-bold text-[#cebdff] tracking-wide">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-xs font-bold text-[#cebdff] tracking-wide">
                   <Loader2 size={11} className="shrink-0 animate-spin" />
                   <span>{t("history.local_video_repairing")}</span>
                 </span>
@@ -391,7 +391,7 @@ export const LocalVideoPlayerCard = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-full bg-[#cebdff]/10 hover:bg-[#cebdff]/20 border border-[#cebdff]/25 hover:border-[#cebdff]/45 text-[#cebdff] text-[0.7rem] font-bold tracking-wide transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-xl bg-[#cebdff]/10 hover:bg-[#cebdff]/20 border border-[#cebdff]/25 hover:border-[#cebdff]/45 text-[#cebdff] text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
           >
             <Download size={13} />
             <span>{t("history.local_video_download")}</span>
@@ -404,7 +404,7 @@ export const LocalVideoPlayerCard = ({
                 prev === sessionId ? null : sessionId,
               )
             }
-            className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-full bg-red-500/5 hover:bg-red-500/15 border border-red-500/15 hover:border-red-500/35 text-red-400 hover:text-red-300 text-[0.7rem] font-bold tracking-wide transition-all cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-xl bg-red-500/5 hover:bg-red-500/15 border border-red-500/15 hover:border-red-500/35 text-red-300 hover:text-red-200 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
           >
             <Trash2 size={13} />
             <span>{t("history.local_video_delete")}</span>
@@ -425,7 +425,7 @@ export const LocalVideoPlayerCard = ({
               onClick={() => {
                 void handleConfirmDelete();
               }}
-              className="px-3.5 py-1.5 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-xl bg-red-500/80 hover:bg-red-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {t("history.local_video_delete_yes")}
             </button>
@@ -433,7 +433,7 @@ export const LocalVideoPlayerCard = ({
               type="button"
               disabled={isDeleting}
               onClick={() => setConfirmDeleteForSession(null)}
-              className="px-3.5 py-1.5 rounded-full bg-[#111417] hover:bg-white/10 border border-[#494454]/30 text-[#cbc3d7] text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-xl bg-[#111417] hover:bg-white/10 border border-[#494454]/30 text-[#cbc3d7] text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
             >
               {t("history.local_video_delete_cancel")}
             </button>
@@ -456,7 +456,7 @@ export const LocalVideoPlayerCard = ({
       {/* Question Chapters */}
       {sortedChapters.length > 0 && (
         <div className="space-y-2.5">
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.2em] text-[#cbc3d7]/60">
+          <p className="text-xs font-black tracking-wide text-[#cbc3d7]/60">
             {t("history.local_video_chapters")}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -469,7 +469,7 @@ export const LocalVideoPlayerCard = ({
                   title={ch.questionText}
                   aria-pressed={isActive}
                   onClick={() => handleSeekChapter(ch.startOffsetSec)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] ${
                     isActive
                       ? "bg-[#cebdff]/20 border-[#cebdff]/50 text-[#e1e2e7] shadow-sm shadow-[#cebdff]/15"
                       : "bg-[#111417] border-[#494454]/25 text-[#cbc3d7]/80 hover:border-[#7bd0ff]/40 hover:text-[#e1e2e7]"
@@ -480,7 +480,7 @@ export const LocalVideoPlayerCard = ({
                       num: ch.orderNum,
                     })}
                   </span>
-                  <span className="font-mono text-[0.7rem] text-[#cbc3d7]/70 tabular-nums">
+                  <span className="font-mono text-xs text-[#cbc3d7]/70 tabular-nums">
                     {formatVideoTimestamp(ch.startOffsetSec)}
                   </span>
                 </button>

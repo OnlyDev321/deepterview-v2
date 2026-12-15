@@ -8,7 +8,7 @@ import { prefetchRoute } from "../../../lib/routePrefetch";
 const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineProps) => {
   const { t } = useTranslation();
   return (
-    <div className="relative pl-8 sm:pl-12 space-y-12 py-8">
+    <div className="relative pl-8 sm:pl-12 space-y-8 py-6">
       {/* Timeline Line */}
       <div className="absolute left-4 sm:left-6 top-0 bottom-0 w-px bg-gradient-to-b from-[#cebdff]/40 via-[#494454]/20 to-transparent" />
 
@@ -21,23 +21,23 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
           {/* Timeline Node */}
           <div className="absolute -left-8 sm:-left-12 top-0 w-8 sm:w-12 h-8 sm:h-12 flex items-center justify-center">
             <div className="w-8 h-8 rounded-full bg-[#111417] border-2 border-[#494454] flex items-center justify-center z-10">
-              <span className="text-[0.65rem] font-black text-[#cbc3d7]">
+              <span className="text-xs font-black text-[#cbc3d7]">
                 {index + 1}
               </span>
             </div>
           </div>
 
-          <div className="bg-[#191c1f] rounded-[2rem] p-8 border border-[#494454]/10 shadow-[0_0_40px_rgba(0,0,0,0.1)] space-y-8">
+          <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-7 border border-[#494454]/15 space-y-6">
             {/* Header / Tags */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex gap-2">
-                <span className="px-3 py-1 bg-white/5 text-[#cbc3d7]/60 text-[0.6rem] font-bold uppercase rounded-full border border-white/10">
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 bg-white/5 text-[#cbc3d7]/60 text-xs font-bold rounded-full border border-white/10">
                   {t("history.realtime_transcript")}
                 </span>
                 {pair.tags?.map((tag) => (
                   <span
                     key={tag}
-                    className="px-3 py-1 bg-[#7bd0ff]/10 text-[#7bd0ff] text-[0.6rem] font-bold uppercase rounded-full border border-[#7bd0ff]/20"
+                    className="px-3 py-1 bg-[#7bd0ff]/10 text-[#7bd0ff] text-xs font-bold rounded-full border border-[#7bd0ff]/20"
                   >
                     {tag}
                   </span>
@@ -46,16 +46,16 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
 
               {pair.aiInsight && (
                 <div
-                  className={`flex items-center gap-2 text-[0.6rem] font-black uppercase tracking-widest ${
+                  className={`flex items-center gap-2 text-xs font-black tracking-wide ${
                     pair.aiInsightType === "negative"
                       ? "text-red-400"
                       : "text-[#cebdff]"
                   }`}
                 >
                   {pair.aiInsightType === "negative" ? (
-                    <AlertCircle size={12} />
+                    <AlertCircle size={12} aria-hidden="true" />
                   ) : (
-                    <Sparkles size={12} />
+                    <Sparkles size={12} aria-hidden="true" />
                   )}
                   {t("history.ai_insight_prefix", { text: pair.aiInsight })}
                 </div>
@@ -63,21 +63,21 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
             </div>
 
             {/* Question */}
-            <div className="flex gap-4">
-              <div className="w-10 h-10 rounded-full bg-[#cebdff]/10 flex items-center justify-center shrink-0">
-                <MessageCircle size={18} className="text-[#cebdff]" />
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#cebdff]/10 flex items-center justify-center shrink-0">
+                <MessageCircle size={18} aria-hidden="true" className="text-[#cebdff]" />
               </div>
-              <p className="text-[#e1e2e7] text-lg font-light italic leading-relaxed">
-                "{pair.question}"
+              <p className="min-w-0 text-[#e1e2e7] text-base sm:text-lg font-medium leading-relaxed break-words">
+                “{pair.question}”
               </p>
             </div>
 
             {/* Answer */}
-            <div className="flex gap-4">
-              <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center shrink-0">
-                <User size={18} className="text-[#cbc3d7]" />
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0">
+                <User size={18} aria-hidden="true" className="text-[#cbc3d7]" />
               </div>
-              <p className="text-[#cbc3d7] leading-relaxed font-light">
+              <p className="min-w-0 text-[#cbc3d7] leading-relaxed break-words">
                 {pair.answer}
               </p>
             </div>
@@ -89,9 +89,9 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
                   onClick={() => onNavigateToAnalysis(pair.answerId!)}
                   onMouseEnter={() => prefetchRoute("/dashboard/history/1/analytics")}
                   onFocus={() => prefetchRoute("/dashboard/history/1/analytics")}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-full border border-[#cebdff]/20 text-[0.7rem] font-bold transition-all hover:scale-102 cursor-pointer shadow-lg shadow-[#cebdff]/5 hover:border-[#cebdff]/40"
+                  className="flex items-center gap-2 px-4 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-xl border border-[#cebdff]/20 text-sm font-medium transition-colors cursor-pointer hover:border-[#cebdff]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
                 >
-                  <Sparkles size={12} className="animate-pulse" /> {t("history.view_ai_report")}
+                  <Sparkles size={14} aria-hidden="true" /> {t("history.view_ai_report")}
                 </button>
               </div>
             )}

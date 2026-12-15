@@ -55,17 +55,17 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
     }
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (e: React.DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(true);
   };
 
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDragLeave = (e: React.DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(false);
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
@@ -97,16 +97,17 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1 }}
-      className="bg-[#191c1f] rounded-3xl p-8 shadow-[0_0_40px_0_rgba(206,189,255,0.05)] border border-[#494454]/5 flex flex-col h-full"
+      className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/[0.07] flex flex-col h-full"
     >
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-[#cebdff]/10 rounded-lg">
-          <FileText size={20} className="text-[#cebdff]" />
+      <div className="flex items-center gap-3 mb-5">
+        <div className="size-9 bg-[#7bd0ff]/10 rounded-xl flex items-center justify-center">
+          <FileText size={18} className="text-[#7bd0ff]" aria-hidden="true" />
         </div>
-        <h3 className="text-xl font-bold tracking-tight text-white">{t("documents.title")}</h3>
+        <h3 className="text-lg font-semibold tracking-tight text-[#e1e2e7]">
+          {t("documents.title")}
+        </h3>
       </div>
 
       <div className="flex-1 flex flex-col">
@@ -115,61 +116,66 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
           ref={fileInputRef}
           onChange={handleFileChange}
           className="hidden"
+          id="resume-file"
           accept=".pdf,.docx"
           multiple={false}
         />
 
-        <motion.div
+        <button
+          type="button"
           onClick={handleClickClickToUpload}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          whileHover={{ backgroundColor: "rgba(50, 53, 57, 0.2)" }}
-          className={`mt-2 border-2 border-dashed rounded-3xl p-4 flex flex-col items-center justify-center text-center transition-all cursor-pointer group ${
+          aria-describedby="resume-upload-help"
+          className={`mt-1 w-full border border-dashed rounded-2xl p-5 sm:p-6 flex flex-col items-center justify-center text-center transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#191c1f] ${
             isDragging
-              ? "border-[#cebdff] bg-[#cebdff]/5"
-              : "border-[#494454]/20"
+              ? "border-[#cebdff]/70 bg-[#cebdff]/[0.06]"
+              : "border-white/15 hover:border-[#cebdff]/45 hover:bg-white/[0.02]"
           }`}
         >
-          <div className="w-16 h-16 rounded-full bg-[#cebdff]/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500 pointer-events-none">
-            <Upload size={28} className="text-[#cebdff]" />
+          <div className="size-12 rounded-xl bg-[#cebdff]/10 flex items-center justify-center mb-3 pointer-events-none">
+            <Upload size={22} className="text-[#cebdff]" aria-hidden="true" />
           </div>
-          <p className="text-[#e1e2e7] font-bold mb-1 pointer-events-none text-sm">
+          <span className="text-[#e1e2e7] font-semibold mb-1 pointer-events-none text-sm">
             {t("documents.drop_here")}
-          </p>
-          <p className="text-[#cbc3d7]/60 text-xs font-medium max-w-[200px] pointer-events-none">
+          </span>
+          <span
+            id="resume-upload-help"
+            className="text-[#cbc3d7]/75 text-sm max-w-[260px] pointer-events-none"
+          >
             {t("documents.upload_hint")}
-          </p>
-        </motion.div>
+          </span>
+        </button>
 
         {fileError && (
-          <p role="alert" className="text-xs font-medium text-red-400 mt-3 text-center">
+          <p role="alert" aria-live="polite" className="text-sm font-medium text-red-300 mt-3">
             {fileError}
           </p>
         )}
 
         {objective !== null && objective?.length > 0 && (
-          <div className="space-y-4">
-            <p className="text-xs tracking-widest text-[#cbc3d7]/70 font-bold mt-4">
-            {t("documents.uploaded_files")}
+          <div className="space-y-3 mt-5">
+            <p className="text-sm text-[#cbc3d7] font-medium">
+              {t("documents.uploaded_files")}
             </p>
 
             {objective?.map((file, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="flex items-center justify-between p-4 bg-[#0c0e12] rounded-2xl border border-[#494454]/10 group hover:border-[#cebdff]/20 transition-colors"
+                className="flex items-center justify-between gap-3 p-3.5 bg-[#0c0e12] rounded-xl border border-white/[0.07] group hover:border-[#cebdff]/25 transition-colors"
               >
                 <div className="flex items-center gap-4 overflow-hidden">
-                  <div className="p-2.5 bg-[#7bd0ff]/10 rounded-xl shrink-0">
-                    <FileCode size={20} className="text-[#7bd0ff]" />
+                  <div className="size-10 bg-[#7bd0ff]/10 rounded-lg flex items-center justify-center shrink-0">
+                    <FileCode size={18} className="text-[#7bd0ff]" aria-hidden="true" />
                   </div>
-                  <div className="overflow-hidden">
+                  <div className="min-w-0 overflow-hidden">
                     <p className="text-sm font-bold text-[#e1e2e7] truncate w-40 sm:w-48">
                       {file.name}
                     </p>
-                    <p className="text-xs font-medium text-[#cbc3d7]/60 mt-1">
+                    <p className="text-xs text-[#cbc3d7]/70 mt-1">
                       {formatFileSize(file.size)} • {new Date(file.lastModified).toLocaleDateString(dateLocale)}
                     </p>
                   </div>
@@ -177,9 +183,10 @@ const DocumentsCard = ({ objective, setObjective }: DocumentsCardProps) => {
                 <button
                   type="button"
                   onClick={() => handleDelete(index)}
-                  className="text-[#cbc3d7]/30 hover:text-red-400 transition-colors p-1 shrink-0 cursor-pointer"
+                  aria-label={t("documents.remove_file", { fileName: file.name })}
+                  className="size-10 inline-flex items-center justify-center text-[#cbc3d7]/65 hover:text-red-300 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 shrink-0 cursor-pointer"
                 >
-                  <X size={18} />
+                  <X size={17} aria-hidden="true" />
                 </button>
               </motion.div>
             ))}

@@ -3,18 +3,18 @@ import { useTranslation } from "react-i18next";
 const Footer = () => {
   const { t } = useTranslation();
   return (
-    <footer className="w-full bg-[#05070a] px-6 py-16 sm:px-10 lg:px-20">
-      <div className="mx-auto max-w-[1280px] border-t border-[rgba(30,41,59,0.3)] pt-8">
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+    <footer className="w-full bg-[#05070a] px-6 py-12 sm:px-10 lg:px-20">
+      <div className="mx-auto max-w-[1280px] border-t border-white/5 pt-7">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="pb-4 text-xl font-black tracking-tight text-[#cebdff]">
+            <p className="pb-3 text-lg font-semibold tracking-tight text-[#cebdff]">
               Deepterview
             </p>
-            <p className="text-xs uppercase tracking-[1.2px] text-[#64748b]">
+            <p className="text-xs text-[#cbc3d7]/55">
               {t("footer.copyright")}
             </p>
           </div>
-          <nav className="flex flex-wrap gap-x-10 gap-y-2" aria-label="Footer">
+          <nav className="flex flex-wrap gap-x-6 gap-y-3" aria-label="Footer">
             {(
               [
                 { label: t("footer.privacy"), href: "/privacy-policy.html" },
@@ -32,7 +32,7 @@ const Footer = () => {
               <a
                 key={href}
                 href={href}
-                className="text-xs uppercase tracking-[1.2px] text-[#475569] transition hover:text-[#94a3b8]"
+                className="min-h-8 text-xs text-[#cbc3d7]/60 transition-colors hover:text-[#e1e2e7]"
               >
                 {label}
               </a>

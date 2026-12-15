@@ -1,4 +1,11 @@
-import { AlertCircle, ChevronDown, RefreshCw, Sliders, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  RefreshCw,
+  Sliders,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +26,10 @@ type InterviewSetupCardProps = {
   sessionType: SessionType;
   answerLanguage: AnswerLanguage;
   interviewerStyle: InterviewerStyle;
+  isCreating: boolean;
+  positionError: boolean;
+  submitError: string | null;
+  onSubmitSession: () => void | Promise<void>;
   setTotalQuestions: (m: number) => void;
   setCareerYears: (m: number) => void;
   setOpenPosition: (m: string) => void;
@@ -51,6 +62,10 @@ const InterviewSetupCard = ({
   jobCategoryId,
   answerLanguage,
   interviewerStyle,
+  isCreating,
+  positionError,
+  submitError,
+  onSubmitSession,
   setTotalQuestions,
   setCareerYears,
   setOpenPosition,
@@ -93,27 +108,40 @@ const InterviewSetupCard = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-[#191c1f] rounded-3xl p-8 shadow-[0_0_40px_0_rgba(206,189,255,0.05)] border border-[#494454]/5 self-start"
+      className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/[0.07] self-start w-full"
     >
-      <div className="flex items-center gap-3 mb-8">
-        <div className="p-2 bg-[#cebdff]/10 rounded-lg">
-          <Sliders size={20} className="text-[#cebdff]" />
+      <div className="flex items-center gap-3 mb-5">
+        <div className="size-9 bg-[#cebdff]/10 rounded-xl flex items-center justify-center">
+          <Sliders size={18} className="text-[#cebdff]" aria-hidden="true" />
         </div>
-        <h3 className="text-xl font-semibold tracking-tight">{t("session_setup.interview_settings")}</h3>
+        <h3 className="text-lg font-semibold tracking-tight text-[#e1e2e7]">
+          {t("session_setup.interview_settings")}
+        </h3>
       </div>
 
-      <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
-        <div className="space-y-3">
-          <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onSubmitSession();
+        }}
+      >
+        <div
+          role="group"
+          aria-labelledby="position-label"
+          aria-describedby={positionError ? "position-error" : undefined}
+          className="space-y-3"
+        >
+          <span id="position-label" className="block text-sm font-medium text-[#cbc3d7]">
             {t("session_setup.position")}
-          </label>
+          </span>
 
           {failed && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-300"
+              className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-200"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <AlertCircle size={15} className="shrink-0 text-amber-400" />
@@ -125,7 +153,7 @@ const InterviewSetupCard = ({
                   setFailed(false);
                   setAttempt((n) => n + 1);
                 }}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#cebdff]/30 bg-[#cebdff]/15 px-3 py-1.5 text-[0.7rem] font-semibold text-[#cebdff] hover:bg-[#cebdff]/25 transition-colors cursor-pointer"
+                className="shrink-0 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#cebdff]/30 bg-[#cebdff]/10 px-3 py-1.5 text-xs font-semibold text-[#cebdff] hover:bg-[#cebdff]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 transition-colors cursor-pointer"
               >
                 <RefreshCw size={12} />
                 {t("processing.btn_retry")}
@@ -142,17 +170,28 @@ const InterviewSetupCard = ({
               setSessionType(type);
             }}
           />
+          {positionError && (
+            <p
+              id="position-error"
+              role="alert"
+              aria-live="polite"
+              className="text-sm font-medium text-red-300"
+            >
+              {t("position.select_placeholder")}
+            </p>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
           <div className="space-y-3">
-            <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+            <label htmlFor="career-years" className="block text-sm font-medium text-[#cbc3d7]">
               {t("session_setup.career_years")}
             </label>
 
             <div className="relative group">
               <select
-                className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                id="career-years"
+                className="w-full h-12 bg-[#0c0e12] border border-white/[0.08] rounded-xl px-4 text-[#e1e2e7] appearance-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/35 focus-visible:border-[#cebdff]/50 transition-colors cursor-pointer outline-none"
                 value={careerYears}
                 onChange={(e) => setCareerYears(Number(e.target.value))}
               >
@@ -169,12 +208,13 @@ const InterviewSetupCard = ({
           </div>
 
           <div className="space-y-3">
-            <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+            <label htmlFor="question-count" className="block text-sm font-medium text-[#cbc3d7]">
               {t("session_setup.total_questions")}
             </label>
             <div className="relative group">
               <select
-                className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                id="question-count"
+                className="w-full h-12 bg-[#0c0e12] border border-white/[0.08] rounded-xl px-4 text-[#e1e2e7] appearance-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/35 focus-visible:border-[#cebdff]/50 transition-colors cursor-pointer outline-none"
                 value={totalQuestions}
                 onChange={(e) => setTotalQuestions(Number(e.target.value))}
               >
@@ -191,14 +231,15 @@ const InterviewSetupCard = ({
         </div>
 
         <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
             <div className="space-y-3">
-              <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+              <label htmlFor="answer-language" className="block text-sm font-medium text-[#cbc3d7]">
                 {t("session_setup.answer_language")}
               </label>
               <div className="relative group">
                 <select
-                  className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                  id="answer-language"
+                  className="w-full h-12 bg-[#0c0e12] border border-white/[0.08] rounded-xl px-4 text-[#e1e2e7] appearance-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/35 focus-visible:border-[#cebdff]/50 transition-colors cursor-pointer outline-none"
                   value={answerLanguage}
                   onChange={(e) => setAnswerLanguage(e.target.value as AnswerLanguage)}
                 >
@@ -216,12 +257,14 @@ const InterviewSetupCard = ({
             </div>
 
             <div className="space-y-3">
-              <label className="block text-[0.65rem] uppercase tracking-[0.2em] text-[#cbc3d7]/70 font-semibold">
+              <label htmlFor="interviewer-style" className="block text-sm font-medium text-[#cbc3d7]">
                 {t("session_setup.interviewer_style")}
               </label>
               <div className="relative group">
                 <select
-                  className="w-full h-[58px] bg-[#0c0e12] border border-[#494454]/10 rounded-2xl px-5 pr-11 text-[#e1e2e7] appearance-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all cursor-pointer outline-none"
+                  id="interviewer-style"
+                  aria-describedby="interviewer-style-hint"
+                  className="w-full h-12 bg-[#0c0e12] border border-white/[0.08] rounded-xl px-4 pr-11 text-[#e1e2e7] appearance-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/35 focus-visible:border-[#cebdff]/50 transition-colors cursor-pointer outline-none"
                   value={interviewerStyle}
                   onChange={(e) =>
                     setInterviewerStyle(e.target.value as InterviewerStyle)
@@ -241,12 +284,33 @@ const InterviewSetupCard = ({
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-2xl border border-[#cebdff]/12 bg-[#cebdff]/[0.04] px-4 py-2.5 text-xs text-[#cbc3d7]/80">
-            <Sparkles size={13} className="mt-0.5 shrink-0 text-[#cebdff]" />
-            <p className="leading-relaxed">
+          <div className="border-l-2 border-[#cebdff]/45 pl-3 text-sm text-[#cbc3d7]/80">
+            <p id="interviewer-style-hint" className="leading-relaxed">
               {t(`session_setup.style_desc_${interviewerStyle.toLowerCase()}`)}
             </p>
           </div>
+        </div>
+
+        <div className="flex flex-col items-start gap-3 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          {submitError ? (
+            <p role="alert" aria-live="polite" className="text-sm font-medium text-red-300">
+              {submitError}
+            </p>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <button
+            type="submit"
+            disabled={isCreating}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#cebdff] px-5 py-3 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#191c1f] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            <span>{t("session_setup.start_session")}</span>
+            {isCreating ? (
+              <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <ChevronRight size={17} aria-hidden="true" />
+            )}
+          </button>
         </div>
       </form>
     </motion.div>
