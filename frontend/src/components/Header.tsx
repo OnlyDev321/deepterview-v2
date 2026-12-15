@@ -46,6 +46,9 @@ const localeMap: Record<string, string> = {
   vi: "vi-VN",
 };
 
+const ghostNavigationButtonClass =
+  "group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium text-[#cbc3d7] transition hover:border-[#cebdff]/30 hover:bg-white/[0.07] hover:text-white cursor-pointer";
+
 const Header = ({
   activeNav,
   onNavigateSection,
@@ -474,25 +477,20 @@ const Header = ({
         {isLandingPage && (
           <div className="flex items-center gap-6">
             {isLogged ? (
-              <div className="relative group">
-                <div
-                  className="absolute inset-0 rounded-full bg-purple-500 opacity-40 blur-xl group-hover:opacity-60 transition-opacity"
-                  aria-hidden
+              <button
+                type="button"
+                className={ghostNavigationButtonClass}
+                onMouseEnter={prefetchDashboardEntry}
+                onFocus={prefetchDashboardEntry}
+                onClick={() => navigate("/dashboard")}
+              >
+                {t("header.dashboard")}
+                <ChevronRight
+                  size={15}
+                  aria-hidden="true"
+                  className="shrink-0 transition-transform group-hover:translate-x-0.5"
                 />
-                <button
-                  type="button"
-                  className="relative z-10 flex items-center rounded-full bg-[rgba(155,127,237,0.8)] px-3 py-2.5 text-sm font-semibold text-[#31057e] transition-all hover:scale-105 hover:bg-[rgba(155,127,237,1)] active:scale-95 shadow-lg shadow-purple-500/20 cursor-pointer"
-                  onMouseEnter={prefetchDashboardEntry}
-                  onFocus={prefetchDashboardEntry}
-                  onClick={() => navigate("/dashboard")}
-                >
-                  {t("header.dashboard")}
-                  <ChevronRight
-                    size={16}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
-                </button>
-              </div>
+              </button>
             ) : (
               <>
                 <button
@@ -531,7 +529,7 @@ const Header = ({
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium text-[#cbc3d7] transition hover:border-[#cebdff]/30 hover:bg-white/[0.07] hover:text-white cursor-pointer"
+            className={ghostNavigationButtonClass}
           >
             <ArrowLeft
               size={15}
