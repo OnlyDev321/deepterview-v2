@@ -178,33 +178,35 @@ const MyinfoLayout = () => {
           </p>
         </motion.div>
 
-        <div className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#494454]/15 space-y-8">
-          <div className="flex flex-col items-center gap-6">
-            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white/5 border-2 border-[#cebdff]/10 animate-pulse" />
-            <div className="flex flex-col items-center gap-2">
-              <div className="h-6 w-32 rounded-lg bg-white/5 animate-pulse" />
-              <div className="w-12 h-1 rounded-full bg-white/5 animate-pulse" />
+        <div className="bg-[#191c1f] rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl p-5 sm:p-8 border-y border-r border-l-2 border-white/5 border-l-[#cebdff]/40">
+          <div className="grid grid-cols-1 lg:grid-cols-[190px_minmax(0,1fr)] gap-8 lg:gap-10">
+            <div className="flex flex-col items-center lg:items-start gap-6 lg:row-span-2 lg:pr-6 lg:border-r lg:border-white/10">
+              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white/5 border-2 border-[#cebdff]/10 animate-pulse" />
+              <div className="flex flex-col items-center lg:items-start gap-2">
+                <div className="h-6 w-32 rounded-lg bg-white/5 animate-pulse" />
+                <div className="w-12 h-1 rounded-full bg-white/5 animate-pulse" />
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            <div className="space-y-3">
-              <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
-              <div className="h-14 w-full rounded-2xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+              <div className="space-y-3">
+                <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
+                <div className="h-14 w-full rounded-xl bg-[#111417] animate-pulse" />
+              </div>
+              <div className="space-y-3">
+                <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
+                <div className="h-14 w-full rounded-xl bg-[#111417] animate-pulse" />
+              </div>
+              <div className="col-span-1 md:col-span-2 space-y-3">
+                <div className="h-3 w-24 rounded bg-white/5 animate-pulse ml-1" />
+                <div className="h-40 w-full rounded-xl bg-[#111417] animate-pulse" />
+              </div>
             </div>
-            <div className="space-y-3">
-              <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
-              <div className="h-14 w-full rounded-2xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
-            </div>
-            <div className="col-span-1 md:col-span-2 space-y-3">
-              <div className="h-3 w-24 rounded bg-white/5 animate-pulse ml-1" />
-              <div className="h-40 w-full rounded-xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
-            </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-6 border-t border-[#494454]/10">
-            <div className="h-9 w-32 rounded-full bg-white/5 animate-pulse" />
-            <div className="h-12 w-44 rounded-full bg-[#9b7fed]/20 animate-pulse" />
+            <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-6 border-t border-white/10 lg:col-start-2">
+              <div className="h-9 w-32 rounded-full bg-white/5 animate-pulse" />
+              <div className="h-12 w-44 rounded-full bg-[#9b7fed]/20 animate-pulse" />
+            </div>
           </div>
         </div>
         <span className="sr-only">{t("common.loading")}</span>
@@ -247,17 +249,19 @@ const MyinfoLayout = () => {
       )}
 
       <motion.div
-        className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#494454]/15 space-y-8"
+        className="grid grid-cols-1 lg:grid-cols-[190px_minmax(0,1fr)] gap-8 lg:gap-10 bg-[#191c1f] rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl p-5 sm:p-8 border-y border-r border-l-2 border-white/5 border-l-[#cebdff]/40"
         {...pageSectionMotion(1)}
       >
-        <AvatarUpload
-          avatar={profile.profileImageUrl}
-          onAvatarChange={handleAvatarChange}
-        />
+        <div className="flex flex-col items-center lg:items-start lg:row-span-2 lg:pr-6 lg:border-r lg:border-white/10">
+          <AvatarUpload
+            avatar={profile.profileImageUrl}
+            onAvatarChange={handleAvatarChange}
+          />
+        </div>
 
         <ProfileForm profile={profile} onChange={handleFieldChange} />
 
-        <motion.div {...pageSectionMotion(2)}>
+        <motion.div className="lg:col-start-2" {...pageSectionMotion(2)}>
           <AccountActions
             onSave={handleSave}
             onDelete={handleDelete}

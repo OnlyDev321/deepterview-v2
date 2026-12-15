@@ -12,7 +12,7 @@ const AnalyticsHeader = ({
 }: AnalyticsHeaderProps) => {
   const { t } = useTranslation();
   return (
-    <div className="mb-8 sm:mb-10 flex flex-col-reverse items-start justify-between gap-5 sm:flex-row sm:items-center">
+    <div className="mb-8 sm:mb-10 flex flex-col-reverse items-start justify-between gap-5 sm:flex-row sm:items-center sm:pr-6">
       <div className="min-w-0 space-y-3 sm:space-y-4">
         <span className="text-xs tracking-wide text-[#cebdff] font-semibold">
           {t("analytics.session_label")}
@@ -35,7 +35,7 @@ const AnalyticsHeader = ({
       <div
         role="img"
         aria-label={`${t("analytics.score_label")}: ${score} / 100`}
-        className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center"
+        className="relative w-24 h-24 sm:w-28 sm:h-28 sm:translate-y-3 shrink-0 flex items-center justify-center"
       >
         <svg viewBox="0 0 128 128" aria-hidden="true" className="w-full h-full -rotate-90">
           <circle

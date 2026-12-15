@@ -27,7 +27,13 @@ const InterviewTimeline = ({ qaPairs, onNavigateToAnalysis }: InterviewTimelineP
             </div>
           </div>
 
-          <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-7 border border-[#494454]/15 space-y-6">
+          <div
+            className={`bg-[#191c1f] p-5 sm:p-7 border-y border-r border-l-2 border-white/5 border-l-[#cebdff]/30 space-y-6 ${
+              index % 2 === 0
+                ? "rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl"
+                : "rounded-tl-2xl rounded-tr-3xl rounded-br-xl rounded-bl-3xl"
+            }`}
+          >
             {/* Header / Tags */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex flex-wrap gap-2">

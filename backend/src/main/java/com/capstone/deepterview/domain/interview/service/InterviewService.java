@@ -32,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -44,6 +45,7 @@ import java.util.stream.Collectors;
 public class InterviewService {
 	private static final int BANK_REUSE_MIN_POOL_SIZE = 8;
 	private static final int PAST_QUESTION_HISTORY_LIMIT = 40;
+	private static final int MAX_RESUME_FILES = 3;
 
 	private final InterviewSessionRepository interviewSessionRepository;
 	private final QuestionRepository questionRepository;
@@ -57,18 +59,11 @@ public class InterviewService {
 	private final TransactionTemplate transactionTemplate;
 
 	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request) {
-		return createSession(userId, request, null);
+		return createSession(userId, request, List.of());
 	}
 
-	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request, MultipartFile resume) {
-		String resumeText = null;
-		if (resume != null && !resume.isEmpty()) {
-			try {
-				resumeText = DocumentParser.extractText(resume);
-			} catch (IOException | IllegalArgumentException e) {
-				throw new CustomException(ErrorCode.VALIDATION_ERROR, "이력서 파일 파싱에 실패했습니다: " + e.getMessage());
-			}
-		}
+	public CreateSessionResponse createSession(Long userId, CreateSessionRequest request, List<MultipartFile> resumes) {
+		String resumeText = extractResumeContent(resumes);
 
 		final String finalResumeText = resumeText;
 
@@ -197,6 +192,49 @@ public class InterviewService {
 			List<QuestionResponse> questionResponses = List.of(QuestionResponse.from(initialQuestion));
 			return CreateSessionResponse.of(session, questionResponses);
 		});
+	}
+
+	private String extractResumeContent(List<MultipartFile> resumes) {
+		if (resumes == null || resumes.isEmpty()) {
+			return null;
+		}
+		if (resumes.size() > MAX_RESUME_FILES) {
+			throw new CustomException(
+					ErrorCode.VALIDATION_ERROR,
+					"최대 " + MAX_RESUME_FILES + "개의 이력서 파일만 업로드할 수 있습니다.");
+		}
+
+		List<String> sections = new ArrayList<>();
+		for (int i = 0; i < resumes.size(); i++) {
+			MultipartFile resume = resumes.get(i);
+			if (resume == null || resume.isEmpty()) {
+				continue;
+			}
+
+			try {
+				String name = resumeSectionName(resume.getOriginalFilename(), i + 1);
+				String content = DocumentParser.extractText(resume);
+				sections.add("[Resume: " + name + "]\n" + content);
+			} catch (IOException | IllegalArgumentException e) {
+				throw new CustomException(
+						ErrorCode.VALIDATION_ERROR,
+						"이력서 파일 파싱에 실패했습니다: " + e.getMessage());
+			}
+		}
+
+		return sections.isEmpty() ? null : String.join("\n\n", sections);
+	}
+
+	private String resumeSectionName(String originalFilename, int index) {
+		if (originalFilename == null || originalFilename.isBlank()) {
+			return "Resume " + index;
+		}
+
+		String normalized = originalFilename.replace('\\', '/');
+		String name = normalized.substring(normalized.lastIndexOf('/') + 1)
+				.replaceAll("[\\p{Cntrl}]+", " ")
+				.trim();
+		return name.isEmpty() ? "Resume " + index : name;
 	}
 
 	@Transactional(readOnly = true)

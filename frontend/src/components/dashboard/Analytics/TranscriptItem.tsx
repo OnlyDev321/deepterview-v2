@@ -5,7 +5,7 @@ import type { TranscriptItemProps } from "../../../types/types";
 const TranscriptItem = ({ pair }: TranscriptItemProps) => {
   const { t } = useTranslation();
   return (
-    <article className="bg-[#191c1f]/60 rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-[#494454]/15 space-y-6 sm:space-y-8">
+    <article className="bg-[#191c1f]/70 rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl p-5 sm:p-7 border-l-2 border-l-[#cebdff]/35 border-y border-r border-white/5 space-y-6 sm:space-y-8">
       {/* Interviewer Section */}
       <div className="space-y-2 mt-2">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-1 -mt-2">

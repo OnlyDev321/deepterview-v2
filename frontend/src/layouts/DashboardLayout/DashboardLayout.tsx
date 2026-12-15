@@ -1,3 +1,4 @@
+import { ChevronRight, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import InterviewSetupCard from "../../components/dashboard/home/InterviewSetupCard";
 import DocumentsCard from "../../components/dashboard/home/DocumentsCard";
@@ -33,6 +34,7 @@ const DashboardLayout = () => {
   const handleCreateSession = async () => {
     if (isCreating) return;
     if (!jobCategoryId) {
+      setCreateError(false);
       setPositionError(true);
       return;
     }
@@ -51,8 +53,8 @@ const DashboardLayout = () => {
         interviewerStyle,
       };
 
-      const resumeFile = objective && objective.length > 0 ? objective[0] : undefined;
-      const data = await sessionService.createSession(requestPayload, resumeFile);
+      const resumeFiles = objective && objective.length > 0 ? objective : undefined;
+      const data = await sessionService.createSession(requestPayload, resumeFiles);
 
       if (data && data.sessionId) {
         invalidateSessionList();
@@ -86,7 +88,7 @@ const DashboardLayout = () => {
       {/* Configuration Grid */}
       <motion.div
         {...pageSectionMotion(1)}
-        className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5"
+        className="grid grid-cols-1 xl:grid-cols-2 items-start gap-4 sm:gap-5"
       >
         <InterviewSetupCard
           totalQuestions={totalQuestions}
@@ -96,9 +98,7 @@ const DashboardLayout = () => {
           sessionType={sessionType}
           answerLanguage={answerLanguage}
           interviewerStyle={interviewerStyle}
-          isCreating={isCreating}
           positionError={positionError}
-          submitError={createError ? t("analytics.error_generic") : null}
           onSubmitSession={handleCreateSession}
           setTotalQuestions={setTotalQuestions}
           setCareerYears={setCareerYears}
@@ -110,6 +110,27 @@ const DashboardLayout = () => {
         />
         <DocumentsCard objective={objective} setObjective={setObjective} />
       </motion.div>
+
+      <div className="mt-7 flex flex-col items-center gap-3">
+        {createError && (
+          <p role="alert" aria-live="polite" className="max-w-xl text-center text-sm font-medium text-red-300">
+            {t("analytics.error_generic")}
+          </p>
+        )}
+        <button
+          type="submit"
+          form="session-setup-form"
+          disabled={isCreating}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px_14px_14px_10px] bg-[#cebdff] px-6 py-3 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-56"
+        >
+          <span>{t("session_setup.start_session")}</span>
+          {isCreating ? (
+            <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <ChevronRight size={17} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </div>
   );
 };

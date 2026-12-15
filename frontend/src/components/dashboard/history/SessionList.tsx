@@ -38,9 +38,9 @@ const SessionList = ({
               }}
               aria-pressed={selectedSessionId === session.id}
               onClick={() => onSelectSession(session.id)}
-              className={`w-full shrink-0 text-left p-4 sm:p-5 rounded-2xl transition-colors duration-200 border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] ${
+              className={`w-full shrink-0 text-left p-4 sm:p-5 rounded-tl-2xl rounded-tr-3xl rounded-br-2xl rounded-bl-xl transition-colors duration-200 border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] ${
                 selectedSessionId === session.id
-                  ? "bg-[#cebdff]/10 border-[#cebdff]/30"
+                  ? "bg-[#cebdff]/10 border-[#cebdff]/30 border-l-2 border-l-[#cebdff]/60"
                   : "bg-[#191c1f]/40 border-transparent hover:bg-[#191c1f] hover:border-[#494454]/20"
               }`}
             >

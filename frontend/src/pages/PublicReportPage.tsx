@@ -155,10 +155,10 @@ const PublicReportPage = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl p-5 sm:p-7 space-y-4"
+          className="bg-[#191c1f] rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-2xl p-5 sm:p-7 border-l-2 border-l-[#cebdff]/50 border-y border-r border-white/5 space-y-4"
         >
           <div className="flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs tracking-wide text-[#cbc3d7]/70 font-semibold mb-1">
                 {t("public.session_label")}
               </p>
@@ -170,9 +170,9 @@ const PublicReportPage = () => {
               </p>
             </div>
             {session.status === "COMPLETED" ? (
-              <CheckCircle2 size={28} className="text-emerald-400 shrink-0" />
+              <CheckCircle2 size={28} aria-hidden="true" className="text-emerald-400 shrink-0" />
             ) : (
-              <XCircle size={28} className="text-red-400 shrink-0" />
+              <XCircle size={28} aria-hidden="true" className="text-red-400 shrink-0" />
             )}
           </div>
 
@@ -189,7 +189,7 @@ const PublicReportPage = () => {
               })}
             </div>
             {session.startedAt && (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/80">
+              <div className="flex items-center gap-2 pl-3 border-l border-[#494454]/40 text-xs text-[#cbc3d7]/80">
                 {new Date(session.startedAt).toLocaleString(localeStr, {
                   year: "numeric",
                   month: "long",
@@ -214,7 +214,7 @@ const PublicReportPage = () => {
           </h2>
 
           {session.questions.length === 0 ? (
-            <div className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl p-6 flex flex-col items-center gap-3">
+            <div className="bg-[#191c1f] rounded-tl-2xl rounded-tr-3xl rounded-br-2xl rounded-bl-xl p-6 flex flex-col items-center gap-3">
               <AlertCircle size={24} aria-hidden="true" className="text-[#cbc3d7]/50" />
               <p className="text-sm text-[#cbc3d7]/75">
                 {t("public.no_questions")}
@@ -229,7 +229,11 @@ const PublicReportPage = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 + idx * 0.05 }}
-                  className="bg-[#191c1f] border border-[#494454]/20 rounded-xl overflow-hidden"
+                  className={`bg-[#191c1f] border-y border-white/5 overflow-hidden ${
+                    idx % 2 === 0
+                      ? "rounded-tl-2xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl md:mr-6"
+                      : "rounded-tl-2xl rounded-tr-2xl rounded-br-xl rounded-bl-3xl md:ml-6"
+                  }`}
                 >
                   <button
                     type="button"

@@ -16,7 +16,7 @@ const HeroSection = () => {
 
   return (
     <section
-      className="relative flex w-full max-w-[1024px] flex-col items-center gap-6 px-6 text-center sm:gap-7"
+      className="relative flex w-full max-w-[1024px] flex-col items-center gap-6 px-6 text-center sm:gap-7 lg:items-start lg:text-left"
       aria-labelledby="hero-heading"
     >
       <div className="flex flex-col items-center gap-0">
@@ -33,7 +33,7 @@ const HeroSection = () => {
         {t("landing.hero_desc")}
       </p>
 
-      <div className="flex w-full flex-col items-center justify-center gap-3 pt-1 sm:flex-row">
+      <div className="flex w-full flex-col items-center justify-center gap-3 pt-1 sm:flex-row lg:justify-start">
         <button
           type="button"
           className="w-full rounded-xl bg-[#cebdff] px-6 py-3.5 text-sm font-semibold text-[#381385] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] sm:w-auto cursor-pointer"

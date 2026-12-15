@@ -489,7 +489,7 @@ const Transcript = memo(
     const countdownSec = Math.max(1, Math.ceil(loop.silenceRemainingMs / 1000));
 
     return (
-      <div className="flex flex-col h-[52vh] min-h-[340px] lg:flex-1 lg:h-full lg:min-h-0 bg-[#191c1f] rounded-2xl border border-white/[0.07] overflow-hidden">
+      <div className="flex flex-col h-[52vh] min-h-[340px] lg:flex-1 lg:h-full lg:min-h-0 bg-[#191c1f] rounded-[1.2rem_2rem_1.2rem_2rem] border border-white/[0.07] overflow-hidden">
         {/* Header bar */}
         <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-white/5 bg-[#15181c]">
           <div className="flex items-center gap-2 min-w-0">

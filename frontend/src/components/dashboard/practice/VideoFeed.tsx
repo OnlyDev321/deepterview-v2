@@ -293,7 +293,7 @@ const VideoFeed = memo(
       };
 
       return (
-        <div className="relative w-full aspect-video max-h-[26vh] sm:max-h-[30vh] lg:max-h-none lg:aspect-auto lg:h-full lg:flex-1 lg:min-h-0 rounded-2xl overflow-hidden bg-[#111417] border border-white/[0.08]">
+        <div className="relative w-full aspect-video max-h-[26vh] sm:max-h-[30vh] lg:max-h-none lg:aspect-auto lg:h-full lg:flex-1 lg:min-h-0 rounded-[1.8rem_1.1rem_2rem_1.3rem] overflow-hidden bg-[#111417] border border-white/[0.08]">
           <video
             ref={ref}
             autoPlay

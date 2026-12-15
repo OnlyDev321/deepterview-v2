@@ -597,21 +597,21 @@ const PracticeRoomContent = () => {
             />
 
             {/* Mobile/Tablet Compact Live Metrics Strip */}
-            <div className="lg:hidden mt-2 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <div className="lg:hidden mt-2 flex flex-wrap items-center gap-1.5 sm:gap-2">
               {compactMetrics.map((metric) => (
                 <div
                   key={metric.key}
                   title={metric.label}
-                  className="bg-[#191c1f]/90 border border-white/5 rounded-xl px-2 py-1.5 text-center min-w-0"
+                  className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/[0.07] bg-[#191c1f]/90 px-3 py-1.5 text-left"
                 >
-                  <p className="text-[0.7rem] text-[#cbc3d7]/75 font-medium truncate">
+                  <span className="max-w-24 truncate text-[0.68rem] font-medium text-[#cbc3d7]/75">
                     {metric.label}
-                  </p>
-                  <p
-                    className={`text-xs sm:text-sm font-mono font-black leading-tight mt-0.5 truncate ${metric.color}`}
+                  </span>
+                  <span
+                    className={`shrink-0 text-xs font-semibold tabular-nums ${metric.color}`}
                   >
                     {metric.value}
-                  </p>
+                  </span>
                 </div>
               ))}
             </div>

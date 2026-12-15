@@ -77,7 +77,7 @@ const EmotionAnalysis = ({
   };
 
   return (
-    <section className="bg-[#191c1f] rounded-2xl p-4 sm:p-5 border border-white/[0.07] flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+    <section className="bg-[#191c1f] rounded-[1.8rem_1.15rem_2rem_1.25rem] p-4 sm:p-5 border border-white/[0.07] flex-1 h-full min-h-0 flex flex-col overflow-hidden">
       <h4 className="text-sm text-[#cbc3d7] font-medium mb-3 xl:mb-4">
         {t("emotion.title")}
       </h4>

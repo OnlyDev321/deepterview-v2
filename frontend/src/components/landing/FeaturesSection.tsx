@@ -42,10 +42,10 @@ const FeaturesSection = () => {
         <div className="hidden h-px w-32 shrink-0 bg-[rgba(255,255,255,0.1)] lg:block" />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-[minmax(340px,auto)_auto] lg:gap-5">
-        <article className="flex min-h-[340px] flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111417] p-6 sm:p-8 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-7 md:grid-cols-2 lg:grid-cols-12 lg:gap-y-8">
+        <article className="flex flex-col justify-between border-t border-white/[0.08] py-5 md:col-span-1 lg:col-span-7 lg:min-h-[300px] lg:pr-10">
           <div className="space-y-5">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-[#cebdff]/10">
+            <div className="flex size-10 items-center justify-center border-l-2 border-[#cebdff]/60">
               <img src={iconEye} alt="" className="h-5 w-7 object-contain" />
             </div>
             <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#e1e2e7] sm:text-2xl">
@@ -57,9 +57,9 @@ const FeaturesSection = () => {
           </div>
         </article>
 
-        <article className="flex min-h-[340px] flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#111417] p-6 sm:p-8 lg:col-span-2">
+        <article className="flex flex-col justify-between rounded-[24px_24px_10px_24px] bg-[#111417] p-5 sm:p-7 md:col-span-1 lg:col-span-5 lg:min-h-[300px]">
           <div className="space-y-5">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-[#7bd0ff]/10">
+            <div className="flex size-10 items-center justify-center border-l-2 border-[#7bd0ff]/60">
               <img
                 src={iconPeople}
                 alt=""
@@ -78,7 +78,7 @@ const FeaturesSection = () => {
               {PERSONA_PILLS.map((pill) => (
                 <div
                   key={pill.name}
-                  className="flex min-w-0 items-center gap-2.5 rounded-lg border border-white/[0.07] bg-[#191c1f] px-3 py-2 text-xs"
+                  className="flex min-w-0 items-center gap-2.5 rounded-md border border-white/[0.07] bg-[#191c1f]/70 px-3 py-2 text-xs"
                 >
                   <span className={`size-2 rounded-full shrink-0 ${pill.dot}`} />
                   <span className="font-bold text-[#e1e2e7] shrink-0">
@@ -93,7 +93,7 @@ const FeaturesSection = () => {
           </div>
         </article>
 
-        <article className="relative min-h-[200px] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111417] p-6 lg:col-span-1">
+        <article className="relative border-t border-white/[0.08] pt-5 md:col-span-1 lg:col-span-3">
           <img
             src={iconLightning}
             alt=""
@@ -107,7 +107,7 @@ const FeaturesSection = () => {
           </p>
         </article>
 
-        <article className="relative min-h-[200px] overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111417] p-6 lg:col-span-1">
+        <article className="relative border-t border-white/[0.08] pt-5 md:col-span-1 lg:col-span-3">
           <img src={iconChart} alt="" className="mb-4 h-6 w-6 object-contain" />
           <h3 className="text-lg font-semibold text-[#e1e2e7]">
             {t("features.card4_title")}
@@ -117,7 +117,7 @@ const FeaturesSection = () => {
           </p>
         </article>
 
-        <article className="flex min-h-[200px] items-center gap-5 rounded-2xl border border-white/[0.07] bg-[#111417] p-6 lg:col-span-2">
+        <article className="flex min-h-[180px] items-center gap-5 border-t border-white/[0.08] pt-5 md:col-span-2 lg:col-span-6">
           <div className="min-w-0 flex-1 space-y-2">
             <h3 className="text-lg font-semibold text-[#e1e2e7]">
               {t("features.card5_title")}

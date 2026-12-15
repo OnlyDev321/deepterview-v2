@@ -126,7 +126,7 @@ const AnalyticsLayout = () => {
       {/* 1. Sidebar Question Switcher */}
       {sessionQuestions.length > 0 && (
         <motion.div
-          className="w-full xl:w-80 shrink-0 bg-[#191c1f] border border-white/5 rounded-2xl p-4 sm:p-5 h-fit"
+          className="w-full xl:w-80 xl:sticky xl:top-24 xl:self-start shrink-0 bg-[#191c1f] rounded-tl-3xl rounded-tr-xl rounded-br-3xl rounded-bl-2xl p-4 sm:p-5 border-l-2 border-l-[#cebdff]/35 border-y border-r border-white/5 h-fit"
           {...pageHeaderMotion}
         >
           {/* Comeback Button */}
@@ -264,7 +264,7 @@ const AnalyticsLayout = () => {
             )}
 
             {/* Header & Question Context */}
-            <div className="bg-[#191c1f] border border-white/5 rounded-2xl p-5 sm:p-7 space-y-5">
+            <div className="bg-[#191c1f] rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-2xl p-5 sm:p-7 border-l-2 border-l-[#cebdff]/50 border-y border-r border-white/5 space-y-5">
               <div>
                 <span className="text-xs tracking-wide text-[#cebdff] font-semibold">
                   AI deep learning analysis
@@ -358,13 +358,13 @@ const AnalyticsLayout = () => {
             <div
               className={
                 analysis.speechAnalysis && analysis.nonverbalAnalysis
-                  ? "grid grid-cols-1 md:grid-cols-2 gap-8"
-                  : "grid grid-cols-1 gap-8"
+                  ? "grid grid-cols-1 md:grid-cols-2 gap-6 xl:gap-8"
+                  : "grid grid-cols-1 gap-6 xl:gap-8"
               }
             >
               {/* verbal / speech analytics */}
               {analysis.speechAnalysis && (
-              <div className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6">
+              <div className="bg-[#191c1f]/80 rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl p-5 sm:p-7 border border-white/5 space-y-6">
                 <div className="flex items-center gap-3">
                   <Volume2 size={20} className="text-[#7bd0ff]" />
                   <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
@@ -530,7 +530,7 @@ const AnalyticsLayout = () => {
 
               {/* nonverbal / facial analytics */}
               {analysis.nonverbalAnalysis && (
-                <div className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6">
+                <div className={`${analysis.speechAnalysis ? "md:translate-y-4" : ""} bg-[#16191c] rounded-tl-2xl rounded-tr-3xl rounded-br-xl rounded-bl-2xl p-5 sm:p-7 border-l-2 border-l-[#7bd0ff]/40 border-y border-r border-white/5 space-y-6`}>
                   <div className="flex items-center gap-3">
                     <Smile size={20} className="text-[#cebdff]" />
                     <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
@@ -668,7 +668,7 @@ const AnalyticsLayout = () => {
             {/* STAR Structural competency card */}
             {analysis.starAnalysis && (
               <motion.div
-                className="bg-[#191c1f] border border-white/5 rounded-2xl p-5 sm:p-7 space-y-6"
+                className="bg-[#1a1b1f] rounded-tl-2xl rounded-tr-3xl rounded-br-2xl rounded-bl-3xl p-5 sm:p-7 border-y border-r border-l-2 border-white/5 border-l-[#cebdff]/45 space-y-6"
                 {...pageSectionMotion(2)}
               >
                 <div className="flex justify-between items-center border-b border-white/5 pb-4">
@@ -781,7 +781,7 @@ const AnalyticsLayout = () => {
             {/* AI Coaching & Follow-up questions */}
             {analysis.llmFeedback && (
               <motion.div
-                className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6"
+                className="bg-[#191c1f]/80 rounded-tl-3xl rounded-tr-2xl rounded-br-xl rounded-bl-3xl p-5 sm:p-7 border-t border-r border-b border-white/5 space-y-6"
                 {...pageSectionMotion(3)}
               >
                 <div className="flex items-center gap-3 border-b border-white/5 pb-4">

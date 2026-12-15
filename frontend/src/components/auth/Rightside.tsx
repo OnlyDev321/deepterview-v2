@@ -146,7 +146,7 @@ const Rightside = () => {
   };
 
   return (
-    <section className="w-full md:w-1/2 bg-background flex items-center justify-center px-6 py-7 md:px-10 md:py-6 lg:px-16 relative">
+    <section className="relative flex w-full items-center justify-center bg-background px-6 py-7 md:w-1/2 md:px-10 md:py-6 lg:px-16">
       <div className="w-full max-w-md">
         <div className="mb-5">
           <h2 className="text-2xl font-semibold tracking-[-0.025em] text-on-background mb-1.5 sm:text-3xl">
@@ -162,17 +162,17 @@ const Rightside = () => {
         {/* Tab Switcher */}
         <div
           role="tablist"
-          className="flex bg-surface-container-lowest p-1 rounded-xl mb-5 border border-white/[0.07]"
+          className="mb-5 flex border-b border-white/[0.1]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "login"}
             onClick={() => handleTabChange("login")}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`flex-1 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeTab === "login"
-                ? "bg-surface-container-high text-primary"
-                : "text-on-surface-variant/60 hover:text-on-background"
+                ? "border-primary text-primary"
+                : "border-transparent text-on-surface-variant/60 hover:text-on-background"
             }`}
           >
             {t("auth.tab_login")}
@@ -182,10 +182,10 @@ const Rightside = () => {
             role="tab"
             aria-selected={activeTab === "register"}
             onClick={() => handleTabChange("register")}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`flex-1 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               activeTab === "register"
-                ? "bg-surface-container-high text-primary"
-                : "text-on-surface-variant/60 hover:text-on-background"
+                ? "border-primary text-primary"
+                : "border-transparent text-on-surface-variant/60 hover:text-on-background"
             }`}
           >
             {t("auth.tab_register")}

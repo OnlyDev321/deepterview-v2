@@ -18,7 +18,7 @@ const ProfileForm = ({ profile, onChange }: ProfileFormProps) => {
           value={profile.name}
           onChange={(e) => onChange("name", e.target.value)}
           placeholder={t("myinfo.name_placeholder")}
-          className="w-full bg-[#111417] border border-[#494454]/25 rounded-xl py-3.5 px-4 sm:px-5 text-[#e1e2e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:border-[#cebdff]/40 transition-colors"
+          className="w-full bg-[#111417] border border-transparent hover:border-white/10 rounded-xl py-3.5 px-4 sm:px-5 text-[#e1e2e7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:border-[#cebdff]/50 transition-colors"
         />
       </div>
 
@@ -33,7 +33,7 @@ const ProfileForm = ({ profile, onChange }: ProfileFormProps) => {
           type={isSocialLogin ? "email" : "text"}
           value={isSocialLogin ? profile.email : profile.loginId}
           disabled
-          className="w-full bg-[#111417] border border-[#494454]/25 rounded-xl py-3.5 px-4 sm:px-5 text-[#cbc3d7]/70 opacity-75 cursor-not-allowed outline-none"
+          className="w-full bg-[#111417] border border-transparent rounded-xl py-3.5 px-4 sm:px-5 text-[#cbc3d7]/70 opacity-75 cursor-not-allowed outline-none"
         />
       </div>
 
@@ -49,7 +49,7 @@ const ProfileForm = ({ profile, onChange }: ProfileFormProps) => {
           onChange={(e) => onChange("bio", e.target.value)}
           placeholder={t("myinfo.bio_placeholder")}
           rows={6}
-          className="w-full bg-[#111417] border border-[#494454]/25 rounded-xl py-3.5 px-4 sm:px-5 text-[#e1e2e7] leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:border-[#cebdff]/40 transition-colors resize-y"
+          className="w-full bg-[#111417] border border-transparent hover:border-white/10 rounded-xl py-3.5 px-4 sm:px-5 text-[#e1e2e7] leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:border-[#cebdff]/50 transition-colors resize-y"
         />
       </div>
     </div>

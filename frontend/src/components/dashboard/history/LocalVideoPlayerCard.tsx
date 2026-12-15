@@ -210,7 +210,7 @@ export const LocalVideoPlayerCard = ({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-        className="mt-6 bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-[#494454]/15"
+        className="mt-6 xl:ml-6 xl:mr-2 bg-[#171a1d] rounded-2xl sm:rounded-tr-3xl sm:rounded-bl-3xl sm:rounded-tl-xl sm:rounded-br-xl p-5 sm:p-7 border-y border-white/5"
       >
         <div className="flex flex-wrap items-center gap-3">
           <div className="size-11 rounded-2xl bg-[#cebdff]/10 border border-[#cebdff]/20 flex items-center justify-center shrink-0">
@@ -345,7 +345,7 @@ export const LocalVideoPlayerCard = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-      className="mt-6 bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-[#494454]/15 space-y-5"
+      className="mt-6 xl:ml-6 xl:mr-2 bg-[#171a1d] rounded-2xl sm:rounded-tr-3xl sm:rounded-bl-3xl sm:rounded-tl-xl sm:rounded-br-xl p-5 sm:p-7 border-y border-white/5 space-y-5"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

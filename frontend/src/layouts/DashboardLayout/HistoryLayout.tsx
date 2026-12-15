@@ -1080,7 +1080,7 @@ const HistoryLayout = () => {
         </div>
       ) : (
         <motion.div
-          className="flex flex-col xl:flex-row gap-10"
+          className="flex flex-col xl:flex-row gap-8 xl:gap-10"
           {...pageSectionMotion(1)}
         >
           {/* Left Sidebar - Sticky Session List */}
@@ -1289,10 +1289,10 @@ const HistoryLayout = () => {
                 {/* Session AI Qualitative Summaries (If report exists) */}
                 {activeReport && (
                   <motion.div
-                    className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8"
+                    className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8 mt-8"
                     {...pageSectionMotion(1)}
                   >
-                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-2xl p-5 sm:p-7 border border-[#9b7fed]/20">
+                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-tl-3xl rounded-tr-xl rounded-br-3xl rounded-bl-2xl p-5 sm:p-7 border-l-2 border-l-[#9b7fed]/70 border-y border-r border-white/5">
                       <div className="flex items-center gap-3 mb-4">
                         <Sparkles size={20} className="text-[#cebdff]" />
                         <h4 className="text-[1rem] tracking-wide text-[#cebdff] font-black">
@@ -1304,7 +1304,7 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-emerald-400">
+                    <div className="md:translate-y-2 bg-[#171a1d] rounded-tl-2xl rounded-tr-3xl rounded-br-2xl rounded-bl-xl p-5 sm:p-6 border-l-2 border-l-emerald-400/80">
                       <h4 className="text-[1rem] tracking-wide text-emerald-400 font-black mb-3">
                         {t("history.strengths_title")}
                       </h4>
@@ -1314,7 +1314,7 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-red-400">
+                    <div className="md:-translate-y-2 bg-[#1a1b1e] rounded-tl-3xl rounded-tr-2xl rounded-br-xl rounded-bl-2xl p-5 sm:p-6 border-l-2 border-l-red-400/80">
                       <h4 className="text-[1rem] tracking-wide text-red-400 font-black mb-3">
                         {t("history.weaknesses_title")}
                       </h4>
@@ -1324,7 +1324,7 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-blue-400">
+                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-tl-2xl rounded-tr-2xl rounded-br-3xl rounded-bl-xl p-5 sm:p-6 border-l-2 border-l-blue-400/80 border-y border-r border-white/5">
                       <h4 className="text-[1rem] tracking-wide text-blue-400 font-black mb-3">
                         {t("history.priorities_title")}
                       </h4>

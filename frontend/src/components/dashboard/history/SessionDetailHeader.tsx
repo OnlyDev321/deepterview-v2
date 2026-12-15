@@ -30,7 +30,7 @@ const SessionDetailHeader = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-      className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-[#494454]/15"
+      className="bg-[#191c1f] rounded-tl-3xl rounded-tr-2xl rounded-br-3xl rounded-bl-2xl p-5 sm:p-6 border-l-2 border-l-[#cebdff]/45 border-y border-r border-white/5"
     >
       {/* Tier 1: Score Circle + Full-Width Session Identity */}
       <div className="flex items-center gap-4 sm:gap-5 min-w-0">

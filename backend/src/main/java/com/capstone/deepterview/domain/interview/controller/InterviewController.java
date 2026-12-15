@@ -23,6 +23,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @Tag(name = "면접 세션 컨트롤러")
 @RestController
 @RequiredArgsConstructor
@@ -42,8 +44,8 @@ public class InterviewController {
 	public ApiResponse<CreateSessionResponse> createSessionMultipart(
 			@AuthenticationPrincipal UserPrincipal principal,
 			@RequestPart("request") @Valid CreateSessionRequest request,
-			@RequestPart(value = "resume", required = false) MultipartFile resume) {
-		return ApiResponse.success(interviewService.createSession(principal.getId(), request, resume));
+			@RequestPart(value = "resume", required = false) List<MultipartFile> resumes) {
+		return ApiResponse.success(interviewService.createSession(principal.getId(), request, resumes));
 	}
 
 	@GetMapping

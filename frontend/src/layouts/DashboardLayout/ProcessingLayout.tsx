@@ -213,7 +213,7 @@ const ProcessingLayout = () => {
                   !progress ||
                   progress.nonverbalAnalyzed > 0,
               )
-              .map((step) => {
+              .map((step, index) => {
               const isCompleted = progress
                 ? typeof progress[step.key] === "boolean"
                   ? progress[step.key] === true
@@ -226,7 +226,9 @@ const ProcessingLayout = () => {
                 <li
                   key={step.key}
                   aria-current={isActive ? "step" : undefined}
-                  className={`flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border transition-colors ${
+                  className={`flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-[1.35rem_1.05rem_1.8rem_1.2rem] border transition-colors ${
+                    index % 2 === 0 ? "sm:translate-x-0" : "sm:translate-x-1.5"
+                  } ${
                     isCompleted
                       ? "bg-[#cebdff]/[0.06] border-[#cebdff]/20"
                       : isActive
@@ -235,7 +237,7 @@ const ProcessingLayout = () => {
                   }`}
                 >
                   {/* Icon */}
-                  <div className={`shrink-0 size-9 sm:size-10 rounded-xl flex items-center justify-center transition-colors ${
+                  <div className={`shrink-0 size-9 sm:size-10 rounded-[0.85rem_1.15rem_0.75rem_1.1rem] flex items-center justify-center transition-colors ${
                     isCompleted
                       ? "bg-[#cebdff]/15 text-[#cebdff]"
                       : isActive

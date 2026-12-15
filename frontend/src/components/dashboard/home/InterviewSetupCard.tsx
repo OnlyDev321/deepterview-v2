@@ -1,8 +1,6 @@
 import {
   AlertCircle,
   ChevronDown,
-  ChevronRight,
-  Loader2,
   RefreshCw,
   Sliders,
 } from "lucide-react";
@@ -26,9 +24,7 @@ type InterviewSetupCardProps = {
   sessionType: SessionType;
   answerLanguage: AnswerLanguage;
   interviewerStyle: InterviewerStyle;
-  isCreating: boolean;
   positionError: boolean;
-  submitError: string | null;
   onSubmitSession: () => void | Promise<void>;
   setTotalQuestions: (m: number) => void;
   setCareerYears: (m: number) => void;
@@ -62,9 +58,7 @@ const InterviewSetupCard = ({
   jobCategoryId,
   answerLanguage,
   interviewerStyle,
-  isCreating,
   positionError,
-  submitError,
   onSubmitSession,
   setTotalQuestions,
   setCareerYears,
@@ -122,6 +116,7 @@ const InterviewSetupCard = ({
       </div>
 
       <form
+        id="session-setup-form"
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
@@ -291,27 +286,6 @@ const InterviewSetupCard = ({
           </div>
         </div>
 
-        <div className="flex flex-col items-start gap-3 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between">
-          {submitError ? (
-            <p role="alert" aria-live="polite" className="text-sm font-medium text-red-300">
-              {submitError}
-            </p>
-          ) : (
-            <span aria-hidden="true" />
-          )}
-          <button
-            type="submit"
-            disabled={isCreating}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#cebdff] px-5 py-3 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#191c1f] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-          >
-            <span>{t("session_setup.start_session")}</span>
-            {isCreating ? (
-              <Loader2 size={17} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <ChevronRight size={17} aria-hidden="true" />
-            )}
-          </button>
-        </div>
       </form>
     </motion.div>
   );

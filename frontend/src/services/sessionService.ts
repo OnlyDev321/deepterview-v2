@@ -32,15 +32,21 @@ export const sessionService = {
 
   createSession: async (
     request: CreateSessionRequest,
-    resumeFile?: File,
+    resumeFiles?: File | File[],
   ): Promise<CreateSessionResponse> => {
-    if (resumeFile) {
+    const files = resumeFiles
+      ? Array.isArray(resumeFiles)
+        ? resumeFiles
+        : [resumeFiles]
+      : [];
+
+    if (files.length > 0) {
       const formData = new FormData();
       formData.append(
         "request",
         new Blob([JSON.stringify(request)], { type: "application/json" })
       );
-      formData.append("resume", resumeFile);
+      files.forEach((file) => formData.append("resume", file));
 
       const res = await api.post<ApiResponse<CreateSessionResponse>>(
         "/api/v1/sessions",

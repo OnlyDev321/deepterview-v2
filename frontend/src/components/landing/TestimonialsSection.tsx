@@ -90,13 +90,13 @@ const TestimonialsSection = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-3">
         {reviews.map((review) => (
           <button
             type="button"
             key={review.id}
             onClick={() => setSelectedReviewId(review.id)}
-            className="text-left rounded-2xl border border-white/[0.07] bg-[#111417] p-5 transition-colors hover:border-[#cebdff]/25 hover:bg-[#191c1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a]"
+            className="rounded-tr-[22px] border-t border-white/[0.1] bg-transparent px-2 py-5 text-left transition-colors hover:bg-white/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] sm:py-6"
           >
             <div className="flex items-center gap-3 mb-4">
               <div className="size-10 rounded-full bg-[#323539] flex items-center justify-center overflow-hidden shrink-0">
