@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import type { NavKey } from "../types/index";
 import { useLocation } from "react-router-dom";
 import {
+  ArrowLeft,
   Bell,
   LogOut,
   User,
@@ -410,8 +411,8 @@ const Header = ({
 
   return (
     <header className="sticky top-0 z-50 h-16 w-full shrink-0 border-b border-[rgba(206,189,255,0.1)] bg-[rgba(2,6,23,0.6)] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] backdrop-blur-[32px]">
-      <div className="relative flex h-full w-full items-center justify-between px-6 sm:px-8">
-        <div className="flex items-center gap-3">
+      <div className="relative flex h-full w-full items-center justify-between gap-2 px-4 sm:px-8">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {isDashBoardPage && (
             <button
               onClick={onToggleSidebar}
@@ -426,7 +427,7 @@ const Header = ({
             disabled={isPracticeFlow}
             aria-disabled={isPracticeFlow || undefined}
             title={isPracticeFlow ? t("sidebar.locked_in_practice") : undefined}
-            className={`text-xl font-bold tracking-tight text-[#cebdff] transition-opacity ${
+            className={`text-lg sm:text-xl font-bold tracking-tight text-[#cebdff] whitespace-nowrap transition-opacity ${
               isPracticeFlow
                 ? "opacity-60 cursor-not-allowed"
                 : "cursor-pointer"
@@ -470,9 +471,9 @@ const Header = ({
             </a>
           </nav>
         )}
-        {(isLandingPage || isSignInPage) && (
+        {isLandingPage && (
           <div className="flex items-center gap-6">
-            {isLogged && isLandingPage ? (
+            {isLogged ? (
               <div className="relative group">
                 <div
                   className="absolute inset-0 rounded-full bg-purple-500 opacity-40 blur-xl group-hover:opacity-60 transition-opacity"
@@ -525,6 +526,20 @@ const Header = ({
               </>
             )}
           </div>
+        )}
+        {isSignInPage && (
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs sm:px-3.5 sm:text-sm font-medium text-[#cbc3d7] transition hover:border-[#cebdff]/30 hover:bg-white/[0.07] hover:text-white cursor-pointer"
+          >
+            <ArrowLeft
+              size={15}
+              aria-hidden="true"
+              className="shrink-0 transition-transform group-hover:-translate-x-0.5"
+            />
+            <span>{t("header.back_to_home")}</span>
+          </button>
         )}
         {isDashBoardPage && (
           <div className="flex items-center gap-4">

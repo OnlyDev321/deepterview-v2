@@ -37,7 +37,7 @@ const LanguageSwitcher = () => {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((p) => !p)}
-        className="flex items-center gap-1.5 p-2 rounded-xl hover:bg-white/10 transition cursor-pointer text-[#94A3B8] hover:text-white"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1.5 py-2 sm:p-2 rounded-xl hover:bg-white/10 transition cursor-pointer text-[#94A3B8] hover:text-white"
       >
         <Languages size={16} />
         <span className="text-xs font-medium">{current.label}</span>

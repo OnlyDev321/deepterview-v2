@@ -146,9 +146,9 @@ const Rightside = () => {
   };
 
   return (
-    <section className="w-full md:w-1/2 bg-background flex items-center justify-center p-6 md:p-12 lg:p-20 relative">
+    <section className="w-full md:w-1/2 bg-background flex items-center justify-center px-6 py-8 md:px-12 md:py-8 lg:px-16 relative">
       <div className="w-full max-w-md">
-        <div className="mb-10">
+        <div className="mb-7">
           <h2 className="text-3xl font-bold text-on-background mb-2">
             {isRegister ? t("auth.welcome_title_register") : t("auth.welcome_title_login")}
           </h2>
@@ -160,11 +160,16 @@ const Rightside = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-surface-container-lowest p-1.5 rounded-full mb-10 border border-white/5">
+        <div
+          role="tablist"
+          className="flex bg-surface-container-lowest p-1.5 rounded-full mb-7 border border-white/5"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "login"}
             onClick={() => handleTabChange("login")}
-            className={`flex-1 py-3 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
+            className={`flex-1 py-2.5 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
               activeTab === "login"
                 ? "bg-surface-container-high text-primary shadow-lg"
                 : "text-on-surface-variant/60 hover:text-on-background"
@@ -174,8 +179,10 @@ const Rightside = () => {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "register"}
             onClick={() => handleTabChange("register")}
-            className={`flex-1 py-3 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
+            className={`flex-1 py-2.5 px-6 rounded-full font-medium transition-all duration-300 cursor-pointer ${
               activeTab === "register"
                 ? "bg-surface-container-high text-primary shadow-lg"
                 : "text-on-surface-variant/60 hover:text-on-background"
@@ -188,7 +195,7 @@ const Rightside = () => {
         {/* Form */}
         <form
           key={activeTab}
-          className="space-y-6"
+          className="space-y-5"
           onSubmit={handleSubmit}
         >
           <div className="flex flex-col gap-2">
@@ -347,20 +354,6 @@ const Rightside = () => {
             )}
           </button>
         </form>
-
-        <div className="mt-12 text-center">
-          <p className="text-sm text-on-surface-variant/50">
-            {/* 조건부 렌더링: 현재 탭 상태에 따라 질문과 링크 텍스트가 바뀝니다. */}
-            {isRegister ? t("auth.prompt_has_account") : t("auth.prompt_no_account")}
-            <button
-              type="button"
-              onClick={() => handleTabChange(isRegister ? "login" : "register")}
-              className="text-primary font-semibold ml-1 hover:underline underline-offset-4 decoration-primary/30 cursor-pointer bg-transparent border-0 p-0"
-            >
-              {isRegister ? t("auth.link_login") : t("auth.link_register")}
-            </button>
-          </p>
-        </div>
       </div>
     </section>
   );

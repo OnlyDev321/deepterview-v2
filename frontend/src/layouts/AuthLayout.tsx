@@ -7,14 +7,14 @@ import { motion } from "motion/react";
 const AuthLayout = () => {
   return (
     <motion.div
-      className="bg-[#05070a] text-white min-h-screen"
+      className="bg-[#05070a] text-white min-h-screen flex flex-col"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
       <Header />
       <motion.main
-        className="flex-1 flex flex-col md:flex-row"
+        className="flex-1 flex flex-col md:flex-row md:min-h-[calc(100vh-4rem)]"
         initial={{ y: 30, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, delay: 0.2 }}
