@@ -111,7 +111,7 @@ const DashboardLayout = () => {
         <DocumentsCard objective={objective} setObjective={setObjective} />
       </motion.div>
 
-      <div className="mt-7 flex flex-col items-center gap-3 xl:mt-16">
+      <div className="mt-7 flex flex-col items-center gap-3 xl:mt-20">
         {createError && (
           <p role="alert" aria-live="polite" className="max-w-xl text-center text-sm font-medium text-red-300">
             {t("analytics.error_generic")}

@@ -94,13 +94,13 @@ const MockUiSection = () => {
                       "linear-gradient(90deg, #c4b5fd, #a78bfa, #7bd0ff, #22d3ee, #a5b4fc, #c4b5fd)",
                     backgroundSize: "220% 100%",
                     animation:
-                      "mock-void-gradient 6s linear infinite, mock-void-width 5.6s ease-in-out infinite",
+                      "mock-void-gradient 5s linear infinite, mock-void-width 4.8s ease-in-out infinite",
                   }}
                 >
                   <div
                     className="mock-void-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-linear-to-r from-transparent via-white/40 to-transparent"
                     style={{
-                      animation: "mock-void-sheen 5.2s ease-in-out infinite",
+                      animation: "mock-void-sheen 4.5s ease-in-out infinite",
                     }}
                   />
                 </div>
@@ -143,31 +143,31 @@ const MockUiSection = () => {
                       h: "h-16",
                       bg: "bg-[rgba(206,189,255,0.2)]",
                       delay: "0ms",
-                      duration: "5.2s",
+                      duration: "4.6s",
                     },
                     {
                       h: "h-24",
                       bg: "bg-[rgba(206,189,255,0.4)]",
                       delay: "180ms",
-                      duration: "5.2s",
+                      duration: "4.6s",
                     },
                     {
                       h: "h-full",
                       bg: "bg-[#cebdff]",
                       delay: "90ms",
-                      duration: "5.2s",
+                      duration: "4.6s",
                     },
                     {
                       h: "h-[85px]",
                       bg: "bg-[rgba(123,208,255,0.4)]",
                       delay: "260ms",
-                      duration: "5.2s",
+                      duration: "4.6s",
                     },
                     {
                       h: "h-[43px]",
                       bg: "bg-[rgba(123,208,255,0.2)]",
                       delay: "320ms",
-                      duration: "5.2s",
+                      duration: "4.6s",
                     },
                   ] as const
                 ).map((bar, i) => (
