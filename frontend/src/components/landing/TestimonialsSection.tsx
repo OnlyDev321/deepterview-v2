@@ -68,21 +68,20 @@ const TestimonialsSection = () => {
   };
 
   return (
-    <section className="flex w-full max-w-[1280px] flex-col gap-9 scroll-mt-24 px-6 pt-4 sm:gap-10">
+    <section className="flex w-full max-w-[1280px] flex-col gap-12 scroll-mt-24 px-6 pt-8">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-xl space-y-4">
-          <h2 className="text-3xl font-semibold leading-[1.14] tracking-[-0.035em] text-[#cebdff] sm:text-4xl">
-            {t("review.title")}
+          <h2 className="text-3xl font-bold tracking-[-0.025em] text-[#e1e2e7] sm:text-4xl">
+            <span className="block leading-10 text-[#cebdff]">{t("review.title")}</span>
           </h2>
-          <p className="text-base leading-7 text-[#cbc3d7]">
+          <p className="text-base leading-[26px] text-[#cbc3d7]">
             {t("review.desc")}
           </p>
         </div>
         {isLogged && (
           <button
-            type="button"
             onClick={() => setShowWriteModal(true)}
-            className="flex items-center gap-2 rounded-xl bg-[#9b7fed] px-5 py-3 text-sm font-semibold text-white hover:bg-[#8a6fe0] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a]"
+            className="flex items-center gap-2 rounded-2xl bg-[#9B7FED] px-6 py-3 text-sm font-semibold text-white hover:bg-[#8a6fe0] transition-colors cursor-pointer"
           >
             <Plus size={18} />
             {t("review.write")}
@@ -90,13 +89,15 @@ const TestimonialsSection = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-3">
-        {reviews.map((review) => (
-          <button
-            type="button"
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {reviews.map((review, index) => (
+          <motion.button
             key={review.id}
             onClick={() => setSelectedReviewId(review.id)}
-            className="rounded-tr-[22px] border-t border-white/[0.1] bg-transparent px-2 py-5 text-left transition-colors hover:bg-white/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] sm:py-6"
+            className="text-left rounded-3xl border border-[rgba(255,255,255,0.05)] bg-[rgba(12,14,18,0.6)] p-6 backdrop-blur-[20px] hover:border-[#cebdff]/20 transition-all hover:bg-[rgba(12,14,18,0.8)]"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05, duration: 0.3 }}
           >
             <div className="flex items-center gap-3 mb-4">
               <div className="size-10 rounded-full bg-[#323539] flex items-center justify-center overflow-hidden shrink-0">
@@ -122,10 +123,10 @@ const TestimonialsSection = () => {
               {review.content}
             </p>
             <div className="flex items-center gap-1.5 mt-4 text-[#cbc3d7]/40">
-              <MessageCircle aria-hidden="true" size={14} />
+              <MessageCircle size={14} />
               <span className="text-xs">{review.commentCount}</span>
             </div>
-          </button>
+          </motion.button>
         ))}
       </div>
 
@@ -150,40 +151,34 @@ const TestimonialsSection = () => {
 
       {showWriteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            className="absolute inset-0 border-0 bg-black/70 p-0 cursor-default"
-            aria-label={t("review.write_cancel")}
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowWriteModal(false)}
           />
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="review-write-title"
-            className="relative z-10 w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#191c1f] p-5 sm:p-6"
-            initial={{ scale: 0.98, opacity: 0, y: 8 }}
+            className="relative z-10 w-full max-w-md rounded-3xl border border-[#494454]/20 bg-[#191c1f] p-6 shadow-xl"
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
           >
-            <h3 id="review-write-title" className="text-lg font-semibold text-[#e1e2e7] mb-4">{t("review.write_title")}</h3>
+            <h3 className="text-lg font-bold text-[#e1e2e7] mb-4">{t("review.write_title")}</h3>
             <textarea
               value={writeContent}
               onChange={(e) => setWriteContent(e.target.value)}
-              aria-label={t("review.write_placeholder")}
               placeholder={t("review.write_placeholder")}
               rows={6}
-              className="w-full bg-[#111417] border border-white/[0.08] rounded-xl py-3 px-4 text-sm text-[#e1e2e7] outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] resize-none"
+              className="w-full bg-[#111417] border border-[#494454]/20 rounded-2xl py-3 px-4 text-sm text-[#e1e2e7] outline-none focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all resize-none"
             />
             <div className="flex justify-end gap-3 mt-4">
               <button
                 onClick={() => setShowWriteModal(false)}
-                className="rounded-lg border border-white/[0.1] px-4 py-2.5 text-sm text-[#cbc3d7] hover:text-[#e1e2e7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
+                className="rounded-xl border border-[#494454]/20 px-5 py-2.5 text-sm text-[#cbc3d7] hover:text-[#e1e2e7] transition-colors"
               >
                 {t("review.write_cancel")}
               </button>
               <button
                 onClick={handleWriteReview}
                 disabled={!writeContent.trim() || submitting}
-                className="rounded-lg bg-[#9b7fed] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40 hover:bg-[#8a6fe0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
+                className="rounded-xl bg-[#9B7FED] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40 hover:bg-[#8a6fe0] transition-colors"
               >
                 {submitting ? t("review.write_submitting") : t("review.write_submit")}
               </button>

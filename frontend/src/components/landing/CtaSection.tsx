@@ -7,25 +7,33 @@ const CtaSection = () => {
 
   return (
     <section
-      className="relative w-full max-w-[1232px] px-4 pt-4 sm:px-6"
+      className="relative w-full max-w-[896px] px-6 pt-8"
       aria-labelledby="cta-heading"
     >
-      <div className="relative flex flex-col gap-7 overflow-hidden rounded-[28px_28px_12px_28px] border border-white/[0.08] bg-[#111417] px-6 py-8 text-left sm:px-9 sm:py-10 md:flex-row md:items-end md:justify-between lg:px-11">
-        <div className="max-w-3xl">
-          <h2
-            id="cta-heading"
-            className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#e1e2e7] sm:text-4xl"
-          >
-            {t("cta.heading")}
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-[#cbc3d7]">
-            {t("cta.desc")}
-          </p>
-        </div>
+      <div
+        className="pointer-events-none absolute inset-x-0 top-8 h-40 rounded-full bg-[rgba(206,189,255,0.05)] blur-[60px]"
+        aria-hidden
+      />
+
+      <div className="relative overflow-hidden rounded-[48px] border border-[rgba(255,255,255,0.05)] bg-[rgba(12,14,18,0.6)] px-8 py-14 text-center backdrop-blur-[20px] sm:px-16 sm:py-16">
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 size-32 rounded-full bg-[rgba(206,189,255,0.1)] blur-[20px]"
+          aria-hidden
+        />
+
+        <h2
+          id="cta-heading"
+          className="text-3xl font-bold tracking-[-0.025em] text-[#e1e2e7] sm:text-4xl md:text-5xl md:leading-[48px] md:tracking-[-1.2px]"
+        >
+          {t("cta.heading")}
+        </h2>
+        <p className="mx-auto mt-6 max-w-xl text-base font-light leading-6 tracking-[0.4px] text-[#cbc3d7]">
+          {t("cta.desc")}
+        </p>
         <button
           onClick={() => navigate("/signin")}
           type="button"
-          className="w-full shrink-0 cursor-pointer rounded-lg bg-[#cebdff] px-6 py-3.5 text-sm font-semibold text-[#381385] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111417] sm:w-auto"
+          className="mt-8 rounded-full bg-[rgba(206,189,255,0.8)] px-12 py-5 text-lg font-bold text-[#381385] transition hover:opacity-90 cursor-pointer"
         >
           {t("cta.button")}
         </button>

@@ -10,7 +10,13 @@ const LANGUAGES = [
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
-const LanguageSwitcher = () => {
+type LanguageSwitcherProps = {
+  restoredAppearance?: boolean;
+};
+
+const LanguageSwitcher = ({
+  restoredAppearance = false,
+}: LanguageSwitcherProps) => {
   const { i18n, t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -55,11 +61,17 @@ const LanguageSwitcher = () => {
         aria-label={t("header.change_language")}
         aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
-        className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[#cbc3d7]/70 transition-colors hover:bg-white/5 hover:text-white cursor-pointer"
+        className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 transition-colors hover:text-white cursor-pointer ${
+          restoredAppearance
+            ? "text-[#94A3B8] hover:bg-white/10"
+            : "text-[#cbc3d7]/70 hover:bg-white/5"
+        }`}
       >
         <Languages size={16} />
-        <span className="hidden text-xs font-medium sm:inline">{current.label}</span>
-        <span className="text-[0.65rem] font-semibold uppercase sm:hidden">
+        <span className="hidden text-xs font-medium sm:inline">
+          {current.label}
+        </span>
+        <span className="text-[0.65rem] font-semibold uppercase sm:hidden" aria-hidden="true">
           {current.code}
         </span>
       </button>
@@ -67,7 +79,11 @@ const LanguageSwitcher = () => {
         <div
           role="group"
           aria-label={t("header.change_language")}
-          className="absolute right-0 mt-1 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#111417] shadow-lg z-50"
+          className={`absolute right-0 mt-1 overflow-hidden rounded-xl border border-white/10 shadow-lg z-50 ${
+            restoredAppearance
+              ? "w-32 bg-[rgba(15,23,42,0.95)] backdrop-blur-md"
+              : "w-36 bg-[#111417]"
+          }`}
         >
           {LANGUAGES.map((lang) => (
             <button
@@ -75,7 +91,9 @@ const LanguageSwitcher = () => {
               type="button"
               aria-pressed={normalizedLang === lang.code}
               onClick={() => handleChange(lang.code)}
-              className={`min-h-10 w-full px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
+              className={`min-h-10 w-full px-4 py-2.5 text-left transition-colors cursor-pointer ${
+                restoredAppearance ? "text-xs" : "text-sm"
+              } ${
                 normalizedLang === lang.code
                   ? "text-[#cebdff] bg-white/5"
                   : "text-white hover:bg-white/10"

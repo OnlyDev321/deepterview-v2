@@ -62,6 +62,8 @@ const Header = ({
   const isLandingPage = location.pathname === "/";
   const isSignInPage = location.pathname === "/signin";
   const isDashBoardPage = location.pathname.startsWith("/dashboard");
+  const useRestoredPageChrome =
+    isLandingPage || location.pathname === "/dashboard/myinfo";
   const isPracticeFlow =
     location.pathname === "/dashboard/practice" ||
     location.pathname === "/dashboard/practice/processing";
@@ -405,7 +407,7 @@ const Header = ({
 
   const navLinkClass = (key: NavKey) => {
     const base =
-      "border-b pb-1.5 text-sm font-medium transition-colors";
+      "border-b-2 pb-1.5 text-sm font-medium tracking-wide transition-colors";
     if (activeNav === key) {
       return `${base} border-[#cebdff] text-[#cebdff]`;
     }
@@ -413,9 +415,23 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 h-16 w-full shrink-0 border-b border-white/5 bg-[#05070a]/95 backdrop-blur-xl">
-      <div className="relative flex h-full w-full items-center justify-between gap-2 px-4 sm:px-8">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header
+      className={`sticky top-0 z-50 h-16 w-full shrink-0 ${
+        useRestoredPageChrome
+          ? "border-b border-[rgba(206,189,255,0.1)] bg-[rgba(2,6,23,0.6)] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] backdrop-blur-[32px]"
+          : "border-b border-white/5 bg-[#05070a]/95 backdrop-blur-xl"
+      }`}
+    >
+      <div
+        className={`relative flex h-full w-full items-center justify-between ${
+          useRestoredPageChrome ? "px-6 sm:px-8" : "gap-2 px-4 sm:px-8"
+        }`}
+      >
+        <div
+          className={`flex items-center ${
+            useRestoredPageChrome ? "gap-3" : "min-w-0 gap-2 sm:gap-3"
+          }`}
+        >
           {isDashBoardPage && (
             <button
               onClick={onToggleSidebar}
@@ -430,7 +446,7 @@ const Header = ({
             disabled={isPracticeFlow}
             aria-disabled={isPracticeFlow || undefined}
             title={isPracticeFlow ? t("sidebar.locked_in_practice") : undefined}
-            className={`text-lg sm:text-xl font-bold tracking-tight text-[#cebdff] whitespace-nowrap transition-opacity ${
+            className={`${useRestoredPageChrome ? "text-xl" : "text-lg sm:text-xl whitespace-nowrap"} font-bold tracking-tight text-[#cebdff] transition-opacity ${
               isPracticeFlow
                 ? "opacity-60 cursor-not-allowed"
                 : "cursor-pointer"
@@ -443,7 +459,7 @@ const Header = ({
           >
             Deepterview
           </button>
-          <LanguageSwitcher />
+          <LanguageSwitcher restoredAppearance={useRestoredPageChrome} />
         </div>
 
         {isLandingPage && (
@@ -477,25 +493,30 @@ const Header = ({
         {isLandingPage && (
           <div className="flex shrink-0 items-center gap-2 sm:gap-6">
             {isLogged ? (
-              <button
-                type="button"
-                className={ghostNavigationButtonClass}
-                onMouseEnter={prefetchDashboardEntry}
-                onFocus={prefetchDashboardEntry}
-                onClick={() => navigate("/dashboard")}
-              >
-                {t("header.dashboard")}
-                <ChevronRight
-                  size={15}
-                  aria-hidden="true"
-                  className="shrink-0 transition-transform group-hover:translate-x-0.5"
+              <div className="relative group">
+                <div
+                  className="absolute inset-0 rounded-full bg-purple-500 opacity-40 blur-xl group-hover:opacity-60 transition-opacity"
+                  aria-hidden
                 />
-              </button>
+                <button
+                  type="button"
+                  className="relative z-10 flex items-center rounded-full bg-[rgba(155,127,237,0.8)] px-3 py-2.5 text-sm font-semibold text-[#31057e] transition-all hover:scale-105 hover:bg-[rgba(155,127,237,1)] active:scale-95 shadow-lg shadow-purple-500/20 cursor-pointer"
+                  onMouseEnter={prefetchDashboardEntry}
+                  onFocus={prefetchDashboardEntry}
+                  onClick={() => navigate("/dashboard")}
+                >
+                  {t("header.dashboard")}
+                  <ChevronRight
+                    size={16}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+              </div>
             ) : (
               <>
                 <button
                   type="button"
-                  className="whitespace-nowrap text-sm font-medium text-white transition hover:opacity-80 cursor-pointer"
+                  className="text-sm font-medium text-white transition hover:opacity-80 cursor-pointer"
                   onMouseEnter={() => prefetchRoute("/signin")}
                   onFocus={() => prefetchRoute("/signin")}
                   onClick={() =>
@@ -504,17 +525,23 @@ const Header = ({
                 >
                   {t("header.login")}
                 </button>
-                <button
-                  type="button"
-                  className="min-h-10 whitespace-nowrap rounded-full bg-[#cebdff] px-4 py-2 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d9ceff] cursor-pointer sm:px-5"
-                  onMouseEnter={() => prefetchRoute("/signin")}
-                  onFocus={() => prefetchRoute("/signin")}
-                  onClick={() =>
-                    navigate("/signin", { state: { tab: "register" } })
-                  }
-                >
-                  {t("header.signup")}
-                </button>
+                <div className="relative">
+                  <div
+                    className="absolute inset-0 rounded-full bg-purple-500 opacity-40 blur-xl"
+                    aria-hidden
+                  />
+                  <button
+                    type="button"
+                    className="relative z-10 rounded-full bg-[rgba(155,127,237,0.8)] px-4 py-2 text-sm font-medium text-[#31057e] transition hover:opacity-90 cursor-pointer sm:px-6"
+                    onMouseEnter={() => prefetchRoute("/signin")}
+                    onFocus={() => prefetchRoute("/signin")}
+                    onClick={() =>
+                      navigate("/signin", { state: { tab: "register" } })
+                    }
+                  >
+                    {t("header.signup")}
+                  </button>
+                </div>
               </>
             )}
           </div>
