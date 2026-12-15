@@ -93,6 +93,56 @@ html {
   }
 }
 
+@keyframes mock-void-gradient {
+  from {
+    background-position: 0% 50%;
+  }
+
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes mock-void-width {
+  0%,
+  100% {
+    width: 65%;
+  }
+
+  50% {
+    width: 67%;
+  }
+}
+
+@keyframes mock-void-sheen {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+
+  34% {
+    opacity: 0.55;
+  }
+
+  62%,
+  100% {
+    opacity: 0;
+    transform: translateX(350%);
+  }
+}
+
+@keyframes mock-emotion-wave {
+  0%,
+  100% {
+    transform: scaleY(0.96);
+  }
+
+  50% {
+    transform: scaleY(1.03);
+  }
+}
+
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid rgba(206, 189, 255, 0.9);
   outline-offset: 3px;

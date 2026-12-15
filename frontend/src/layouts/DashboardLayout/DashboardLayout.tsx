@@ -111,7 +111,7 @@ const DashboardLayout = () => {
         <DocumentsCard objective={objective} setObjective={setObjective} />
       </motion.div>
 
-      <div className="mt-7 flex flex-col items-center gap-3">
+      <div className="mt-7 flex flex-col items-center gap-3 xl:mt-16">
         {createError && (
           <p role="alert" aria-live="polite" className="max-w-xl text-center text-sm font-medium text-red-300">
             {t("analytics.error_generic")}
@@ -121,7 +121,7 @@ const DashboardLayout = () => {
           type="submit"
           form="session-setup-form"
           disabled={isCreating}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px_14px_14px_10px] bg-[#cebdff] px-6 py-3 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-56"
+          className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px_14px_14px_10px] bg-[#cebdff] px-6 py-3 text-sm font-semibold text-[#31057e] transition-colors hover:bg-[#d8ccff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-56"
         >
           <span>{t("session_setup.start_session")}</span>
           {isCreating ? (
