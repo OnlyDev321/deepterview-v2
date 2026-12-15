@@ -3,22 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Deepterview v2 · System Architecture</title>
+  <title>Deepterview v2 · Architecture Atlas</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Deepterview Dark Editorial Palette ─────────────────────────── */
     :root {
-      --color-paper:      #111417;
-      --color-paper-2:    #191c1f;
-      --color-ink:        #e1e2e7;
-      --color-muted:      #cbc3d7;
-      --color-soft:       #9d96ad;
-      --color-rule:       rgba(225, 226, 231, 0.12);
-      --color-accent:     #cebdff;
-      --color-link:       #7bd0ff;
-      --font-sans:        'Inter', system-ui, sans-serif;
-      --font-serif:       'Instrument Serif', serif;
-      --font-mono:        'Geist Mono', ui-monospace, monospace;
+      --color-paper:       #111417;
+      --color-paper-2:     #191c1f;
+      --color-surface:     #22262b;
+      --color-ink:         #e1e2e7;
+      --color-muted:       #cbc3d7;
+      --color-soft:        #9d96ad;
+      --color-rule:        rgba(225, 226, 231, 0.12);
+      --color-rule-strong: rgba(225, 226, 231, 0.24);
+      --color-accent:      #cebdff;
+      --color-accent-tint: rgba(206, 189, 255, 0.10);
+      --color-link:        #7bd0ff;
+      --color-link-tint:   rgba(123, 208, 255, 0.10);
+      --font-sans:         'Inter', system-ui, sans-serif;
+      --font-serif:        'Instrument Serif', serif;
+      --font-mono:         'Geist Mono', ui-monospace, monospace;
     }
 
     body {
@@ -26,18 +32,25 @@
       background: var(--color-paper);
       color: var(--color-ink);
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 2rem;
+      padding: 2.5rem 1.75rem 3.5rem;
+      line-height: 1.5;
     }
 
-    .frame { max-width: 1200px; width: 100%; min-width: 0; }
-    .diagram-container { width: 100%; overflow-x: auto; }
+    .frame {
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────────── */
+    .atlas-header {
+      margin-bottom: 1.75rem;
+    }
 
     .eyebrow {
       font-family: var(--font-mono);
-      font-size: 0.66rem;
+      font-size: 0.68rem;
       font-weight: 500;
       letter-spacing: 0.18em;
       text-transform: uppercase;
@@ -47,25 +60,493 @@
 
     h1 {
       font-family: var(--font-serif);
-      font-size: clamp(1.6rem, 2.4vw + 0.75rem, 2.15rem);
+      font-size: clamp(1.75rem, 2.6vw + 0.85rem, 2.35rem);
       font-weight: 400;
       letter-spacing: -0.02em;
-      line-height: 1.15;
+      line-height: 1.12;
       color: var(--color-ink);
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.55rem;
     }
 
     .subtitle {
-      font-family: var(--font-sans);
-      font-size: 0.9rem;
-      font-weight: 400;
+      font-size: 0.92rem;
       color: var(--color-muted);
+      max-width: 84ch;
+    }
+
+    /* ── Tab Bar (Progressive Enhancement) ───────────────────────────── */
+    .tab-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
       margin-bottom: 1.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .tabs-ready .tab-bar {
+      display: flex;
+    }
+
+    .tab-list {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tab-btn,
+    .tab-all-btn {
+      appearance: none;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--color-muted);
+      background: transparent;
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 0.48rem 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .tab-btn:hover,
+    .tab-all-btn:hover {
+      color: var(--color-ink);
+      border-color: var(--color-rule-strong);
+    }
+
+    .tab-btn:focus-visible,
+    .tab-all-btn:focus-visible,
+    .drill-btn:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    .tab-btn[aria-selected="true"],
+    .tab-all-btn[aria-pressed="true"] {
+      color: var(--color-ink);
+      background: var(--color-accent-tint);
+      border-color: var(--color-accent);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--color-soft);
+      padding: 0.08rem 0.35rem;
+      border: 1px solid var(--color-rule);
+      border-radius: 3px;
+    }
+
+    .tab-btn[aria-selected="true"] .tab-count {
+      color: var(--color-accent);
+      border-color: rgba(206, 189, 255, 0.45);
+    }
+
+    /* ── Panels ──────────────────────────────────────────────────────── */
+    .tab-panel {
+      display: block;
+      margin-bottom: 3rem;
+    }
+
+    .tabs-ready .tab-panel {
+      display: none;
+      margin-bottom: 0;
+    }
+
+    .tabs-ready .tab-panel.is-active,
+    .tabs-ready[data-tabs-mode="all"] .tab-panel {
+      display: block;
+    }
+
+    .tabs-ready[data-tabs-mode="all"] .tab-panel {
+      margin-bottom: 3rem;
+      padding-bottom: 2.5rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .tabs-ready[data-tabs-mode="all"] .tab-panel:last-of-type {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 1.55rem;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: var(--color-ink);
+    }
+
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-soft);
+    }
+
+    .panel-summary {
+      font-size: 0.88rem;
+      color: var(--color-muted);
+      margin-bottom: 1.25rem;
+      max-width: 88ch;
+    }
+
+    /* ── Diagram Container ───────────────────────────────────────────── */
+    .diagram-container {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 1.5rem;
+    }
+
+    .diagram-container svg {
+      width: 100%;
+      min-width: 1200px;
+      display: block;
+    }
+
+    .diagram-container svg.svg-1240 {
+      min-width: 1240px;
+    }
+
+    /* ── Editorial Spec Cards (Varied Widths, Zero Shadow) ───────────── */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .spec-grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 1.15rem 1.25rem;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-dot.accent { background: var(--color-accent); }
+    .card-dot.link   { background: var(--color-link); }
+    .card-dot.ink    { background: var(--color-ink); }
+    .card-dot.muted  { background: var(--color-muted); }
+
+    .card h3 {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      white-space: nowrap;
+    }
+
+    .card ul {
+      list-style: none;
+      font-size: 0.81rem;
+      color: var(--color-muted);
+    }
+
+    .card li {
+      position: relative;
+      padding-left: 0.9rem;
+      margin-bottom: 0.38rem;
+    }
+
+    .card li:last-child { margin-bottom: 0; }
+
+    .card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: var(--color-soft);
+      font-size: 0.74rem;
+    }
+
+    .card code,
+    .spec-table code,
+    .flow-strip code {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--color-ink);
+      background: var(--color-surface);
+      padding: 0.08rem 0.32rem;
+      border-radius: 3px;
+    }
+
+    .card code {
+      overflow-wrap: anywhere;
+    }
+
+    .spec-table td:first-child code {
+      white-space: nowrap;
+    }
+
+    .drill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .drill-btn {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-link);
+      background: var(--color-link-tint);
+      border: 1px solid rgba(123, 208, 255, 0.25);
+      border-radius: 4px;
+      padding: 0.3rem 0.58rem;
+      cursor: pointer;
+      transition: border-color 140ms ease;
+    }
+
+    .drill-btn:hover {
+      border-color: var(--color-link);
+    }
+
+    .flow-strip {
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 0.85rem 1.15rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.8rem;
+      color: var(--color-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.5rem;
+    }
+
+    .flow-strip .card-tag {
+      margin-right: 0.4rem;
+      color: var(--color-accent);
+    }
+
+    /* ── Structured Technical Tables (Routes / API / DB / Env Vars) ──── */
+    .spec-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--color-paper-2);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      margin-bottom: 1.25rem;
+    }
+
+    .spec-table-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1.15rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .spec-table-caption h3 {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+      min-width: 720px;
+    }
+
+    .spec-table th {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      text-align: left;
+      padding: 0.62rem 1.15rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .spec-table td {
+      padding: 0.58rem 1.15rem;
+      border-bottom: 1px solid var(--color-rule);
+      color: var(--color-muted);
+      vertical-align: top;
+    }
+
+    .spec-table td.nowrap {
+      white-space: nowrap;
+    }
+
+    .spec-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .group-row td {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-accent);
+      background: rgba(206, 189, 255, 0.04);
+      padding: 0.48rem 1.15rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      padding: 0.09rem 0.36rem;
+      border-radius: 3px;
+      border: 1px solid var(--color-rule-strong);
+      color: var(--color-ink);
+      white-space: nowrap;
+    }
+
+    .badge.req {
+      color: var(--color-accent);
+      border-color: rgba(206, 189, 255, 0.55);
+      background: var(--color-accent-tint);
+    }
+
+    .badge.pub {
+      color: var(--color-link);
+      border-color: rgba(123, 208, 255, 0.45);
+      background: var(--color-link-tint);
+    }
+
+    .badge.opt {
+      color: var(--color-soft);
+    }
+
+    /* ── Typed Column Dictionary Chips (100% Zero-Truncation Catalog) ── */
+    .shared-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.75rem;
+      padding: 0.68rem 1.15rem;
+      border-bottom: 1px solid var(--color-rule);
+      background: rgba(123, 208, 255, 0.05);
+      font-size: 0.77rem;
+      color: var(--color-muted);
+    }
+
+    .table-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+    }
+
+    .col-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.34rem;
+    }
+
+    .col-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.32rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.16rem 0.44rem;
+      border-radius: 4px;
+      border: 1px solid var(--color-rule);
+      background: var(--color-surface);
+      color: var(--color-ink);
+      white-space: nowrap;
+    }
+
+    .col-type {
+      color: var(--color-soft);
+      font-size: 0.67rem;
+    }
+
+    .col-flag {
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--color-accent);
+    }
+
+    .col-flag.fk {
+      color: var(--color-link);
+    }
+
+    .col-flag.nn {
+      color: var(--color-muted);
+      font-weight: 500;
+    }
+
+    /* ── Footer & Noscript ───────────────────────────────────────────── */
+    noscript p {
+      margin-bottom: 1.25rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--color-soft);
     }
 
     .colophon {
-      margin-top: 1.5rem;
-      padding-top: 0.85rem;
+      margin-top: 2rem;
+      padding-top: 0.9rem;
       border-top: 1px solid var(--color-rule);
       display: flex;
       flex-wrap: wrap;
@@ -76,237 +557,2143 @@
       color: var(--color-soft);
     }
 
-    svg { width: 100%; min-width: 1200px; display: block; }
+    @media (max-width: 900px) {
+      .spec-grid,
+      .spec-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
     @media print {
-      .diagram-container { overflow-x: visible; }
-      svg { min-width: 0; }
+      body { padding: 1rem; }
+      .tab-bar, .drill-row { display: none !important; }
+      .tab-panel { display: block !important; break-inside: avoid; margin-bottom: 2rem; }
+      .diagram-container, .spec-table-wrap { overflow-x: visible; }
+      .diagram-container svg,
+      .diagram-container svg.svg-1240 { min-width: 0; }
     }
   </style>
 </head>
 <body>
-  <div class="frame">
-    <p class="eyebrow">Architecture · Deepterview v2 · Living Diagram</p>
-    <h1>Deepterview v2 Production Architecture</h1>
-    <p class="subtitle">Browser-side MediaPipe, Web Speech (TTS/STT), and local IndexedDB 720p recording on Vercel at deepterview.me connected to Spring Boot 3.5 at api.deepterview.me, MySQL 8.0, and SSU FactChat on Railway.</p>
+  <main class="frame" data-tabs-root data-tab-default="overview">
+    <header class="atlas-header">
+      <p class="eyebrow">Architecture Atlas · Deepterview v2 · Living Blueprint</p>
+      <h1>Deepterview v2 Production Architecture</h1>
+      <p class="subtitle">Zero-video-upload AI mock interview platform: React 19 SPA with browser-side MediaPipe Face HUD, hands-free voice loop, and local 720p IndexedDB recording on Vercel at deepterview.me connected to Spring Boot 3.5 at api.deepterview.me, MySQL 8.0 (17 JPA tables), SSU FactChat LLM, and Google Cloud TTS on Railway.</p>
+    </header>
 
-    <div class="diagram-container">
-      <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deepterview-architecture-title deepterview-architecture-desc">
-        <title id="deepterview-architecture-title">Deepterview v2 Production Architecture</title>
-        <desc id="deepterview-architecture-desc">System architecture showing the candidate browser and React 19 SPA on deepterview.me (with MediaPipe Face HUD, hands-free Web Speech TTS/STT, and local-only IndexedDB 720p video storage) communicating over HTTPS with the Spring Boot API on api.deepterview.me, backed by MySQL 8.0, persistent avatar storage, Google and Kakao OAuth2, and the SSU FactChat LLM gateway.</desc>
-        <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
-          </marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
-          </marker>
-          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
-          </marker>
-        </defs>
+    <noscript><p>JavaScript is disabled. All five architecture views (Overview, Frontend, Backend, Database, Cloud &amp; Config) are displayed in sequence below.</p></noscript>
 
-        <!-- Clean Deepterview obsidian paper -->
-        <rect width="100%" height="100%" fill="#111417"/>
+    <nav class="tab-bar" data-tab-bar aria-label="Architecture views">
+      <div class="tab-list" role="tablist" aria-label="Architecture layers">
+        <button type="button" class="tab-btn" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab-target="overview">
+          <span>Overview</span>
+          <span class="tab-count">9 nodes</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-frontend" aria-selected="false" aria-controls="panel-frontend" tabindex="-1" data-tab-target="frontend">
+          <span>Frontend</span>
+          <span class="tab-count">React 19</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-backend" aria-selected="false" aria-controls="panel-backend" tabindex="-1" data-tab-target="backend">
+          <span>Backend</span>
+          <span class="tab-count">7 domains</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-database" aria-selected="false" aria-controls="panel-database" tabindex="-1" data-tab-target="database">
+          <span>Database</span>
+          <span class="tab-count">17 tables</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-cloud" aria-selected="false" aria-controls="panel-cloud" tabindex="-1" data-tab-target="cloud">
+          <span>Cloud &amp; Config</span>
+          <span class="tab-count">26 vars</span>
+        </button>
+      </div>
+      <button type="button" class="tab-all-btn" data-tab-all aria-pressed="false">All Views</button>
+    </nav>
 
-        <!-- ZONES (drawn first, behind arrows and nodes) -->
-        <!-- Zone 1: Client & Edge -->
-        <rect x="40" y="40" width="264" height="448" rx="8"
-              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
-        <rect x="56" y="44" width="184" height="12" rx="2" fill="#15181b"/>
-        <text x="148" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.14em">CLIENT · VERCEL</text>
+    <!-- ════════════════════════════════════════════════════════════════
+         TAB 1: OVERVIEW
+         ════════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel is-active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" data-tab-panel="overview">
+      <div class="panel-head">
+        <h2 class="panel-title">System Overview</h2>
+        <span class="panel-meta">Architecture · 9 nodes · 3 zones · deepterview.me ↔ api.deepterview.me</span>
+      </div>
+      <p class="panel-summary">End-to-end production topology linking browser-side vision/voice/video engines with stateless Spring Boot APIs, MySQL persistence, LLM feedback, and neural TTS.</p>
 
-        <!-- Zone 2: Railway API -->
-        <rect x="424" y="40" width="296" height="448" rx="8"
-              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
-        <rect x="440" y="44" width="212" height="12" rx="2" fill="#15181b"/>
-        <text x="546" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.14em">RAILWAY · SPRING API</text>
+      <div class="diagram-container">
+        <svg viewBox="0 0 1200 660" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dt-ov-title dt-ov-desc">
+          <title id="dt-ov-title">Deepterview v2 Production Architecture</title>
+          <desc id="dt-ov-desc">System overview showing Candidate Browser and React 19 SPA on Vercel communicating over HTTPS with Security and OAuth2 and the Interview and Eval Core on Railway, backed by Google and Kakao OAuth2, MySQL 8.0 with 17 tables, SSU FactChat Gateway, Google Cloud TTS Chirp 3, and Railway Volume avatar storage.</desc>
+          <defs>
+            <marker id="dt-ov-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+            </marker>
+            <marker id="dt-ov-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+            </marker>
+            <marker id="dt-ov-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
+            </marker>
+          </defs>
 
-        <!-- Zone 3: Data & External Services -->
-        <rect x="864" y="40" width="296" height="448" rx="8"
-              fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
-        <rect x="880" y="44" width="144" height="12" rx="2" fill="#15181b"/>
-        <text x="952" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.14em">DATA &amp; EXTERNAL</text>
+          <rect width="100%" height="100%" fill="#111417"/>
 
-        <!-- CONNECTORS (drawn before nodes, 100% orthogonal & zero crossings) -->
-        <!-- C1: Candidate Browser -> React 19 SPA -->
-        <line x1="172" y1="184" x2="172" y2="320" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+          <!-- Zones -->
+          <rect x="40" y="40" width="264" height="508" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="56" y="44" width="144" height="12" rx="2" fill="#15181b"/>
+          <text x="128" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CLIENT · VERCEL</text>
 
-        <!-- C2: Candidate Browser -> Security & OAuth2 -->
-        <line x1="284" y1="144" x2="444" y2="144" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+          <rect x="424" y="40" width="296" height="508" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="440" y="44" width="176" height="12" rx="2" fill="#15181b"/>
+          <text x="528" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">RAILWAY · SPRING API</text>
 
-        <!-- C3: React 19 SPA -> Interview & Eval Core (primary flow) -->
-        <line x1="284" y1="360" x2="444" y2="360" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect x="864" y="40" width="296" height="508" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="880" y="44" width="144" height="12" rx="2" fill="#15181b"/>
+          <text x="952" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DATA &amp; EXTERNAL</text>
 
-        <!-- C4: Security & OAuth2 -> Interview & Eval Core -->
-        <line x1="572" y1="184" x2="572" y2="320" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <!-- Connectors (10 total, orthogonal, zero crossings) -->
+          <line x1="172" y1="192" x2="172" y2="340" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-ov-arrow-link)"/>
+          <line x1="284" y1="152" x2="444" y2="152" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-ov-arrow-link)"/>
+          <line x1="284" y1="380" x2="444" y2="380" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-ov-arrow-accent)"/>
+          <line x1="572" y1="192" x2="572" y2="340" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-ov-arrow)"/>
+          <path d="M 700,128 H 752 Q 760,128 760,120 Q 760,112 768,112 H 884" fill="none" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-ov-arrow-link)"/>
+          <line x1="700" y1="180" x2="884" y2="180" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-ov-arrow)"/>
+          <path d="M 700,352 H 744 Q 752,352 752,344 V 228 Q 752,220 760,220 H 884" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-ov-arrow)"/>
+          <path d="M 700,368 H 768 Q 776,368 776,360 V 304 Q 776,296 784,296 H 884" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-ov-arrow-accent)"/>
+          <line x1="700" y1="388" x2="884" y2="388" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-ov-arrow-link)"/>
+          <path d="M 700,408 H 744 Q 752,408 752,416 V 468 Q 752,476 760,476 H 884" fill="none" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#dt-ov-arrow)"/>
 
-        <!-- C5: Security & OAuth2 -> Google / Kakao OAuth2 -->
-        <line x1="700" y1="116" x2="884" y2="116" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+          <!-- Labels -->
+          <rect x="180" y="260" width="68" height="12" rx="2" fill="#15181b"/>
+          <text x="214" y="269" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LOAD SPA</text>
 
-        <!-- C6: Security & OAuth2 -> MySQL 8.0 -->
-        <path d="M 700,164 H 752 Q 760,164 760,172 V 196 Q 760,204 768,204 H 884"
-              fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="316" y="132" width="96" height="12" rx="2" fill="#111417"/>
+          <text x="364" y="141" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OAUTH2 / JWT</text>
 
-        <!-- C7: Interview & Eval Core -> MySQL 8.0 -->
-        <path d="M 700,340 H 752 Q 760,340 760,332 V 248 Q 760,240 768,240 H 884"
-              fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <rect x="320" y="360" width="88" height="12" rx="2" fill="#111417"/>
+          <text x="364" y="369" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REST + TTS</text>
 
-        <!-- C8: Interview & Eval Core -> SSU FactChat Gateway (primary AI flow) -->
-        <path d="M 700,360 H 788 Q 796,360 796,352 V 332 Q 796,324 804,324 H 884"
-              fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect x="580" y="260" width="88" height="12" rx="2" fill="#15181b"/>
+          <text x="624" y="269" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AUTH CONTEXT</text>
 
-        <!-- C9: Interview & Eval Core -> Avatar Storage (static volume) -->
-        <path d="M 700,380 H 752 Q 760,380 760,388 V 420 Q 760,428 768,428 H 884"
-              fill="none" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+          <rect x="768" y="92" width="96" height="12" rx="2" fill="#111417"/>
+          <text x="816" y="101" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">OIDC CALLBACK</text>
 
-        <!-- ARROW LABELS (opaque paper mask, 8px gap from connector stroke, all <= 14 chars) -->
-        <!-- Label C1 -->
-        <rect x="180" y="244" width="68" height="12" rx="2" fill="#15181b"/>
-        <text x="214" y="253" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">LOAD SPA</text>
+          <rect x="752" y="160" width="80" height="12" rx="2" fill="#111417"/>
+          <text x="792" y="169" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TOKEN HASH</text>
 
-        <!-- Label C2 -->
-        <rect x="316" y="124" width="96" height="12" rx="2" fill="#111417"/>
-        <text x="364" y="133" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">OAUTH2 / JWT</text>
+          <rect x="764" y="200" width="72" height="12" rx="2" fill="#111417"/>
+          <text x="800" y="209" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">JPA / SQL</text>
 
-        <!-- Label C3 -->
-        <rect x="312" y="340" width="104" height="12" rx="2" fill="#111417"/>
-        <text x="364" y="349" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">REST + METRICS</text>
+          <rect x="792" y="276" width="64" height="12" rx="2" fill="#111417"/>
+          <text x="824" y="285" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CHAT LLM</text>
 
-        <!-- Label C4 -->
-        <rect x="580" y="244" width="88" height="12" rx="2" fill="#15181b"/>
-        <text x="624" y="253" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">AUTH CONTEXT</text>
+          <rect x="792" y="368" width="72" height="12" rx="2" fill="#111417"/>
+          <text x="828" y="377" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TTS SYNTH</text>
 
-        <!-- Label C5 -->
-        <rect x="740" y="96" width="104" height="12" rx="2" fill="#111417"/>
-        <text x="792" y="105" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">OIDC CALLBACK</text>
+          <rect x="772" y="456" width="64" height="12" rx="2" fill="#111417"/>
+          <text x="804" y="465" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AVATARS</text>
 
-        <!-- Label C6 -->
-        <rect x="776" y="184" width="80" height="12" rx="2" fill="#111417"/>
-        <text x="816" y="193" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">TOKEN HASH</text>
+          <!-- Nodes (9 total) -->
+          <rect x="60" y="112" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="112" width="224" height="80" rx="6" fill="rgba(203,195,215,0.10)" stroke="#9d96ad" stroke-width="1"/>
+          <rect x="68" y="120" width="36" height="12" rx="2" fill="transparent" stroke="rgba(157,150,173,0.45)" stroke-width="0.8"/>
+          <text x="86" y="129" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+          <text x="172" y="154" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Candidate Browser</text>
+          <text x="172" y="172" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MediaPipe · VAD · STT</text>
 
-        <!-- Label C7 -->
-        <rect x="780" y="220" width="72" height="12" rx="2" fill="#111417"/>
-        <text x="816" y="229" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">JPA / SQL</text>
+          <rect x="60" y="340" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="340" width="224" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="68" y="348" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="90" y="357" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VERCEL</text>
+          <text x="172" y="382" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">React 19 SPA</text>
+          <text x="172" y="400" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · IDB 720p</text>
 
-        <!-- Label C8 -->
-        <rect x="804" y="304" width="60" height="12" rx="2" fill="#111417"/>
-        <text x="834" y="313" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">CHAT LLM</text>
+          <rect x="444" y="112" width="256" height="80" rx="6" fill="#111417"/>
+          <rect x="444" y="112" width="256" height="80" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="452" y="120" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="470" y="129" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+          <text x="572" y="154" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Security &amp; OAuth2</text>
+          <text x="572" y="172" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">JWT · Signed Cookie · CORS</text>
 
-        <!-- Label C9 -->
-        <rect x="784" y="408" width="64" height="12" rx="2" fill="#111417"/>
-        <text x="816" y="417" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace"
-              text-anchor="middle" letter-spacing="0.06em">AVATARS</text>
+          <rect x="444" y="340" width="256" height="80" rx="6" fill="#111417"/>
+          <rect x="444" y="340" width="256" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="452" y="348" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="470" y="357" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+          <text x="572" y="382" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Interview &amp; Eval Core</text>
+          <text x="572" y="400" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">api.deepterview.me · Boot 3.5</text>
 
-        <!-- NODES (8 total <= 9 budget; opaque paper mask + styled box) -->
-        <!-- Node 1: Candidate Browser (input) -->
-        <rect x="60" y="104" width="224" height="80" rx="6" fill="#111417"/>
-        <rect x="60" y="104" width="224" height="80" rx="6" fill="rgba(203,195,215,0.10)" stroke="#9d96ad" stroke-width="1"/>
-        <rect x="68" y="112" width="36" height="12" rx="2" fill="transparent" stroke="rgba(157,150,173,0.45)" stroke-width="0.8"/>
-        <text x="86" y="121" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
-        <text x="172" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Candidate Browser</text>
-        <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">MediaPipe · TTS/STT · Mic VAD</text>
+          <rect x="884" y="72" width="256" height="76" rx="6" fill="#111417"/>
+          <rect x="884" y="72" width="256" height="76" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="892" y="80" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="910" y="89" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OIDC</text>
+          <text x="1012" y="112" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Google / Kakao OAuth2</text>
+          <text x="1012" y="130" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">One-Time Code Exchange</text>
 
-        <!-- Node 2: React 19 SPA (edge/external) -->
-        <rect x="60" y="320" width="224" height="80" rx="6" fill="#111417"/>
-        <rect x="60" y="320" width="224" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
-        <rect x="68" y="328" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
-        <text x="90" y="337" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VERCEL</text>
-        <text x="172" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">React 19 SPA</text>
-        <text x="172" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">deepterview.me · IndexedDB 720p</text>
+          <rect x="884" y="164" width="256" height="76" rx="6" fill="#111417"/>
+          <rect x="884" y="164" width="256" height="76" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="892" y="172" width="28" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="906" y="181" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+          <text x="1012" y="204" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">MySQL 8.0</text>
+          <text x="1012" y="222" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway · 17 JPA Tables</text>
 
-        <!-- Node 3: Security & OAuth2 (backend) -->
-        <rect x="444" y="104" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="444" y="104" width="256" height="80" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
-        <rect x="452" y="112" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
-        <text x="470" y="121" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
-        <text x="572" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Security &amp; OAuth2</text>
-        <text x="572" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">JWT · Signed Cookie · CORS</text>
+          <rect x="884" y="256" width="256" height="76" rx="6" fill="#111417"/>
+          <rect x="884" y="256" width="256" height="76" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="892" y="264" width="32" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="908" y="273" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+          <text x="1012" y="296" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">SSU FactChat Gateway</text>
+          <text x="1012" y="314" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI API · claude-haiku-5-5</text>
 
-        <!-- Node 4: Interview & Eval Core (focal accent #1) -->
-        <rect x="444" y="320" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="444" y="320" width="256" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
-        <rect x="452" y="328" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
-        <text x="470" y="337" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
-        <text x="572" y="362" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Interview &amp; Eval Core</text>
-        <text x="572" y="380" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">api.deepterview.me · Spring Boot 3.5</text>
+          <rect x="884" y="348" width="256" height="76" rx="6" fill="#111417"/>
+          <rect x="884" y="348" width="256" height="76" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="892" y="356" width="32" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="908" y="365" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TTS</text>
+          <text x="1012" y="388" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Google Cloud TTS</text>
+          <text x="1012" y="406" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Chirp 3 HD · Neural2 Fallback</text>
 
-        <!-- Node 5: Google / Kakao OAuth2 (external) -->
-        <rect x="884" y="76" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="884" y="76" width="256" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
-        <rect x="892" y="84" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
-        <text x="910" y="93" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OIDC</text>
-        <text x="1012" y="118" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Google / Kakao OAuth2</text>
-        <text x="1012" y="136" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">One-Time Code Exchange</text>
+          <rect x="884" y="440" width="256" height="76" rx="6" fill="#111417"/>
+          <rect x="884" y="440" width="256" height="76" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="892" y="448" width="32" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="908" y="457" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VOL</text>
+          <text x="1012" y="480" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Avatar Storage</text>
+          <text x="1012" y="498" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway Volume · /uploads</text>
 
-        <!-- Node 6: MySQL 8.0 (store) -->
-        <rect x="884" y="180" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="884" y="180" width="256" height="80" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
-        <rect x="892" y="188" width="28" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
-        <text x="906" y="197" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
-        <text x="1012" y="222" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">MySQL 8.0</text>
-        <text x="1012" y="240" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway · 16 JPA Tables</text>
+          <!-- Legend -->
+          <line x1="40" y1="576" x2="1160" y2="576" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="40" y="596" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+          <rect x="40" y="612" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <text x="60" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Focal AI / Core</text>
+          <rect x="176" y="612" width="14" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <text x="196" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Backend API</text>
+          <rect x="296" y="612" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <text x="316" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Data store</text>
+          <rect x="408" y="612" width="14" height="10" rx="2" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <text x="428" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Edge / SaaS</text>
+          <line x1="532" y1="617" x2="560" y2="617" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-ov-arrow-link)"/>
+          <text x="568" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">HTTPS / OAuth / TTS</text>
+          <line x1="720" y1="617" x2="748" y2="617" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-ov-arrow-accent)"/>
+          <text x="756" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Primary AI flow</text>
+          <line x1="888" y1="617" x2="916" y2="617" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#dt-ov-arrow)"/>
+          <text x="924" y="620" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Volume / static</text>
+        </svg>
+      </div>
 
-        <!-- Node 7: SSU FactChat Gateway (focal accent #2) -->
-        <rect x="884" y="284" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="884" y="284" width="256" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
-        <rect x="892" y="292" width="32" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
-        <text x="908" y="301" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
-        <text x="1012" y="326" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">SSU FactChat Gateway</text>
-        <text x="1012" y="344" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI API · claude-haiku-5-5</text>
+      <div class="spec-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot accent"></span>
+              <h3>3-Pillar Serverless Evaluation</h3>
+            </div>
+            <span class="card-tag">Core Invariant</span>
+          </div>
+          <ul>
+            <li><strong>Content &amp; STAR:</strong> Single combined LLM call polishes STT + generates follow-up; separate STAR + LLM report with <code>4096</code> max tokens and retry guard.</li>
+            <li><strong>Speech:</strong> Pure-Java <code>SpeechMetricsService</code> computes WPM, multilingual filler counts (<code>ko</code>/<code>en</code>/<code>vi</code>), and pace score at zero AI cost.</li>
+            <li><strong>Nonverbal:</strong> 100% browser-side MediaPipe Face HUD posts ~150-byte JSON summary (nullable when camera is denied or absent).</li>
+          </ul>
+          <div class="drill-row">
+            <button type="button" class="drill-btn" data-tab-link="frontend">Frontend →</button>
+            <button type="button" class="drill-btn" data-tab-link="backend">Backend →</button>
+          </div>
+        </div>
 
-        <!-- Node 8: Avatar Storage (store) -->
-        <rect x="884" y="388" width="256" height="80" rx="6" fill="#111417"/>
-        <rect x="884" y="388" width="256" height="80" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
-        <rect x="892" y="396" width="32" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
-        <text x="908" y="405" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VOL</text>
-        <text x="1012" y="430" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Avatar Storage</text>
-        <text x="1012" y="448" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Railway Volume · /uploads</text>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot link"></span>
+              <h3>Zero-Cloud Local Video &amp; Anti-Repetition</h3>
+            </div>
+            <span class="card-tag">Data Design</span>
+          </div>
+          <ul>
+            <li><strong>Local 720p Playback:</strong> <code>MediaRecorder</code> saves <code>1280×720 @ 24fps</code> WebM directly in browser <code>IndexedDB</code> (max 5 videos / 300 MB) patched with keyframe-only Cues v2.</li>
+            <li><strong>Auto-Growing Bank:</strong> <code>question_bank</code> deduplicates by SHA-256 <code>content_hash</code> + 6 rotating <code>TopicAngle</code> directives + native SQL history lookup bypassing soft-deletes.</li>
+          </ul>
+          <div class="drill-row">
+            <button type="button" class="drill-btn" data-tab-link="database">Database (17 Tables) →</button>
+          </div>
+        </div>
 
-        <!-- LEGEND STRIP (horizontal bottom strip outside diagram area) -->
-        <line x1="40" y1="516" x2="1160" y2="516" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
-        <text x="40" y="536" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot ink"></span>
+              <h3>Production Cloud Cutover</h3>
+            </div>
+            <span class="card-tag">Vercel + Railway</span>
+          </div>
+          <ul>
+            <li><strong>Frontend:</strong> <code>deepterview.me</code> on Vercel CDN (<code>www</code> → apex HTTP 308).</li>
+            <li><strong>Backend:</strong> <code>api.deepterview.me</code> on Railway (Java 17 JRE, <code>50%</code> RAM cap, <code>SerialGC</code>, MySQL 8.0 + <code>/app/storage/uploads</code> volume).</li>
+          </ul>
+          <div class="drill-row">
+            <button type="button" class="drill-btn" data-tab-link="cloud">Cloud &amp; 26 Env Vars →</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <rect x="40" y="552" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
-        <text x="60" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Focal AI / Core</text>
+    <!-- ════════════════════════════════════════════════════════════════
+         TAB 2: FRONTEND
+         ════════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" role="tabpanel" id="panel-frontend" aria-labelledby="tab-frontend" data-tab-panel="frontend">
+      <div class="panel-head">
+        <h2 class="panel-title">Frontend Architecture</h2>
+        <span class="panel-meta">React 19.2 · Vite 8 · TypeScript 5.9 · Tailwind CSS 4.2 · 8 nodes</span>
+      </div>
+      <p class="panel-summary">Lazy-loaded SPA running all heavy media workloads (MediaPipe facial landmarks, Web Audio VAD, Web Speech STT, and 720p WebM EBML seek patching) locally in the candidate's browser.</p>
 
-        <rect x="176" y="552" width="14" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
-        <text x="196" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Backend API</text>
+      <div class="diagram-container">
+        <svg viewBox="0 0 1200 580" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dt-fe-title dt-fe-desc">
+          <title id="dt-fe-title">Deepterview v2 Frontend Architecture</title>
+          <desc id="dt-fe-desc">Frontend architecture showing public and protected React Router views feeding four browser-side engines (Hands-Free Voice Loop, MediaPipe Face HUD, TTS Audio Player, and IndexedDB Local Video Store) connected to Auth, Cache, i18n, and the Axios single-flight refresh client.</desc>
+          <defs>
+            <marker id="dt-fe-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+            </marker>
+            <marker id="dt-fe-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+            </marker>
+            <marker id="dt-fe-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
+            </marker>
+          </defs>
 
-        <rect x="296" y="552" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
-        <text x="316" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Data store</text>
+          <rect width="100%" height="100%" fill="#111417"/>
 
-        <rect x="408" y="552" width="14" height="10" rx="2" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
-        <text x="428" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Edge / OAuth</text>
+          <!-- Zones -->
+          <rect x="40" y="40" width="264" height="444" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="56" y="44" width="144" height="12" rx="2" fill="#15181b"/>
+          <text x="128" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">ROUTES &amp; VIEWS</text>
 
-        <rect x="532" y="552" width="14" height="10" rx="2" fill="rgba(203,195,215,0.10)" stroke="#9d96ad" stroke-width="1"/>
-        <text x="552" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Client</text>
+          <rect x="404" y="40" width="316" height="444" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="420" y="44" width="212" height="12" rx="2" fill="#15181b"/>
+          <text x="526" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">BROWSER ENGINES · ZERO SERVER</text>
 
-        <line x1="628" y1="557" x2="656" y2="557" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-        <text x="664" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">HTTPS / OAuth</text>
+          <rect x="820" y="40" width="340" height="444" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="836" y="44" width="160" height="12" rx="2" fill="#15181b"/>
+          <text x="916" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">STATE &amp; TRANSPORT</text>
 
-        <line x1="780" y1="557" x2="808" y2="557" stroke="#cebdff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-        <text x="816" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Primary AI flow</text>
+          <!-- Connectors (9 total, orthogonal, zero crossings) -->
+          <line x1="172" y1="184" x2="172" y2="300" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-fe-arrow-link)"/>
+          <path d="M 284,312 H 324 Q 332,312 332,304 V 124 Q 332,116 340,116 H 424" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-fe-arrow-accent)"/>
+          <path d="M 284,332 H 348 Q 356,332 356,324 V 232 Q 356,224 364,224 H 424" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-fe-arrow)"/>
+          <line x1="284" y1="348" x2="424" y2="348" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-fe-arrow-link)"/>
+          <path d="M 284,368 H 324 Q 332,368 332,376 V 416 Q 332,424 340,424 H 424" fill="none" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#dt-fe-arrow)"/>
+          <line x1="700" y1="132" x2="840" y2="132" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-fe-arrow)"/>
+          <path d="M 700,224 H 740 Q 748,224 748,232 V 304 Q 748,312 756,312 H 840" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-fe-arrow-accent)"/>
+          <line x1="700" y1="336" x2="840" y2="336" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-fe-arrow-link)"/>
+          <line x1="990" y1="188" x2="990" y2="296" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-fe-arrow)"/>
 
-        <line x1="944" y1="557" x2="972" y2="557" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <text x="980" y="560" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Volume / static</text>
-      </svg>
-    </div>
+          <!-- Labels -->
+          <rect x="180" y="236" width="80" height="12" rx="2" fill="#15181b"/>
+          <text x="220" y="245" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AUTH GUARD</text>
 
-    <div class="colophon">
+          <rect x="344" y="96" width="72" height="12" rx="2" fill="#111417"/>
+          <text x="380" y="105" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TURN LOOP</text>
+
+          <rect x="364" y="204" width="52" height="12" rx="2" fill="#111417"/>
+          <text x="390" y="213" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CAMERA</text>
+
+          <rect x="364" y="328" width="56" height="12" rx="2" fill="#111417"/>
+          <text x="392" y="337" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SPEAK Q</text>
+
+          <rect x="344" y="404" width="68" height="12" rx="2" fill="#111417"/>
+          <text x="378" y="413" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REC 720P</text>
+
+          <rect x="740" y="112" width="60" height="12" rx="2" fill="#111417"/>
+          <text x="770" y="121" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LOCALE</text>
+
+          <rect x="756" y="292" width="76" height="12" rx="2" fill="#111417"/>
+          <text x="794" y="301" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">METRICS JSON</text>
+
+          <rect x="756" y="344" width="68" height="12" rx="2" fill="#111417"/>
+          <text x="790" y="353" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST /TTS</text>
+
+          <rect x="998" y="236" width="84" height="12" rx="2" fill="#15181b"/>
+          <text x="1040" y="245" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">JWT STORAGE</text>
+
+          <!-- Nodes (8 total) -->
+          <rect x="60" y="104" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="104" width="224" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="68" y="112" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="90" y="121" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+          <text x="172" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Public &amp; Auth Routes</text>
+          <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/ · /signin · /report/:token</text>
+
+          <rect x="60" y="300" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="300" width="224" height="80" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="68" y="308" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="90" y="317" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ROUTES</text>
+          <text x="172" y="342" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Dashboard &amp; Practice</text>
+          <text x="172" y="360" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Lazy Chunks · RoutePrefetch</text>
+
+          <rect x="424" y="80" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="80" width="276" height="76" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="432" y="88" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="450" y="97" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HOOK</text>
+          <text x="562" y="120" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Hands-Free Voice Loop</text>
+          <text x="562" y="138" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">VAD · Web Speech STT · 3.5s</text>
+
+          <rect x="424" y="184" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="184" width="276" height="76" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="432" y="192" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="454" y="201" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VISION</text>
+          <text x="562" y="224" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">MediaPipe Face HUD</text>
+          <text x="562" y="242" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">WASM 0.10.35 · 1Hz Metrics</text>
+
+          <rect x="424" y="288" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="288" width="276" height="76" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="432" y="296" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="450" y="305" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AUDIO</text>
+          <text x="562" y="328" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">TTS Audio Player</text>
+          <text x="562" y="346" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">CloudTts · SpeechSynth Fallback</text>
+
+          <rect x="424" y="388" width="276" height="72" rx="6" fill="#111417"/>
+          <rect x="424" y="388" width="276" height="72" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="432" y="396" width="32" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="448" y="405" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IDB</text>
+          <text x="562" y="426" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Local Video Store</text>
+          <text x="562" y="444" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">IndexedDB 720p · WebM Cues v2</text>
+
+          <rect x="840" y="108" width="300" height="80" rx="6" fill="#111417"/>
+          <rect x="840" y="108" width="300" height="80" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="848" y="116" width="44" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="870" y="125" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+          <text x="990" y="150" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Auth, Cache &amp; i18n</text>
+          <text x="990" y="168" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">AuthProvider · Cache · ko/en/vi</text>
+
+          <rect x="840" y="296" width="300" height="80" rx="6" fill="#111417"/>
+          <rect x="840" y="296" width="300" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="848" y="304" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="866" y="313" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HTTP</text>
+          <text x="990" y="338" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Axios API Client</text>
+          <text x="990" y="356" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Single-Flight /reissue · Bearer</text>
+
+          <!-- Legend -->
+          <line x1="40" y1="508" x2="1160" y2="508" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="40" y="528" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+          <rect x="40" y="544" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <text x="60" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Focal engine / API</text>
+          <rect x="196" y="544" width="14" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <text x="216" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">UI / Browser engine</text>
+          <rect x="356" y="544" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <text x="376" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Local store / state</text>
+          <line x1="516" y1="549" x2="544" y2="549" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-fe-arrow-accent)"/>
+          <text x="552" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Interview / metrics flow</text>
+          <line x1="712" y1="549" x2="740" y2="549" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-fe-arrow-link)"/>
+          <text x="748" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Routing / TTS request</text>
+          <line x1="900" y1="549" x2="928" y2="549" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#dt-fe-arrow)"/>
+          <text x="936" y="552" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Local video recording</text>
+        </svg>
+      </div>
+
+      <div class="flow-strip">
+        <span class="card-tag">Hands-Free State Machine</span>
+        <code>IDLE</code> → <code>SPEAKING_QUESTION</code> → <code>ECHO_COOLDOWN (350ms)</code> → <code>LISTENING</code> → <code>SILENCE_COUNTDOWN (3.5s)</code> → <code>SUBMITTING</code> → <code>CLOSING</code> → <code>SAVING_VIDEO</code> → <code>NAVIGATE_PROCESSING</code>
+      </div>
+
+      <div class="spec-table-wrap">
+        <div class="spec-table-caption">
+          <h3>Route Map &amp; Guards</h3>
+          <span class="card-tag">frontend/src/App.tsx · React Router 7.14</span>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Guard</th>
+              <th>View Component</th>
+              <th>Responsibilities &amp; Optimizations</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td><span class="badge pub">Public</span></td>
+              <td><code>Landing</code></td>
+              <td>Eager-loaded marketing landing, 2×3 company-culture persona showcase, reviews, CTA.</td>
+            </tr>
+            <tr>
+              <td><code>/signin</code></td>
+              <td><span class="badge pub">PublicRoute</span></td>
+              <td><code>SignIn</code> (lazy)</td>
+              <td>Email/loginId sign-in, registration, Google &amp; Kakao OAuth2 triggers. Redirects logged-in users.</td>
+            </tr>
+            <tr>
+              <td><code>/oauth2/success</code></td>
+              <td><span class="badge pub">Public</span></td>
+              <td><code>OAuth2Success</code> (lazy)</td>
+              <td>Exchanges one-time OAuth code via <code>POST /api/v1/auth/oauth2/exchange</code>; excluded from Vercel Analytics.</td>
+            </tr>
+            <tr>
+              <td><code>/report/:shareToken</code></td>
+              <td><span class="badge pub">Public</span></td>
+              <td><code>PublicReportPage</code> (lazy)</td>
+              <td>Read-only shareable interview report fetched via <code>publicApi</code> without credentials.</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>DashboardLayout</code> (lazy)</td>
+              <td>Interview setup (Safe-Triangle 2-column <code>PositionDropdown</code>, <code>InterviewerStyle</code>, PDF/DOCX ≤5 MB upload).</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard/practice</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>PracticeLayout</code> (lazy)</td>
+              <td>Live webcam + MediaPipe HUD, hands-free TTS/STT loop, Voice/Speed selector, IndexedDB 720p capture.</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard/practice/processing</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>ProcessingLayout</code> (lazy)</td>
+              <td><code>sessionAnalysisPipeline</code> orchestrates per-answer analysis + auto-retry + final report creation.</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard/history</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>HistoryLayout</code> (lazy)</td>
+              <td>2-tier <code>SessionDetailHeader</code>, inline delete + neighbor prefetch (zero skeleton flash), <code>LocalVideoPlayerCard</code>.</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard/history/:sessionId/analytics</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>AnalyticsLayout</code> (lazy)</td>
+              <td>Deep STAR, Speech WPM/filler breakdown, emotion distribution, and question-by-question feedback.</td>
+            </tr>
+            <tr>
+              <td><code>/dashboard/myinfo</code></td>
+              <td><span class="badge req">Protected</span></td>
+              <td><code>MyinfoLayout</code> (lazy)</td>
+              <td>Profile editing, avatar upload (multipart), account deletion, notification preferences.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="spec-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot accent"></span>
+              <h3>Client Storage &amp; Caching</h3>
+            </div>
+            <span class="card-tag">Browser Local</span>
+          </div>
+          <ul>
+            <li><strong>IndexedDB (<code>localVideoStore.ts</code>):</strong> User-scoped 720p recordings with chapter timestamps, soft-pruned at 5 videos / 300 MB; auto-heals legacy WebM via <code>CURRENT_SEEK_METADATA_VERSION = 2</code>.</li>
+            <li><strong>In-Memory Cache (<code>dashboardCache.ts</code>):</strong> Atomic patch &amp; neighbor prefetch on History delete (<code>removeCachedSession</code>, <code>isSessionViewFresh</code>) preventing skeleton flashes.</li>
+            <li><strong><code>localStorage</code>:</strong> <code>accesstoken</code>, <code>refreshtoken</code>, <code>user</code>, <code>authSession</code> UUID (guards stale cross-session refresh retries).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot link"></span>
+              <h3>Auth Transport &amp; Resilience</h3>
+            </div>
+            <span class="card-tag">lib/api.ts</span>
+          </div>
+          <ul>
+            <li><strong>Single-Flight Refresh:</strong> Concurrent <code>401</code> responses share one in-flight <code>/api/v1/auth/reissue</code> promise keyed by <code>authSession</code>.</li>
+            <li><strong>Excluded Paths:</strong> Auth endpoints never trigger recursive 401 refresh loops; force-logout fires <code>auth:force-logout</code> event.</li>
+            <li><strong>IME &amp; Accessibility:</strong> <code>!isComposing</code> guard for Korean/Vietnamese input, <code>MotionConfig reducedMotion="user"</code>, skip-link, 463 synced i18n keys × 3 locales.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot ink"></span>
+              <h3>Key Dependencies</h3>
+            </div>
+            <span class="card-tag">package.json</span>
+          </div>
+          <ul>
+            <li><code>react 19.2.4</code> · <code>vite 8.0.1</code> · <code>typescript 5.9.3</code></li>
+            <li><code>tailwindcss 4.2.2</code> · <code>motion 12.38.0</code> · <code>lucide-react</code></li>
+            <li><code>@mediapipe/tasks-vision 0.10.35</code> (GPU→CPU fallback)</li>
+            <li><code>axios 1.16.0</code> · <code>i18next 26.3.3</code> · <code>@vercel/analytics 2.0.1</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         TAB 3: BACKEND
+         ════════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" role="tabpanel" id="panel-backend" aria-labelledby="tab-backend" data-tab-panel="backend">
+      <div class="panel-head">
+        <h2 class="panel-title">Backend Architecture</h2>
+        <span class="panel-meta">Spring Boot 3.5.13 · Java 17 · Spring Security · Spring AI 1.0.0 · 9 nodes</span>
+      </div>
+      <p class="panel-summary">Stateless modular monolith organized into 7 domain packages behind a JWT + signed-cookie OAuth2 security chain, isolating slow LLM/OAuth HTTP calls outside database transactions.</p>
+
+      <div class="diagram-container">
+        <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dt-be-title dt-be-desc">
+          <title id="dt-be-title">Deepterview v2 Backend Architecture</title>
+          <desc id="dt-be-desc">Spring Boot backend architecture showing CORS and JWT/OAuth2 filter chain routing requests into Interview and QuestionBank, Answer and Eval Pipeline, Member and Auth, and Community and TTS domains backed by LlmFeedbackService, JPA and QueryDSL, and Static Uploads and Google TTS IO.</desc>
+          <defs>
+            <marker id="dt-be-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+            </marker>
+            <marker id="dt-be-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+            </marker>
+            <marker id="dt-be-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
+            </marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#111417"/>
+
+          <!-- Zones -->
+          <rect x="40" y="40" width="264" height="452" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="56" y="44" width="164" height="12" rx="2" fill="#15181b"/>
+          <text x="138" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">SECURITY &amp; INGRESS</text>
+
+          <rect x="404" y="40" width="316" height="452" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="420" y="44" width="164" height="12" rx="2" fill="#15181b"/>
+          <text x="502" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">7 DOMAIN MODULES</text>
+
+          <rect x="820" y="40" width="340" height="452" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <rect x="836" y="44" width="152" height="12" rx="2" fill="#15181b"/>
+          <text x="912" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">AI &amp; PERSISTENCE</text>
+
+          <!-- Connectors (11 total, orthogonal, zero crossings) -->
+          <line x1="172" y1="184" x2="172" y2="300" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-be-arrow-link)"/>
+          <path d="M 284,312 H 320 Q 328,312 328,304 V 124 Q 328,116 336,116 H 424" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-be-arrow-accent)"/>
+          <path d="M 284,328 H 344 Q 352,328 352,320 V 224 Q 352,216 360,216 H 424" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-be-arrow-accent)"/>
+          <line x1="284" y1="344" x2="424" y2="344" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-be-arrow-link)"/>
+          <path d="M 284,368 H 320 Q 328,368 328,376 V 408 Q 328,416 336,416 H 424" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-be-arrow)"/>
+
+          <line x1="700" y1="116" x2="840" y2="116" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-be-arrow-accent)"/>
+          <path d="M 700,196 H 740 Q 748,196 748,188 V 156 Q 748,148 756,148 H 840" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-be-arrow-accent)"/>
+          <line x1="700" y1="240" x2="840" y2="240" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-be-arrow)"/>
+          <path d="M 700,292 H 740 Q 748,292 748,284 V 276 Q 748,268 756,268 H 840" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-be-arrow)"/>
+          <path d="M 700,396 H 764 Q 772,396 772,388 V 304 Q 772,296 780,296 H 840" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-be-arrow)"/>
+          <line x1="700" y1="424" x2="840" y2="424" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-be-arrow-link)"/>
+
+          <!-- Labels -->
+          <rect x="180" y="236" width="88" height="12" rx="2" fill="#15181b"/>
+          <text x="224" y="245" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">FILTER CHAIN</text>
+
+          <rect x="340" y="96" width="76" height="12" rx="2" fill="#111417"/>
+          <text x="378" y="105" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/SESSIONS</text>
+
+          <rect x="358" y="196" width="60" height="12" rx="2" fill="#111417"/>
+          <text x="388" y="205" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/ANSWERS</text>
+
+          <rect x="358" y="324" width="60" height="12" rx="2" fill="#111417"/>
+          <text x="388" y="333" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/AUTH</text>
+
+          <rect x="336" y="396" width="84" height="12" rx="2" fill="#111417"/>
+          <text x="378" y="405" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/REVIEWS /TTS</text>
+
+          <rect x="748" y="96" width="56" height="12" rx="2" fill="#111417"/>
+          <text x="776" y="105" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GEN Q</text>
+
+          <rect x="756" y="128" width="76" height="12" rx="2" fill="#111417"/>
+          <text x="794" y="137" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EVAL + POLISH</text>
+
+          <rect x="740" y="220" width="64" height="12" rx="2" fill="#111417"/>
+          <text x="772" y="229" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">JPA TX</text>
+
+          <rect x="760" y="248" width="72" height="12" rx="2" fill="#111417"/>
+          <text x="796" y="257" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USER SQL</text>
+
+          <rect x="776" y="276" width="60" height="12" rx="2" fill="#111417"/>
+          <text x="806" y="285" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REVIEWS</text>
+
+          <rect x="732" y="432" width="84" height="12" rx="2" fill="#111417"/>
+          <text x="774" y="441" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TTS + STATIC</text>
+
+          <!-- Nodes (9 total) -->
+          <rect x="60" y="104" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="104" width="224" height="80" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="68" y="112" width="48" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="92" y="121" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">INGRESS</text>
+          <text x="172" y="146" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">CORS &amp; Security Chain</text>
+          <text x="172" y="164" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Stateless · Permit/Auth</text>
+
+          <rect x="60" y="300" width="224" height="80" rx="6" fill="#111417"/>
+          <rect x="60" y="300" width="224" height="80" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="68" y="308" width="36" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="86" y="317" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AUTH</text>
+          <text x="172" y="342" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">JWT &amp; OAuth2 Auth</text>
+          <text x="172" y="360" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">HS256 · Signed Cookie</text>
+
+          <rect x="424" y="80" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="80" width="276" height="76" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="432" y="88" width="44" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="454" y="97" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
+          <text x="562" y="120" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Interview &amp; QuestionBank</text>
+          <text x="562" y="138" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Session · Bank · PDF/DOCX</text>
+
+          <rect x="424" y="180" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="180" width="276" height="76" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="432" y="188" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="454" y="197" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
+          <text x="562" y="220" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Answer &amp; Eval Pipeline</text>
+          <text x="562" y="238" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Speech · Nonverbal · Report</text>
+
+          <rect x="424" y="280" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="280" width="276" height="76" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="432" y="288" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="454" y="297" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
+          <text x="562" y="320" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Member &amp; Auth Domain</text>
+          <text x="562" y="338" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Auth · User · Avatar ImageIO</text>
+
+          <rect x="424" y="380" width="276" height="76" rx="6" fill="#111417"/>
+          <rect x="424" y="380" width="276" height="76" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="432" y="388" width="44" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="454" y="397" fill="#e1e2e7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
+          <text x="562" y="420" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Community &amp; TTS Proxy</text>
+          <text x="562" y="438" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Review · Notify · TTS LRU</text>
+
+          <rect x="840" y="84" width="300" height="80" rx="6" fill="#111417"/>
+          <rect x="840" y="84" width="300" height="80" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="848" y="92" width="44" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="870" y="101" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AI CORE</text>
+          <text x="990" y="126" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">LlmFeedbackService</text>
+          <text x="990" y="144" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Spring AI · TxTemplate · Retry</text>
+
+          <rect x="840" y="220" width="300" height="96" rx="6" fill="#111417"/>
+          <rect x="840" y="220" width="300" height="96" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="848" y="228" width="36" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="866" y="237" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DATA</text>
+          <text x="990" y="268" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">JPA + QueryDSL Layer</text>
+          <text x="990" y="286" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">17 Entities · HikariCP (max 6)</text>
+
+          <rect x="840" y="384" width="300" height="76" rx="6" fill="#111417"/>
+          <rect x="840" y="384" width="300" height="76" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="848" y="392" width="32" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="864" y="401" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IO</text>
+          <text x="990" y="424" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Static &amp; External IO</text>
+          <text x="990" y="442" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">WebMvc /uploads · Google TTS</text>
+
+          <!-- Legend -->
+          <line x1="40" y1="524" x2="1160" y2="524" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="40" y="544" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+          <rect x="40" y="560" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <text x="60" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Focal AI / Interview core</text>
+          <rect x="220" y="560" width="14" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <text x="240" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Domain / Auth service</text>
+          <rect x="392" y="560" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <text x="412" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Persistence</text>
+          <line x1="512" y1="565" x2="540" y2="565" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-be-arrow-accent)"/>
+          <text x="548" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">LLM generation &amp; eval</text>
+          <line x1="704" y1="565" x2="732" y2="565" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-be-arrow-link)"/>
+          <text x="740" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Auth / TTS / static IO</text>
+          <line x1="892" y1="565" x2="920" y2="565" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-be-arrow)"/>
+          <text x="928" y="568" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">JPA transaction</text>
+        </svg>
+      </div>
+
+      <div class="spec-table-wrap">
+        <div class="spec-table-caption">
+          <h3>REST API Controllers &amp; Route Groups</h3>
+          <span class="card-tag">10 @RestControllers · SecurityConfig.java</span>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Base Path</th>
+              <th>Controller</th>
+              <th>Access</th>
+              <th>Endpoints &amp; Core Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/api/v1/auth</code></td>
+              <td><code>AuthController</code></td>
+              <td><span class="badge pub">PermitAll</span></td>
+              <td><code>POST /register</code>, <code>/login</code>, <code>/oauth2/exchange</code> (one-time code), <code>/reissue</code>, <code>/logout</code> (plus local-only <code>/test-login</code>).</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/users</code></td>
+              <td><code>UserController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>GET/PATCH/DELETE /me</code>, <code>POST /me/avatar</code> (allowlist + <code>ImageIO</code> re-encode + path traversal guard).</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/job-categories</code></td>
+              <td><code>JobCategoryController</code></td>
+              <td><span class="badge pub">GET Public</span></td>
+              <td>Hierarchical departments &amp; roles localized via <code>job_category_translation</code> (<code>ko</code>/<code>en</code>/<code>vi</code>).</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/sessions</code></td>
+              <td><code>InterviewController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>POST</code> (JSON or multipart resume PDF/DOCX), <code>GET</code> list/detail, <code>PATCH /start</code> &amp; <code>/end</code>, <code>DELETE</code>, <code>GET /analysis-progress</code>, <code>POST /share</code>.</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/public</code></td>
+              <td><code>InterviewController</code></td>
+              <td><span class="badge pub">PermitAll</span></td>
+              <td><code>GET /reports/{shareToken}</code> — serves shared report only when <code>share_enabled = true</code>.</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/sessions/{id}/report</code></td>
+              <td><code>ReportController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>GET</code> cached report or <code>POST</code> aggregate overall/speech/nonverbal/content scores &amp; LLM executive summary.</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/answers</code></td>
+              <td><code>AnswerController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>POST</code> submits raw transcript + optional <code>nonverbalMetrics</code> → pure-Java Speech + Nonverbal + single-call LLM polish/follow-up; <code>GET /{id}/analysis</code> triggers STAR + LLM eval.</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/tts</code></td>
+              <td><code>TtsController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>POST /speak</code> — Google Cloud TTS proxy (<code>Chirp 3: HD</code> → <code>Neural2</code> fallback, 40-entry LRU cache, 40 req/min per user, exposes <code>X-Tts-Fallback: browser</code>).</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/reviews</code></td>
+              <td><code>ReviewController</code></td>
+              <td><span class="badge pub">GET Public</span></td>
+              <td><code>GET</code> public reviews/details; JWT-gated <code>POST/DELETE</code> reviews, threaded comments/replies, and emoji reactions.</td>
+            </tr>
+            <tr>
+              <td><code>/api/v1/notifications</code></td>
+              <td><code>NotificationController</code></td>
+              <td><span class="badge req">JWT</span></td>
+              <td><code>GET</code> list &amp; <code>/unread-count</code>, <code>PATCH /{id}/read</code> &amp; <code>/read-all</code>, <code>DELETE</code> single or all notifications.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="spec-grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot accent"></span>
+              <h3>AI, Anti-Repetition &amp; Transaction Patterns</h3>
+            </div>
+            <span class="card-tag">Resilience</span>
+          </div>
+          <ul>
+            <li><strong>Split Transactions:</strong> <code>TransactionTemplate</code> wraps short DB reads/writes while LLM &amp; OAuth HTTP calls execute outside open MySQL connections (preventing HikariCP pool exhaustion).</li>
+            <li><strong>LLM Truncation Recovery:</strong> <code>ChatResponse</code> inspects <code>finishReason=LENGTH</code>, runs up to 2 attempts with strict concise retry nudge, balanced-brace JSON extraction, and lenient <code>ObjectMapper</code>.</li>
+            <li><strong>Question Anti-Repetition:</strong> 7 <code>InterviewerStyle</code> personas × 6 rotating <code>TopicAngle</code> directives + word/bigram Jaccard similarity check + auto-growing <code>question_bank</code> (bypassed when resume is attached; reuses pool at ≥8 entries in &lt;20ms).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot link"></span>
+              <h3>Security &amp; Parsing Guardrails</h3>
+            </div>
+            <span class="card-tag">Hardening</span>
+          </div>
+          <ul>
+            <li><strong>Stateless JWT + OAuth2 Cookie:</strong> <code>JwtAuthenticationFilter</code> verifies <code>ACCESS</code> token type; OAuth2 request state uses HMAC-signed JSON cookie (replacing Java serialization) with dynamic <code>; Secure</code> flag.</li>
+            <li><strong>DocumentParser DoS Caps:</strong> PDFBox 2.0.30 / Apache POI 5.2.5 enforce 5 MB file limit, temp-file streaming, max 30 pages, and 10k extracted chars.</li>
+            <li><strong>Swagger Production Toggle:</strong> <code>SPRINGDOC_ENABLED=false</code> denies <code>/swagger-ui/**</code> and <code>/v3/api-docs/**</code> at the SecurityFilterChain level.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         TAB 4: DATABASE
+         ════════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" role="tabpanel" id="panel-database" aria-labelledby="tab-database" data-tab-panel="database">
+      <div class="panel-head">
+        <h2 class="panel-title">Database Schema &amp; Full DDL Dictionary</h2>
+        <span class="panel-meta">MySQL 8.0 · 17 JPA Tables · Core 5-table physical SVG + 100% column dictionary</span>
+      </div>
+      <p class="panel-summary">Two-tier schema documentation: the SVG shows the 5-table core interview pipeline with all business columns on ≤8-column tables (<code>user</code> 8/8, <code>question</code> 8/8, <code>answer</code> 7/7) and exact overflow counts on wide tables, while the dictionary below lists 100% of physical columns, SQL types, constraints, and indexes across all 17 tables (zero truncation). All tables except <code>job_category_translation</code> inherit <code>BaseTimeEntity</code> (<code>created_at</code>, <code>updated_at</code>).</p>
+
+      <div class="diagram-container">
+        <svg class="svg-1240" viewBox="0 0 1240 668" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dt-db-title dt-db-desc">
+          <title id="dt-db-title">Deepterview v2 Core Physical Database Schema</title>
+          <desc id="dt-db-desc">Physical database schema of Deepterview v2 core interview pipeline tables (user with all 8 business columns, interview_session, question with all 8 business columns, answer with all 7 business columns, and feedback_report) with MySQL column types, constraint chips, composite indexes, and column-to-column foreign key connectors.</desc>
+          <defs>
+            <marker id="dt-db-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+            </marker>
+            <marker id="dt-db-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+            </marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#111417"/>
+
+          <!-- Column-to-column FK connectors (drawn before tables, zero crossings) -->
+          <!-- FK1: interview_session.user_id (436,104) -> user.id (324,104) -->
+          <line x1="436" y1="104" x2="324" y2="104" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-db-arrow)"/>
+          <!-- FK2: question.session_id (836,104) -> interview_session.id (720,72) -->
+          <path d="M 836,104 H 796 Q 788,104 788,96 V 80 Q 788,72 780,72 H 720" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-db-arrow)"/>
+          <!-- FK3: feedback_report.session_id (720,428) -> interview_session.id (720,88) (focal 1:1) -->
+          <path d="M 720,428 H 748 Q 756,428 756,420 V 96 Q 756,88 748,88 H 720" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-db-arrow-accent)"/>
+          <!-- FK4: answer.question_id (1120,428) -> question.id (1120,80) -->
+          <path d="M 1120,428 H 1140 Q 1148,428 1148,420 V 88 Q 1148,80 1140,80 H 1120" fill="none" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-db-arrow)"/>
+
+          <!-- FK Labels -->
+          <rect x="336" y="84" width="88" height="12" rx="2" fill="#111417"/>
+          <text x="380" y="93" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">N:1 · SOFT DEL</text>
+
+          <rect x="748" y="52" width="76" height="12" rx="2" fill="#111417"/>
+          <text x="786" y="61" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">N:1 · ORDER</text>
+
+          <rect x="764" y="248" width="64" height="12" rx="2" fill="#111417"/>
+          <text x="796" y="257" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1:1 REPORT</text>
+
+          <rect x="1156" y="248" width="72" height="12" rx="2" fill="#111417"/>
+          <text x="1192" y="257" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">1:1 ANSWER</text>
+
+          <!-- TABLE 1: user (ALL 8/8 business cols, x=40, y=64, w=284, h=220) -->
+          <rect x="40" y="64" width="284" height="220" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="40" y="64" width="284" height="28" rx="6" fill="rgba(225,226,231,0.05)"/>
+          <rect x="40" y="84" width="284" height="8" fill="rgba(225,226,231,0.05)"/>
+          <line x1="40" y1="92" x2="324" y2="92" stroke="rgba(225,226,231,0.22)" stroke-width="1"/>
+          <text x="52" y="82" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif">user</text>
+          <rect x="272" y="72" width="40" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="292" y="81" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+
+          <rect x="40" y="92" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="52" y="108" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">id</text>
+          <rect x="172" y="100" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="182" y="109" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="312" y="108" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="52" y="132" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">email</text>
+          <rect x="172" y="124" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="182" y="133" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">UQ</text>
+          <text x="312" y="132" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255)</text>
+
+          <rect x="40" y="140" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="52" y="156" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">login_id</text>
+          <rect x="172" y="148" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="182" y="157" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">UQ</text>
+          <text x="312" y="156" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255)</text>
+
+          <text x="52" y="180" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">password</text>
+          <text x="312" y="180" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255)</text>
+
+          <rect x="40" y="188" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="52" y="204" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">name</text>
+          <rect x="172" y="196" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="182" y="205" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="312" y="204" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(100)</text>
+
+          <text x="52" y="228" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">profile_image_url</text>
+          <text x="312" y="228" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(500)</text>
+
+          <rect x="40" y="236" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="52" y="252" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">bio</text>
+          <text x="312" y="252" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(255)</text>
+
+          <text x="52" y="276" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">deleted_at</text>
+          <text x="312" y="276" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATETIME</text>
+
+          <!-- TABLE 2: interview_session (7 core + 9 more = 16 business cols, x=436, y=40, w=284, h=268) -->
+          <rect x="436" y="40" width="284" height="268" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="436" y="40" width="284" height="28" rx="6" fill="rgba(225,226,231,0.05)"/>
+          <rect x="436" y="60" width="284" height="8" fill="rgba(225,226,231,0.05)"/>
+          <line x1="436" y1="68" x2="720" y2="68" stroke="rgba(225,226,231,0.22)" stroke-width="1"/>
+          <text x="448" y="58" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif">interview_session</text>
+          <rect x="668" y="48" width="40" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="688" y="57" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+
+          <rect x="436" y="68" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="84" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">id</text>
+          <rect x="576" y="76" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="85" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="708" y="84" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="448" y="108" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">user_id</text>
+          <rect x="576" y="100" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="109" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">FK</text>
+          <rect x="600" y="100" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="610" y="109" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="708" y="108" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <rect x="436" y="116" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="132" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">job_category_id</text>
+          <rect x="576" y="124" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="133" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">FK</text>
+          <rect x="600" y="124" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="610" y="133" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="708" y="132" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="448" y="156" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">interviewer_style</text>
+          <text x="708" y="156" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(30)</text>
+
+          <rect x="436" y="164" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="180" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">answer_language</text>
+          <rect x="576" y="172" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="181" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="708" y="180" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(20)</text>
+
+          <text x="448" y="204" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">status</text>
+          <rect x="576" y="196" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="205" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="708" y="204" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(20)</text>
+
+          <rect x="436" y="212" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="228" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">share_token</text>
+          <rect x="576" y="220" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="229" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">UQ</text>
+          <text x="708" y="228" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(36)</text>
+
+          <text x="448" y="252" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace">+ 9 more columns (full DDL below)</text>
+
+          <line x1="436" y1="260" x2="720" y2="260" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="448" y="274" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">INDEXES</text>
+          <text x="448" y="294" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace">idx_session_user_created</text>
+
+          <!-- TABLE 3: question (ALL 8/8 business cols, x=836, y=40, w=284, h=268) -->
+          <rect x="836" y="40" width="284" height="268" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="836" y="40" width="284" height="28" rx="6" fill="rgba(225,226,231,0.05)"/>
+          <rect x="836" y="60" width="284" height="8" fill="rgba(225,226,231,0.05)"/>
+          <line x1="836" y1="68" x2="1120" y2="68" stroke="rgba(225,226,231,0.22)" stroke-width="1"/>
+          <text x="848" y="58" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif">question</text>
+          <rect x="1068" y="48" width="40" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="1088" y="57" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+
+          <rect x="836" y="68" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="84" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">id</text>
+          <rect x="976" y="76" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="85" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="1108" y="84" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="848" y="108" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">session_id</text>
+          <rect x="976" y="100" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="109" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">FK</text>
+          <rect x="1000" y="100" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="1010" y="109" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="108" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <rect x="836" y="116" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="132" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">content</text>
+          <rect x="976" y="124" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="133" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="132" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">TEXT</text>
+
+          <text x="848" y="156" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">question_type</text>
+          <rect x="976" y="148" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="157" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="156" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(20)</text>
+
+          <rect x="836" y="164" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="180" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">order_num</text>
+          <rect x="976" y="172" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="181" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="180" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT</text>
+
+          <text x="848" y="204" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">time_limit_sec</text>
+          <rect x="976" y="196" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="205" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="204" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT</text>
+
+          <rect x="836" y="212" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="228" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">bank_question_id</text>
+          <text x="1108" y="228" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="848" y="252" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">deleted_at</text>
+          <text x="1108" y="252" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATETIME</text>
+
+          <line x1="836" y1="260" x2="1120" y2="260" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="848" y="274" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">INDEXES</text>
+          <text x="848" y="294" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace">idx_question_session_order</text>
+
+          <!-- TABLE 4: feedback_report (focal header #1, 7 core + 5 more = 12 business cols, x=436, y=364, w=284, h=220) -->
+          <rect x="436" y="364" width="284" height="220" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="436" y="364" width="284" height="28" rx="6" fill="rgba(206,189,255,0.12)"/>
+          <rect x="436" y="384" width="284" height="8" fill="rgba(206,189,255,0.12)"/>
+          <line x1="436" y1="392" x2="720" y2="392" stroke="rgba(206,189,255,0.40)" stroke-width="1"/>
+          <text x="448" y="382" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif">feedback_report</text>
+          <rect x="668" y="372" width="40" height="12" rx="2" fill="none" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="688" y="381" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+
+          <rect x="436" y="392" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="408" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">id</text>
+          <rect x="576" y="400" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="409" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="708" y="408" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="448" y="432" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">session_id</text>
+          <rect x="576" y="424" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="586" y="433" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">FK</text>
+          <rect x="600" y="424" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="610" y="433" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">UQ</text>
+          <text x="708" y="432" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <rect x="436" y="440" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="456" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">overall_score</text>
+          <text x="708" y="456" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">FLOAT</text>
+
+          <text x="448" y="480" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">speech_score</text>
+          <text x="708" y="480" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">FLOAT</text>
+
+          <rect x="436" y="488" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="504" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">nonverbal_score</text>
+          <text x="708" y="504" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">FLOAT</text>
+
+          <text x="448" y="528" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">content_score</text>
+          <text x="708" y="528" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">FLOAT</text>
+
+          <rect x="436" y="536" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="448" y="552" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">grade</text>
+          <text x="708" y="552" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(2)</text>
+
+          <text x="448" y="576" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace">+ 5 more columns (full DDL below)</text>
+
+          <!-- TABLE 5: answer (ALL 7/7 business cols, x=836, y=364, w=284, h=196) -->
+          <rect x="836" y="364" width="284" height="196" rx="6" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <rect x="836" y="364" width="284" height="28" rx="6" fill="rgba(225,226,231,0.05)"/>
+          <rect x="836" y="384" width="284" height="8" fill="rgba(225,226,231,0.05)"/>
+          <line x1="836" y1="392" x2="1120" y2="392" stroke="rgba(225,226,231,0.22)" stroke-width="1"/>
+          <text x="848" y="382" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif">answer</text>
+          <rect x="1068" y="372" width="40" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.40)" stroke-width="0.8"/>
+          <text x="1088" y="381" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TABLE</text>
+
+          <rect x="836" y="392" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="408" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">id</text>
+          <rect x="976" y="400" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="409" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="1108" y="408" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <text x="848" y="432" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">question_id</text>
+          <rect x="976" y="424" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="433" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">FK</text>
+          <rect x="1000" y="424" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="1010" y="433" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">UQ</text>
+          <text x="1108" y="432" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">BIGINT</text>
+
+          <rect x="836" y="440" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="456" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">transcript</text>
+          <text x="1108" y="456" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">LONGTEXT</text>
+
+          <text x="848" y="480" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">submitted_text</text>
+          <text x="1108" y="480" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">LONGTEXT</text>
+
+          <rect x="836" y="488" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="504" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">duration_sec</text>
+          <text x="1108" y="504" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">INT</text>
+
+          <text x="848" y="528" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">completion_status</text>
+          <rect x="976" y="520" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="986" y="529" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">NN</text>
+          <text x="1108" y="528" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">VARCHAR(20)</text>
+
+          <rect x="836" y="536" width="284" height="24" fill="rgba(225,226,231,0.02)"/>
+          <text x="848" y="552" fill="#e1e2e7" font-size="12" font-family="'Inter', sans-serif">deleted_at</text>
+          <text x="1108" y="552" fill="#9d96ad" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">DATETIME</text>
+
+          <!-- Legend -->
+          <line x1="40" y1="604" x2="1200" y2="604" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="40" y="624" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+          <rect x="40" y="636" width="16" height="10" rx="2" fill="#191c1f" stroke="#e1e2e7" stroke-width="1"/>
+          <text x="64" y="644" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Core table (5 of 17)</text>
+          <rect x="204" y="636" width="16" height="10" rx="2" fill="rgba(206,189,255,0.12)" stroke="#cebdff" stroke-width="1"/>
+          <text x="228" y="644" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Aggregated report</text>
+          <rect x="356" y="636" width="20" height="12" rx="2" fill="none" stroke="rgba(225,226,231,0.35)" stroke-width="0.8"/>
+          <text x="366" y="645" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PK</text>
+          <text x="384" y="644" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Constraint chip (PK / FK / UQ / NN)</text>
+          <line x1="596" y1="641" x2="624" y2="641" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-db-arrow)"/>
+          <text x="632" y="644" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Column-to-column FK</text>
+          <line x1="784" y1="641" x2="812" y2="641" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-db-arrow-accent)"/>
+          <text x="820" y="644" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">1:1 report anchor</text>
+          <text x="952" y="644" fill="#9d96ad" font-size="8.5" font-family="'Geist Mono', monospace">+ BaseTime: created_at, updated_at</text>
+        </svg>
+      </div>
+
+      <div class="spec-table-wrap">
+        <div class="spec-table-caption">
+          <h3>Complete 17-Table MySQL 8.0 Schema Dictionary</h3>
+          <span class="card-tag">Zero Truncation · 100% physical columns across all 17 @Entity tables</span>
+        </div>
+        <div class="shared-banner">
+          <span class="badge pub">BaseTimeEntity</span>
+          <span>Inherited by <strong>16 of 17 tables</strong> (excluded on <code>job_category_translation</code>):</span>
+          <span class="col-chip">created_at <span class="col-type">DATETIME</span> <span class="col-flag nn">NN</span></span>
+          <span class="col-chip">updated_at <span class="col-type">DATETIME</span></span>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Table &amp; Relations</th>
+              <th>All Physical Columns (Exact SQL Type &amp; Constraints)</th>
+              <th>Indexes, Constraints &amp; Deletion Policy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="3">Identity &amp; OAuth2 (2 tables)</td></tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>user</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">10 cols</span></span>
+                  <span>1:N → <code>user_oauth</code>, <code>interview_session</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">email <span class="col-type">VARCHAR(255)</span> <span class="col-flag">UQ</span></span>
+                  <span class="col-chip">login_id <span class="col-type">VARCHAR(255)</span> <span class="col-flag">UQ</span></span>
+                  <span class="col-chip">password <span class="col-type">VARCHAR(255)</span></span>
+                  <span class="col-chip">name <span class="col-type">VARCHAR(100)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">profile_image_url <span class="col-type">VARCHAR(500)</span></span>
+                  <span class="col-chip">bio <span class="col-type">VARCHAR(255)</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td>Unique <code>email</code> &amp; <code>login_id</code>. Soft-delete tombstones <code>email</code>/<code>login_id</code> (<code>withdrawn-{id}</code>) and clears password/avatar/bio.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>user_oauth</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">10 cols</span></span>
+                  <span>N:1 → <code>user.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">user_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">provider <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">provider_id <span class="col-type">VARCHAR(255)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">access_token <span class="col-type">TEXT</span></span>
+                  <span class="col-chip">refresh_token <span class="col-type">VARCHAR(512)</span></span>
+                  <span class="col-chip">token_expires_at <span class="col-type">DATETIME</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>uk_user_oauth_provider (provider, provider_id)</code>; <code>idx_user_oauth_refresh_token</code> (SHA-256 hash); <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+
+            <tr class="group-row"><td colspan="3">Interview Core &amp; Question Bank (5 tables)</td></tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>job_category</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">9 cols</span></span>
+                  <span>Self N:1 → <code>parent_id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">name <span class="col-type">VARCHAR(100)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">parent_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span></span>
+                  <span class="col-chip">type <span class="col-type">VARCHAR(30)</span></span>
+                  <span class="col-chip">description <span class="col-type">VARCHAR(500)</span></span>
+                  <span class="col-chip">is_active <span class="col-type">BIT(1)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td>2-level department/role hierarchy; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>job_category_translation</code>
+                  <span><span class="badge opt">No BaseTime · 5 cols</span></span>
+                  <span>N:1 → <code>job_category.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">job_category_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">language <span class="col-type">VARCHAR(10)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">name <span class="col-type">VARCHAR(100)</span></span>
+                  <span class="col-chip">description <span class="col-type">VARCHAR(500)</span></span>
+                </div>
+              </td>
+              <td>Unique <code>(job_category_id, language)</code> for <code>ko</code>/<code>en</code>/<code>vi</code> catalog localization.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>interview_session</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">18 cols</span></span>
+                  <span>N:1 → <code>user.id</code>, <code>job_category.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">user_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">job_category_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">job_title <span class="col-type">VARCHAR(100)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">career_years <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">session_type <span class="col-type">VARCHAR(30)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">answer_language <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">interviewer_style <span class="col-type">VARCHAR(30)</span></span>
+                  <span class="col-chip">status <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">total_questions <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">started_at <span class="col-type">DATETIME</span></span>
+                  <span class="col-chip">ended_at <span class="col-type">DATETIME</span></span>
+                  <span class="col-chip">resume_content <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">share_token <span class="col-type">VARCHAR(36)</span> <span class="col-flag">UQ</span></span>
+                  <span class="col-chip">share_enabled <span class="col-type">BIT(1)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>idx_session_user_created (user_id, created_at)</code>; unique <code>share_token</code>; <code>@SQLRestriction("deleted_at is null")</code>. <code>interviewer_style</code> defaults to <code>STANDARD</code> when null.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>question</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">10 cols</span></span>
+                  <span>N:1 → <code>interview_session.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">session_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">content <span class="col-type">TEXT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">question_type <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">order_num <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">time_limit_sec <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">bank_question_id <span class="col-type">BIGINT</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>idx_question_session_order (session_id, order_num)</code>; <code>@SQLRestriction("deleted_at is null")</code> bypassed via native SQL for anti-repetition history.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>question_bank</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">12 cols</span></span>
+                  <span>N:1 → <code>job_category.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">job_category_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">career_years <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">answer_language <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">interviewer_style <span class="col-type">VARCHAR(30)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">topic_angle <span class="col-type">VARCHAR(40)</span></span>
+                  <span class="col-chip">content <span class="col-type">TEXT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">content_hash <span class="col-type">VARCHAR(64)</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">usage_count <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">is_active <span class="col-type">BIT(1)</span> <span class="col-flag nn">NN</span></span>
+                </div>
+              </td>
+              <td><code>idx_qbank_lookup (job_category_id, career_years, answer_language, interviewer_style, is_active)</code>; unique <code>idx_qbank_hash (content_hash)</code>; bypassed when resume is attached.</td>
+            </tr>
+
+            <tr class="group-row"><td colspan="3">Answers &amp; 3-Pillar Analytics (6 tables)</td></tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>answer</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">9 cols</span></span>
+                  <span>1:1 → <code>question.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">question_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">submitted_text <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">transcript <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">duration_sec <span class="col-type">INT</span></span>
+                  <span class="col-chip">completion_status <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td>Unique <code>question_id</code>; <code>transcript</code> preserves raw STT for speech metrics, <code>submitted_text</code> stores LLM-polished text; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>speech_analysis</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">11 cols</span></span>
+                  <span>1:1 → <code>answer.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">answer_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">wpm <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">filler_count <span class="col-type">INT</span></span>
+                  <span class="col-chip">filler_words_json <span class="col-type">JSON</span></span>
+                  <span class="col-chip">silence_ratio <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">pace_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">clarity_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">feedback <span class="col-type">TEXT</span></span>
+                </div>
+              </td>
+              <td>Unique <code>answer_id</code>; computed in pure Java during submit. <code>silence_ratio</code> &amp; <code>clarity_score</code> remain nullable (no server audio).</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>star_analysis</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">13 cols</span></span>
+                  <span>1:1 → <code>answer.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">answer_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">situation_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">task_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">action_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">result_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">total_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">situation_feedback <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">task_feedback <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">action_feedback <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">result_feedback <span class="col-type">LONGTEXT</span></span>
+                </div>
+              </td>
+              <td>Unique <code>answer_id</code>; all 5 scores clamped to <code>0–100</code>; populated by <code>LlmFeedbackService</code> on <code>GET /answers/{id}/analysis</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>nonverbal_analysis</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">12 cols</span></span>
+                  <span>1:1 → <code>answer.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">answer_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">eye_contact_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">confidence_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">anxiety_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">smile_ratio <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">head_stability_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">dominant_emotion <span class="col-type">VARCHAR(20)</span></span>
+                  <span class="col-chip">emotion_distribution_json <span class="col-type">JSON</span></span>
+                  <span class="col-chip">feedback <span class="col-type">TEXT</span></span>
+                </div>
+              </td>
+              <td>Unique <code>answer_id</code>; optional row when camera is absent/denied; <code>dominant_emotion</code> uses <code>SURPRISE</code> (never <code>SURPRISED</code>); validated via <code>Float.isFinite()</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>llm_feedback</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">15 cols</span></span>
+                  <span>1:1 → <code>answer.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">answer_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">strength <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">weakness <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">improvement <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">followup_question_1 <span class="col-type">TEXT</span></span>
+                  <span class="col-chip">followup_question_2 <span class="col-type">TEXT</span></span>
+                  <span class="col-chip">followup_question_3 <span class="col-type">TEXT</span></span>
+                  <span class="col-chip">model_name <span class="col-type">VARCHAR(100)</span></span>
+                  <span class="col-chip">prompt_tokens <span class="col-type">INT</span></span>
+                  <span class="col-chip">completion_tokens <span class="col-type">INT</span></span>
+                  <span class="col-chip">raw_prompt <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">raw_response <span class="col-type">LONGTEXT</span></span>
+                </div>
+              </td>
+              <td>Unique <code>answer_id</code>; never persists LLM error strings on failure; stores model &amp; token counts for cost diagnostics.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>feedback_report</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">14 cols</span></span>
+                  <span>1:1 → <code>interview_session.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">session_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag">UQ</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">speech_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">nonverbal_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">content_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">overall_score <span class="col-type">FLOAT</span></span>
+                  <span class="col-chip">grade <span class="col-type">VARCHAR(2)</span></span>
+                  <span class="col-chip">strength_summary <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">weakness_summary <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">improvement_priority <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">ai_summary <span class="col-type">LONGTEXT</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td>Unique <code>session_id</code>; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+
+            <tr class="group-row"><td colspan="3">Community &amp; Notifications (4 tables)</td></tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>review</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">6 cols</span></span>
+                  <span>N:1 → <code>user.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">user_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">content <span class="col-type">TEXT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>idx_review_deleted_created (deleted_at, created_at)</code>; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>review_comment</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">8 cols</span></span>
+                  <span>N:1 → <code>review.id</code>, <code>user.id</code>, self <code>parent_id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">review_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">user_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">parent_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span></span>
+                  <span class="col-chip">content <span class="col-type">TEXT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>idx_comment_review_created (review_id, created_at)</code>; cross-review reply guard in <code>ReviewService</code>; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>reaction</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">7 cols</span></span>
+                  <span>N:1 → <code>user.id</code></span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">user_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">target_type <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">target_id <span class="col-type">BIGINT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">emoji <span class="col-type">VARCHAR(20)</span> <span class="col-flag nn">NN</span></span>
+                </div>
+              </td>
+              <td>Unique <code>(user_id, target_type, target_id)</code>; <code>idx_reaction_target (target_type, target_id)</code> for fast reaction counting.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="table-meta">
+                  <code>notification</code>
+                  <span><span class="badge pub">BaseTime</span> <span class="badge opt">13 cols</span></span>
+                  <span>N:1 → <code>recipient_id</code>, <code>actor_id</code> (<code>user</code>)</span>
+                </div>
+              </td>
+              <td>
+                <div class="col-list">
+                  <span class="col-chip">id <span class="col-type">BIGINT</span> <span class="col-flag">PK</span></span>
+                  <span class="col-chip">recipient_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">actor_id <span class="col-type">BIGINT</span> <span class="col-flag fk">FK</span></span>
+                  <span class="col-chip">type <span class="col-type">VARCHAR(30)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">reference_type <span class="col-type">VARCHAR(20)</span></span>
+                  <span class="col-chip">reference_id <span class="col-type">BIGINT</span></span>
+                  <span class="col-chip">content <span class="col-type">VARCHAR(300)</span></span>
+                  <span class="col-chip">is_read <span class="col-type">BIT(1)</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">read_at <span class="col-type">DATETIME</span></span>
+                  <span class="col-chip">actor_count <span class="col-type">INT</span> <span class="col-flag nn">NN</span></span>
+                  <span class="col-chip">deleted_at <span class="col-type">DATETIME</span></span>
+                </div>
+              </td>
+              <td><code>idx_notification_recipient_deleted_created</code> &amp; <code>idx_notification_recipient_read_deleted</code>; <code>@SQLRestriction("deleted_at is null")</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="spec-grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot accent"></span>
+              <h3>MySQL 8.0 &amp; HikariCP Pool Tuning</h3>
+            </div>
+            <span class="card-tag">application.yml</span>
+          </div>
+          <ul>
+            <li><strong>Connection Pool (Railway-safe):</strong> <code>maximum-pool-size: 6</code>, <code>minimum-idle: 2</code>, <code>connection-timeout: 15000ms</code>, <code>idle-timeout: 300000ms</code>, <code>max-lifetime: 600000ms</code>, <code>keepalive-time: 120000ms</code>.</li>
+            <li><strong>Timezone &amp; Encoding:</strong> <code>serverTimezone=Asia/Seoul&amp;characterEncoding=UTF-8</code>, Hibernate <code>jdbc.time_zone: Asia/Seoul</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot link"></span>
+              <h3>JPA &amp; Schema Governance</h3>
+            </div>
+            <span class="card-tag">Hibernate</span>
+          </div>
+          <ul>
+            <li><strong>Schema Strategy:</strong> <code>ddl-auto: update</code> with idempotent <code>DatabaseInitializer</code> (checks <code>information_schema</code>; never runs <code>TRUNCATE</code> or disables FK checks).</li>
+            <li><strong>Query Discipline:</strong> <code>open-in-view: false</code> prevents lazy-loading leaks during JSON serialization; <code>@EntityGraph</code> fetches session &amp; notification relations cleanly.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         TAB 5: CLOUD & CONFIG
+         ════════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" role="tabpanel" id="panel-cloud" aria-labelledby="tab-cloud" data-tab-panel="cloud">
+      <div class="panel-head">
+        <h2 class="panel-title">Cloud Deployment, Env Vars &amp; Runtime Config</h2>
+        <span class="panel-meta">Deployment · Vercel + Railway + Namecheap DNS · 26 Environment Variables (Secret-Redacted)</span>
+      </div>
+      <p class="panel-summary">Physical cloud placement, container sizing for Railway's 512 MB plan, Vercel edge caching/security headers, and every committed environment variable with secrets strictly redacted.</p>
+
+      <div class="diagram-container">
+        <svg viewBox="0 0 1200 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dt-cl-title dt-cl-desc">
+          <title id="dt-cl-title">Deepterview v2 Cloud Deployment Topology</title>
+          <desc id="dt-cl-desc">Cloud deployment diagram across Namecheap DNS and Vercel Edge CDN, Railway Spring Boot container with Java 17 and JVM memory limits, and Railway MySQL 8.0, persistent avatar volume, and external FactChat LLM, Google TTS, and OAuth2 services.</desc>
+          <defs>
+            <marker id="dt-cl-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cbc3d7"/>
+            </marker>
+            <marker id="dt-cl-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#cebdff"/>
+            </marker>
+            <marker id="dt-cl-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#7bd0ff"/>
+            </marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#111417"/>
+
+          <!-- Zones (3 dashed environment boundaries) -->
+          <rect x="40" y="40" width="280" height="408" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.20)" stroke-width="0.8" stroke-dasharray="4,4"/>
+          <rect x="56" y="44" width="184" height="12" rx="2" fill="#15181b"/>
+          <text x="148" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EDGE · DNS &amp; VERCEL</text>
+
+          <rect x="420" y="40" width="300" height="408" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.20)" stroke-width="0.8" stroke-dasharray="4,4"/>
+          <rect x="436" y="44" width="152" height="12" rx="2" fill="#15181b"/>
+          <text x="512" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">COMPUTE · RAILWAY</text>
+
+          <rect x="820" y="40" width="340" height="408" rx="8" fill="rgba(225,226,231,0.02)" stroke="rgba(225,226,231,0.20)" stroke-width="0.8" stroke-dasharray="4,4"/>
+          <rect x="836" y="44" width="176" height="12" rx="2" fill="#15181b"/>
+          <text x="924" y="53" fill="#9d96ad" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DATA &amp; MANAGED SAAS</text>
+
+          <!-- Network paths -->
+          <line x1="180" y1="180" x2="180" y2="260" stroke="#cbc3d7" stroke-width="1.2" marker-end="url(#dt-cl-arrow)"/>
+          <path d="M 300,308 H 364 Q 372,308 372,300 V 236 Q 372,228 380,228 H 444" fill="none" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-cl-arrow-link)"/>
+          <path d="M 696,180 H 752 Q 760,180 760,172 V 128 Q 760,120 768,120 H 844" fill="none" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-cl-arrow-link)"/>
+          <line x1="696" y1="244" x2="844" y2="244" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#dt-cl-arrow)"/>
+          <path d="M 696,292 H 752 Q 760,292 760,300 V 364 Q 760,372 768,372 H 844" fill="none" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-cl-arrow-accent)"/>
+
+          <!-- Path labels -->
+          <rect x="188" y="214" width="72" height="12" rx="2" fill="#15181b"/>
+          <text x="224" y="223" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">308 + TLS</text>
+
+          <rect x="304" y="288" width="60" height="12" rx="2" fill="#111417"/>
+          <text x="334" y="297" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS:443</text>
+
+          <rect x="768" y="100" width="68" height="12" rx="2" fill="#111417"/>
+          <text x="802" y="109" fill="#7bd0ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TCP:3306</text>
+
+          <rect x="728" y="224" width="84" height="12" rx="2" fill="#111417"/>
+          <text x="770" y="233" fill="#cbc3d7" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POSIX MOUNT</text>
+
+          <rect x="768" y="352" width="68" height="12" rx="2" fill="#111417"/>
+          <text x="802" y="361" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS:443</text>
+
+          <!-- Infra Node 1: Namecheap DNS -->
+          <rect x="60" y="84" width="240" height="96" rx="6" fill="#111417"/>
+          <rect x="60" y="84" width="240" height="96" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="68" y="92" width="32" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="84" y="101" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DNS</text>
+          <text x="180" y="124" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Namecheap DNS</text>
+          <rect x="68" y="144" width="224" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#9d96ad" stroke-width="0.8"/>
+          <text x="76" y="160" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">deepterview.me</text>
+          <text x="284" y="160" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">4 recs</text>
+
+          <!-- Infra Node 2: Vercel Edge CDN -->
+          <rect x="60" y="260" width="240" height="128" rx="6" fill="#111417"/>
+          <rect x="60" y="260" width="240" height="128" rx="6" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <rect x="68" y="268" width="32" height="12" rx="2" fill="transparent" stroke="rgba(225,226,231,0.28)" stroke-width="0.8"/>
+          <text x="84" y="277" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CDN</text>
+          <text x="180" y="300" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Vercel Edge CDN</text>
+          <rect x="68" y="320" width="224" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#9d96ad" stroke-width="0.8"/>
+          <text x="76" y="336" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">react-spa</text>
+          <text x="284" y="336" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">v19.2</text>
+          <rect x="68" y="352" width="224" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#9d96ad" stroke-width="0.8"/>
+          <text x="76" y="368" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">vite-bundle</text>
+          <text x="284" y="368" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">v8.0</text>
+
+          <!-- Infra Node 3: Railway API Container (FOCAL #1) -->
+          <rect x="444" y="144" width="252" height="168" rx="6" fill="#111417"/>
+          <rect x="444" y="144" width="252" height="168" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="452" y="152" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="470" y="161" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+          <rect x="660" y="152" width="28" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="674" y="161" fill="#cebdff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">x1</text>
+          <text x="570" y="184" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Railway API Container</text>
+          <rect x="452" y="200" width="236" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#cbc3d7" stroke-width="0.8"/>
+          <text x="460" y="216" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">deepterview-api</text>
+          <text x="680" y="216" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">Boot 3.5</text>
+          <rect x="452" y="232" width="236" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#cbc3d7" stroke-width="0.8"/>
+          <text x="460" y="248" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">eclipse-temurin</text>
+          <text x="680" y="248" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">17-jre</text>
+          <rect x="452" y="264" width="236" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#cbc3d7" stroke-width="0.8"/>
+          <text x="460" y="280" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">jvm-512m-profile</text>
+          <text x="680" y="280" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">:8080</text>
+
+          <!-- Infra Node 4: Railway MySQL -->
+          <rect x="844" y="72" width="296" height="96" rx="6" fill="#111417"/>
+          <rect x="844" y="72" width="296" height="96" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="852" y="80" width="60" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="882" y="89" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MANAGED</text>
+          <text x="992" y="112" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Railway MySQL</text>
+          <rect x="852" y="132" width="280" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#9d96ad" stroke-width="0.8"/>
+          <text x="860" y="148" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">mysql-server</text>
+          <text x="1124" y="148" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">8.0 · KST</text>
+
+          <!-- Infra Node 5: Railway Volume -->
+          <rect x="844" y="196" width="296" height="96" rx="6" fill="#111417"/>
+          <rect x="844" y="196" width="296" height="96" rx="6" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <rect x="852" y="204" width="32" height="12" rx="2" fill="transparent" stroke="rgba(203,195,215,0.45)" stroke-width="0.8"/>
+          <text x="868" y="213" fill="#cbc3d7" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VOL</text>
+          <text x="992" y="236" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Railway Persistent Volume</text>
+          <rect x="852" y="256" width="280" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#9d96ad" stroke-width="0.8"/>
+          <text x="860" y="272" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">/app/storage/uploads</text>
+          <text x="1124" y="272" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">1d cache</text>
+
+          <!-- Infra Node 6: External AI & OAuth (FOCAL #2) -->
+          <rect x="844" y="320" width="296" height="112" rx="6" fill="#111417"/>
+          <rect x="844" y="320" width="296" height="112" rx="6" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <rect x="852" y="328" width="36" height="12" rx="2" fill="transparent" stroke="rgba(206,189,255,0.55)" stroke-width="0.8"/>
+          <text x="870" y="337" fill="#cebdff" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SAAS</text>
+          <text x="992" y="356" fill="#e1e2e7" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">External AI &amp; OAuth</text>
+          <rect x="852" y="368" width="280" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#cbc3d7" stroke-width="0.8"/>
+          <text x="860" y="384" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">FactChat LLM</text>
+          <text x="1124" y="384" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">haiku-5-5</text>
+          <rect x="852" y="400" width="280" height="24" rx="4" fill="rgba(225,226,231,0.05)" stroke="#cbc3d7" stroke-width="0.8"/>
+          <text x="860" y="416" fill="#e1e2e7" font-size="11" font-family="'Inter', sans-serif">Google TTS + OIDC</text>
+          <text x="1124" y="416" fill="#cbc3d7" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end">Chirp 3</text>
+
+          <!-- Legend -->
+          <line x1="40" y1="476" x2="1160" y2="476" stroke="rgba(225,226,231,0.12)" stroke-width="0.8"/>
+          <text x="40" y="496" fill="#9d96ad" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+          <rect x="40" y="512" width="14" height="10" rx="2" fill="rgba(206,189,255,0.10)" stroke="#cebdff" stroke-width="1.2"/>
+          <text x="60" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Primary compute / AI</text>
+          <rect x="208" y="512" width="14" height="10" rx="2" fill="rgba(225,226,231,0.06)" stroke="#cbc3d7" stroke-width="1"/>
+          <text x="228" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Managed DB / Volume</text>
+          <rect x="380" y="512" width="14" height="10" rx="2" fill="rgba(225,226,231,0.04)" stroke="rgba(225,226,231,0.30)" stroke-width="1"/>
+          <text x="400" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Edge CDN / DNS</text>
+          <line x1="528" y1="517" x2="556" y2="517" stroke="#7bd0ff" stroke-width="1.2" marker-end="url(#dt-cl-arrow-link)"/>
+          <text x="564" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Cross-zone HTTPS / TCP</text>
+          <line x1="728" y1="517" x2="756" y2="517" stroke="#cebdff" stroke-width="1.4" marker-end="url(#dt-cl-arrow-accent)"/>
+          <text x="764" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">AI / OAuth egress</text>
+          <line x1="900" y1="517" x2="928" y2="517" stroke="#cbc3d7" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#dt-cl-arrow)"/>
+          <text x="936" y="520" fill="#cbc3d7" font-size="9" font-family="'Inter', sans-serif">Persistent volume mount</text>
+        </svg>
+      </div>
+
+      <div class="spec-table-wrap">
+        <div class="spec-table-caption">
+          <h3>Environment Variables Matrix (26 Variables)</h3>
+          <span class="card-tag">Secret-redacted · Verified against application.yml &amp; .env.example</span>
+        </div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Service</th>
+              <th>Required</th>
+              <th>Default / Safe Production Format</th>
+              <th>Purpose &amp; Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="5">Frontend — Vercel (deepterview.me)</td></tr>
+            <tr>
+              <td><code>VITE_API_URL</code></td>
+              <td class="nowrap">Vercel · SPA</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>https://api.deepterview.me</code> (local: <code>http://localhost:8080</code>)</td>
+              <td>Public browser API base URL (trailing slash stripped) · <code>frontend/.env.example</code></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="5">Server &amp; MySQL — Railway (api.deepterview.me)</td></tr>
+            <tr>
+              <td><code>PORT</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Injected</span></td>
+              <td><code>8080</code></td>
+              <td>Railway-assigned HTTP port bound by Tomcat · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>SPRING_DATASOURCE_URL</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>jdbc:mysql://&lt;railway-host&gt;:3306/deepterview?serverTimezone=Asia/Seoul&amp;characterEncoding=UTF-8</code></td>
+              <td>MySQL 8.0 JDBC connection URI · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>SPRING_DATASOURCE_USERNAME</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;Railway MySQL ref&gt;</code> (local: <code>root</code>)</td>
+              <td>Database username · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>SPRING_DATASOURCE_PASSWORD</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;secret · Railway MySQL ref&gt;</code></td>
+              <td>Database password (never committed) · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>HIBERNATE_SQL_LOG_LEVEL</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>warn</code></td>
+              <td>Controls <code>org.hibernate.SQL</code> verbosity · <code>application.yml</code></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="5">Security, JWT, CORS &amp; Docs — Railway</td></tr>
+            <tr>
+              <td><code>JWT_SECRET</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;secret · HS256 ≥256-bit key&gt;</code></td>
+              <td>Signs JWTs and HMAC-signed OAuth2 request cookies · <code>JwtTokenProvider</code></td>
+            </tr>
+            <tr>
+              <td><code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>3600000</code> (1 hour)</td>
+              <td>Access token TTL · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>JWT_REFRESH_TOKEN_EXPIRATION_MS</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>1209600000</code> (14 days)</td>
+              <td>Refresh token TTL (stored SHA-256 hashed in DB) · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>CORS_ALLOWED_ORIGINS</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>https://deepterview.me</code> (comma-separated patterns)</td>
+              <td>CORS allowlist; exposes <code>X-Tts-Fallback</code> header · <code>SecurityConfig</code></td>
+            </tr>
+            <tr>
+              <td><code>OAUTH2_REDIRECT_SUCCESS_URL</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>https://deepterview.me/oauth2/success</code></td>
+              <td>Frontend callback receiving one-time exchange code · <code>OAuth2SuccessHandler</code></td>
+            </tr>
+            <tr>
+              <td><code>SPRINGDOC_ENABLED</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Prod: false</span></td>
+              <td><code>false</code> in prod (default: <code>true</code>)</td>
+              <td>Enables/denies <code>/swagger-ui/**</code> and <code>/v3/api-docs/**</code> · <code>SecurityConfig</code></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="5">OAuth2 Identity Providers — Google &amp; Kakao</td></tr>
+            <tr>
+              <td><code>GOOGLE_CLIENT_ID</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;Google OAuth client ID&gt;</code> (default: <code>disabled</code>)</td>
+              <td>Google OIDC registration (External · In production) · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>GOOGLE_CLIENT_SECRET</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;secret · Google OAuth&gt;</code> (default: <code>disabled</code>)</td>
+              <td>Google OIDC client secret · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>GOOGLE_REDIRECT_URI</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>https://api.deepterview.me/login/oauth2/code/google</code></td>
+              <td>Authorized Google OAuth callback URI · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>KAKAO_CLIENT_ID</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>&lt;Kakao REST app key&gt;</code> (default: <code>disabled</code>)</td>
+              <td>Kakao OAuth2 registration · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>KAKAO_CLIENT_SECRET</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>&lt;secret · Kakao OAuth&gt;</code> (default: <code>disabled</code>)</td>
+              <td>Kakao client secret (<code>client_secret_post</code>) · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>KAKAO_REDIRECT_URI</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>https://api.deepterview.me/login/oauth2/code/kakao</code></td>
+              <td>Authorized Kakao callback URI · <code>application.yml</code></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="5">AI LLM &amp; Neural TTS Gateways — SSU FactChat + Google Cloud TTS</td></tr>
+            <tr>
+              <td><code>LLM_API_KEY</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge req">Required</span></td>
+              <td><code>&lt;secret · SSU FactChat key&gt;</code></td>
+              <td>OpenAI-compatible gateway key for Spring AI · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>LLM_BASE_URL</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>https://factchat-cloud.mindlogic.ai/v1/gateway</code></td>
+              <td>Base URL for OpenAI-compatible chat gateway · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>LLM_COMPLETIONS_PATH</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>/chat/completions</code></td>
+              <td>Chat completions endpoint path · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>LLM_MODEL</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>claude-haiku-5-5</code></td>
+              <td>Switchable runtime model (e.g. <code>gpt-6-luna</code>, <code>gemini-3.8-flash</code>) · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>LLM_MAX_TOKENS</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>4096</code></td>
+              <td>Prevents mid-JSON truncation on long <code>ko</code>/<code>vi</code> answers · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>GOOGLE_TTS_API_KEY</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>&lt;secret · restricted to Cloud TTS API&gt;</code></td>
+              <td>Sent via <code>x-goog-api-key</code>; falls back cleanly to browser TTS if unset · <code>GoogleCloudTtsService</code></td>
+            </tr>
+            <tr>
+              <td><code>GOOGLE_TTS_ENDPOINT</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>https://texttospeech.googleapis.com/v1/text:synthesize</code></td>
+              <td>Google Cloud Text-to-Speech synthesis endpoint · <code>application.yml</code></td>
+            </tr>
+            <tr>
+              <td><code>TTS_CACHE_MAX_ENTRIES</code></td>
+              <td class="nowrap">Railway · API</td>
+              <td><span class="badge opt">Optional</span></td>
+              <td><code>40</code> (~1.2 MB bounded heap)</td>
+              <td>In-memory LRU audio cache cap · <code>GoogleCloudTtsService</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="spec-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot accent"></span>
+              <h3>Docker &amp; JVM Tuning</h3>
+            </div>
+            <span class="card-tag">backend/Dockerfile</span>
+          </div>
+          <ul>
+            <li><strong>Multi-Stage Build:</strong> <code>gradle:8.14-jdk17</code> → <code>eclipse-temurin:17-jre</code> (JAR excludes local <code>application-secret*.yml</code>).</li>
+            <li><strong>512 MB Plan Guard:</strong> <code>JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50.0 -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC -Duser.timezone=Asia/Seoul"</code>.</li>
+            <li><strong>Proxy &amp; Uploads:</strong> <code>TZ=Asia/Seoul</code>, <code>server.forward-headers-strategy: framework</code>, multipart cap <code>20MB</code>.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot link"></span>
+              <h3>Vercel Edge &amp; Security Headers</h3>
+            </div>
+            <span class="card-tag">frontend/vercel.json</span>
+          </div>
+          <ul>
+            <li><strong>SPA Rewrite:</strong> <code>/((?!assets/|_vercel/).*) → /index.html</code>.</li>
+            <li><strong>Caching:</strong> Hashed <code>/assets/*</code> cached <code>max-age=31536000, immutable</code>; HTML shell uses <code>max-age=0, must-revalidate</code>.</li>
+            <li><strong>Security Headers:</strong> <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>Permissions-Policy: camera=(self), microphone=(self), geolocation=()</code>.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-dot ink"></span>
+              <h3>Domains, Volumes &amp; Availability</h3>
+            </div>
+            <span class="card-tag">Production Ops</span>
+          </div>
+          <ul>
+            <li><strong>DNS Cutover:</strong> Namecheap manages 4 records for <code>deepterview.me</code> + <code>api.deepterview.me</code>; <code>www</code> redirects HTTP 308 → apex with managed TLS on both hosts.</li>
+            <li><strong>Persistent Volume:</strong> Railway mounts <code>/app/storage/uploads</code> served at <code>/api/v1/uploads/**</code> with <code>Cache-Control: max-age=1d, public</code>.</li>
+            <li><strong>Local Secret Override:</strong> <code>spring.config.import</code> reads optional gitignored <code>application-secret.yml</code> for local dev only.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="colophon">
       <span>deepterview-v2 · docs/architecture.html</span>
-      <span>Palette: Deepterview Dark (#111417 · #cebdff · #7bd0ff) · Last synced: 2026-12-14</span>
-    </div>
-  </div>
+      <span>Palette: Deepterview Dark (#111417 · #cebdff · #7bd0ff) · 5-Tab Atlas · Last synced: 2026-12-16</span>
+    </footer>
+  </main>
+
+  <script data-diagram-tabs>
+    (() => {
+      const root = document.querySelector('[data-tabs-root]');
+      if (!root) return;
+      const tabs = [...root.querySelectorAll('[role="tab"][data-tab-target]')];
+      const panels = [...root.querySelectorAll('[role="tabpanel"][data-tab-panel]')];
+      if (!tabs.length || !panels.length) return;
+      const allBtn = root.querySelector('[data-tab-all]');
+      const params = new URLSearchParams(location.search);
+      const validIds = new Set(tabs.map((tab) => tab.dataset.tabTarget));
+      const defaultId = validIds.has(root.dataset.tabDefault)
+        ? root.dataset.tabDefault
+        : tabs[0].dataset.tabTarget;
+
+      function setAllMode(enabled, updateUrl = false) {
+        if (enabled) {
+          root.dataset.tabsMode = 'all';
+          tabs.forEach((tab) => {
+            tab.setAttribute('aria-selected', 'false');
+            tab.tabIndex = -1;
+          });
+          panels.forEach((panel) => panel.classList.add('is-active'));
+          if (allBtn) allBtn.setAttribute('aria-pressed', 'true');
+          if (updateUrl) {
+            try { history.replaceState(null, '', '#all'); } catch (_) {}
+          }
+          return;
+        }
+        delete root.dataset.tabsMode;
+        if (allBtn) allBtn.setAttribute('aria-pressed', 'false');
+      }
+
+      function activate(id, { focus = false, updateUrl = false, scroll = false } = {}) {
+        const target = validIds.has(id) ? id : defaultId;
+        setAllMode(false, false);
+        tabs.forEach((tab) => {
+          const active = tab.dataset.tabTarget === target;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+          if (active && focus) tab.focus();
+        });
+        panels.forEach((panel) => {
+          panel.classList.toggle('is-active', panel.dataset.tabPanel === target);
+        });
+        if (updateUrl) {
+          try { history.replaceState(null, '', `#${target}`); } catch (_) {}
+        }
+        if (scroll) {
+          const bar = root.querySelector('[data-tab-bar]');
+          if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(tab.dataset.tabTarget, { updateUrl: true }));
+        tab.addEventListener('keydown', (event) => {
+          let next = null;
+          if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+          else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = tabs.length - 1;
+          if (next === null) return;
+          event.preventDefault();
+          activate(tabs[next].dataset.tabTarget, { focus: true, updateUrl: true });
+        });
+      });
+
+      if (allBtn) {
+        allBtn.addEventListener('click', () => {
+          if (root.dataset.tabsMode === 'all') {
+            activate(defaultId, { updateUrl: true });
+          } else {
+            setAllMode(true, true);
+          }
+        });
+      }
+
+      root.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-tab-link]');
+        if (!trigger) return;
+        const target = trigger.dataset.tabLink;
+        if (validIds.has(target)) {
+          event.preventDefault();
+          activate(target, { updateUrl: true, scroll: true });
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        const hash = location.hash.replace(/^#/, '');
+        if (hash === 'all') setAllMode(true, false);
+        else if (validIds.has(hash)) activate(hash, { updateUrl: false });
+      });
+
+      const queryTab = params.get('tab');
+      const hashTab = location.hash.replace(/^#/, '');
+      if (params.get('view') === 'all' || hashTab === 'all') {
+        setAllMode(true, false);
+      } else if (queryTab && validIds.has(queryTab)) {
+        activate(queryTab, { updateUrl: false });
+      } else if (hashTab && validIds.has(hashTab)) {
+        activate(hashTab, { updateUrl: false });
+      } else {
+        activate(defaultId, { updateUrl: false });
+      }
+      root.classList.add('tabs-ready');
+    })();
+  </script>
 </body>
 </html>

@@ -43,20 +43,24 @@ This project uses local Markdown files in `.ai/` (gitignored) as shared working 
 
 ## Living Architecture Diagram (`docs/architecture.html`)
 
-This project maintains a committed, self-contained HTML architecture overview at `docs/architecture.html` (generated via `diagram-design` in `frontend-design-pack`, styled with Deepterview's dark brand palette `#111417` / `#cebdff` / `#7bd0ff`) so humans can open it in any browser to understand the current system at a glance.
+This project maintains a committed, self-contained **5-Tab Living Architecture Atlas** at `docs/architecture.html` (generated via `diagram-design` / `type-architecture-atlas.md` in `frontend-design-pack`, styled with Deepterview's dark brand palette `#111417` / `#cebdff` / `#7bd0ff`) covering **Overview**, **Frontend**, **Backend**, **Database** (core 5-table physical schema + full 17-table catalog), and **Cloud & Config** (deployment topology + secret-redacted env vars & runtime config).
 
 1. **Automatic Update Trigger (Architectural Drift Gate):**
-   - **Update `docs/architecture.html` automatically when:**
-     - `.ai/PLAN.md` is first finalized or the initial project scaffold lands and `docs/architecture.html` does not exist yet.
-     - Top-level modules, services, databases/stores, queues/workers, API boundaries, custom domains, or external integrations are added, removed, or rewired.
+   - **Update the affected tab(s) in `docs/architecture.html` automatically when:**
+     - **Overview:** Top-level services, boundaries, custom domains, or external integrations are added, removed, or rewired.
+     - **Frontend:** Major routes/layouts, client state/storage engines (`IndexedDB`, `dashboardCache`), or media/voice/AI pipelines change.
+     - **Backend:** Domain modules, REST route groups, security/OAuth2/JWT filter flow, or AI/TTS gateways change.
+     - **Database:** JPA tables, core columns/FKs, composite indexes, or HikariCP/MySQL engine settings change.
+     - **Cloud & Config:** Deployment topology, `Dockerfile` JVM flags, env vars, `vercel.json` headers/rewrites, Railway volumes, or DNS change.
      - Architectural direction changes in `.ai/PLAN.md` (*Architecture & Approach* or *Decision Log*).
    - **Do NOT update for:** small bugfixes, UI/CSS tweaks, tests, copy edits, or internal refactors within an existing module.
-2. **Generation & Validation Rules:**
-   - Keep `docs/architecture.html` at a high-level overview (**≤9 nodes**, `Architecture` type).
+2. **Generation, Security & Validation Rules:**
+   - Keep each tab's SVG within its complexity budget (≤9 nodes for Architecture, ≤5 core tables for physical DB schema + full table catalog, ≤6 infra nodes for Deployment) with unique per-tab SVG ID prefixes (`dt-ov-*`, `dt-fe-*`, `dt-be-*`, `dt-db-*`, `dt-cl-*`).
+   - **Secret Redaction (Hard Rule):** Never write real API keys, JWT secrets, OAuth client secrets, or database passwords into `docs/architecture.html` (enforced by `self_check.py`'s Secret Leak Guard).
    - Preserve the established Deepterview dark editorial palette (`#111417` paper, `#191c1f` surface, `#e1e2e7` ink, `#cbc3d7` muted, `#cebdff` focal accent, `#7bd0ff` API link) — skip the interactive Style Guide Gate pause unless the user explicitly asks to change branding.
-   - Verify geometry and HTML integrity with `diagram-design`'s `scripts/self_check.py` and `scripts/verify_geometry.py`, then update the `last synced` date in `.ai/PLAN.md`.
+   - Verify HTML, canonical `<script data-diagram-tabs>`, Secret Leak Guard, and per-SVG geometry with `diagram-design`'s `scripts/self_check.py` and `scripts/verify_geometry.py`, then update `Active Tabs` and `Last synced` in `.ai/PLAN.md`.
 3. **Single-Writer Rule:**
-   - In multi-agent mode, only the **Coordinator / Mainflow (Antigravity)** may edit `docs/architecture.html`, `.ai/TASK.md`, shared wiring files, or run `git commit` / `git push`. Delegated workers must not edit `docs/architecture.html` directly; include an `Architecture impact` note in the final report when a change crosses the drift gate.
+   - In multi-agent mode, only the **Coordinator / Mainflow (Antigravity)** may edit `docs/architecture.html`, `.ai/TASK.md`, shared wiring files, or run `git commit` / `git push`. Delegated workers must not edit `docs/architecture.html` directly; include an `Architecture impact` note (naming affected tabs) in the final report when a change crosses the drift gate.
 4. **Interactive Editing via FigJam (On-Demand):**
    - When the user wants to drag-and-drop edit or brainstorm visually (and the host has Figma MCP), prefer **FigJam** (`figma-generate-diagram` + `figma-use-figjam`) and save the board URL in `.ai/PLAN.md` (`FigJam Board (optional)`).
    - FigJam edits do **not** sync automatically in the background; when the user asks to sync from FigJam, read the saved board with `get_figjam` and update `docs/architecture.html` (and `.ai/PLAN.md` if architecture decisions changed).
