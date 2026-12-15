@@ -90,7 +90,7 @@ const SessionDetailSkeleton = ({ ariaLabel }: { ariaLabel?: string }) => (
     {ariaLabel && <span className="sr-only">{ariaLabel}</span>}
 
     {/* Skeleton SessionDetailHeader */}
-    <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 animate-pulse">
+    <div className="bg-[#191c1f]/70 border border-white/5 rounded-3xl sm:rounded-3xl p-6 sm:p-8 animate-pulse">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-5 sm:gap-6 flex-1 min-w-0">
           <div className="size-20 sm:size-24 rounded-full bg-white/5 shrink-0" />
@@ -113,22 +113,22 @@ const SessionDetailSkeleton = ({ ariaLabel }: { ariaLabel?: string }) => (
 
     {/* Skeleton 2x2 Summary Grid */}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-8 space-y-3 animate-pulse">
+      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-3xl p-8 space-y-3 animate-pulse">
         <div className="h-4 w-40 rounded-md bg-[#cebdff]/15" />
         <div className="h-3.5 w-full rounded bg-white/5" />
         <div className="h-3.5 w-5/6 rounded bg-white/5" />
       </div>
-      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-3xl p-6 space-y-3 animate-pulse">
         <div className="h-4 w-28 rounded-md bg-white/10" />
         <div className="h-3.5 w-full rounded bg-white/5" />
         <div className="h-3.5 w-4/5 rounded bg-white/5" />
       </div>
-      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-3xl p-6 space-y-3 animate-pulse">
         <div className="h-4 w-28 rounded-md bg-white/10" />
         <div className="h-3.5 w-full rounded bg-white/5" />
         <div className="h-3.5 w-3/4 rounded bg-white/5" />
       </div>
-      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-6 space-y-3 animate-pulse">
+      <div className="col-span-1 md:col-span-2 bg-[#191c1f]/70 border border-white/5 rounded-3xl p-6 space-y-3 animate-pulse">
         <div className="h-4 w-36 rounded-md bg-white/10" />
         <div className="h-3.5 w-full rounded bg-white/5" />
         <div className="h-3.5 w-2/3 rounded bg-white/5" />
@@ -138,7 +138,7 @@ const SessionDetailSkeleton = ({ ariaLabel }: { ariaLabel?: string }) => (
     {/* Skeleton Timeline Card */}
     <div className="relative pl-8 sm:pl-12 py-4">
       <div className="absolute left-4 sm:left-6 top-0 bottom-0 w-px bg-white/5" />
-      <div className="bg-[#191c1f]/70 border border-white/5 rounded-[2rem] p-8 space-y-6 animate-pulse">
+      <div className="bg-[#191c1f]/70 border border-white/5 rounded-3xl p-8 space-y-6 animate-pulse">
         <div className="flex items-center justify-between gap-4">
           <div className="flex gap-2">
             <div className="h-6 w-24 rounded-full bg-white/5" />
@@ -969,12 +969,12 @@ const HistoryLayout = () => {
     <div className="flex flex-col pb-12">
       {/* Header */}
       <motion.div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-12"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8 sm:mb-10"
         {...pageHeaderMotion}
       >
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black block animate-pulse">
+            <span className="text-xs tracking-wide text-[#cebdff] font-semibold block">
               {t("history.report_title")}
             </span>
             {isRefreshingList && (
@@ -985,12 +985,12 @@ const HistoryLayout = () => {
               />
             )}
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7]">
+          <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#e1e2e7]">
             {t("history.title")}
           </h2>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <DateFilter value={selectedDays} onChange={setDaysFilter} />
           <JobCategoryFilter
             categories={jobCategories}
@@ -1011,7 +1011,7 @@ const HistoryLayout = () => {
           <button
             type="button"
             onClick={() => setSuccessBanner(null)}
-            className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100 cursor-pointer"
+          className="text-xs tracking-wide opacity-75 hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] rounded-sm"
           >
             {t("history.close")}
           </button>
@@ -1030,7 +1030,7 @@ const HistoryLayout = () => {
           <button
             type="button"
             onClick={() => setDeleteError(null)}
-            className="text-xs uppercase tracking-wider opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+            className="text-xs tracking-wide opacity-75 hover:opacity-100 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] rounded-sm"
           >
             {t("history.close")}
           </button>
@@ -1043,7 +1043,7 @@ const HistoryLayout = () => {
       ) : error ? (
         <div
           role="alert"
-          className="min-h-[360px] flex flex-col items-center justify-center gap-4 bg-[#191c1f]/40 rounded-[2.5rem] border border-white/5 p-10 text-center"
+          className="min-h-[360px] flex flex-col items-center justify-center gap-4 bg-[#191c1f]/40 rounded-3xl border border-white/5 p-10 text-center"
         >
           <AlertCircle size={40} className="text-red-400" />
           <p className="text-sm text-red-400 font-bold">{error}</p>
@@ -1053,14 +1053,14 @@ const HistoryLayout = () => {
               invalidateSessionList();
               setListRevision((v) => v + 1);
             }}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
           >
             <RefreshCw size={14} />
             {t("processing.btn_retry")}
           </button>
         </div>
       ) : sessions.length === 0 ? (
-        <div className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/20 rounded-[2.5rem] border border-white/5 p-12 text-center">
+        <div className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/20 rounded-3xl border border-white/5 p-12 text-center">
           <Sparkles size={48} className="text-[#cebdff]/30 mb-4" />
           <h3 className="text-xl font-bold text-[#e1e2e7] mb-2">
             {t("history.empty")}
@@ -1073,7 +1073,7 @@ const HistoryLayout = () => {
             onClick={() => navigate("/dashboard")}
             onMouseEnter={() => prefetchRoute("/dashboard")}
             onFocus={() => prefetchRoute("/dashboard")}
-            className="mt-6 px-8 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-all shadow-lg shadow-[#9b7fed]/20 cursor-pointer"
+            className="mt-6 px-6 py-3 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold hover:brightness-110 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111417]"
           >
             {t("history.go_practice")}
           </button>
@@ -1097,7 +1097,7 @@ const HistoryLayout = () => {
             {failedId && failedId === selectedSessionId ? (
               <div
                 role="alert"
-                className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/60 rounded-[2.5rem] border border-white/5 p-10 text-center gap-4"
+                className="min-h-[360px] flex flex-col items-center justify-center bg-[#191c1f]/60 rounded-3xl border border-white/5 p-10 text-center gap-4"
               >
                 <AlertCircle size={40} className="text-amber-400" />
                 <p className="text-sm font-semibold text-[#e1e2e7]">
@@ -1111,7 +1111,7 @@ const HistoryLayout = () => {
                     }
                     setDetailRevision((v) => v + 1);
                   }}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cebdff]/15 hover:bg-[#cebdff]/25 text-[#cebdff] border border-[#cebdff]/30 text-xs font-bold tracking-wide transition-all cursor-pointer"
                 >
                   <RefreshCw size={14} />
                   {t("processing.btn_retry")}
@@ -1159,7 +1159,7 @@ const HistoryLayout = () => {
                   ) &&
                   (creatingId === selectedSessionId ? (
                     <motion.div
-                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-[#cebdff]/25 space-y-3.5"
+                      className="mt-6 p-5 sm:p-6 rounded-2xl bg-[#191c1f] border border-[#cebdff]/20 space-y-3.5"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
@@ -1182,7 +1182,7 @@ const HistoryLayout = () => {
                         </div>
                         {activeReportProgress &&
                           activeReportProgress.totalAnswers > 0 && (
-                            <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-[0.65rem] font-mono font-bold text-[#cebdff] tabular-nums">
+                            <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/25 text-xs font-mono font-bold text-[#cebdff] tabular-nums">
                               {activeReportProgress.completedAnswers}/
                               {activeReportProgress.totalAnswers}
                             </span>
@@ -1218,7 +1218,7 @@ const HistoryLayout = () => {
                   ) : activeReportError ? (
                     <motion.div
                       role="alert"
-                      className="mt-6 p-6 rounded-[2rem] bg-red-500/[0.06] border border-red-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="mt-6 p-5 sm:p-6 rounded-2xl bg-red-500/[0.06] border border-red-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
@@ -1241,7 +1241,7 @@ const HistoryLayout = () => {
                         type="button"
                         onClick={() => void handleCreateReport()}
                         disabled={creatingId !== null}
-                        className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+                        className="shrink-0 px-5 py-3 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:brightness-110 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
                       >
                         <RefreshCw size={14} />
                         {t("processing.btn_retry")}
@@ -1249,7 +1249,7 @@ const HistoryLayout = () => {
                     </motion.div>
                   ) : (
                     <motion.div
-                      className="mt-6 p-6 rounded-[2rem] bg-[#191c1f]/80 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="mt-6 p-5 sm:p-6 rounded-2xl bg-[#191c1f] border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
@@ -1270,7 +1270,7 @@ const HistoryLayout = () => {
                         type="button"
                         onClick={() => void handleCreateReport()}
                         disabled={creatingId !== null}
-                        className="shrink-0 px-6 py-3 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
+                        className="shrink-0 px-5 py-3 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:brightness-110 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
                       >
                         {creatingId !== null ? (
                           <RefreshCw size={14} className="animate-spin" />
@@ -1292,10 +1292,10 @@ const HistoryLayout = () => {
                     className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8"
                     {...pageSectionMotion(1)}
                   >
-                    <div className="col-span-1 md:col-span-2 bg-gradient-to-br from-[#232036] to-[#191c1f] backdrop-blur-md rounded-[2rem] p-8 border border-[#9b7fed]/20 shadow-lg shadow-[#9b7fed]/10">
+                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-2xl p-5 sm:p-7 border border-[#9b7fed]/20">
                       <div className="flex items-center gap-3 mb-4">
                         <Sparkles size={20} className="text-[#cebdff]" />
-                        <h4 className="text-[1rem] tracking-widest text-[#cebdff] font-black">
+                        <h4 className="text-[1rem] tracking-wide text-[#cebdff] font-black">
                           {t("history.summary_title")}
                         </h4>
                       </div>
@@ -1304,8 +1304,8 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="bg-[#191c1f]/80 backdrop-blur-md rounded-[2rem] p-6 border-l-4 border-emerald-400 border-t border-r border-b border-t-emerald-500/10 border-r-emerald-500/10 border-b-emerald-500/10 hover:border-l-emerald-300 transition-all duration-300">
-                      <h4 className="text-[1rem] tracking-widest text-emerald-400 font-black mb-3">
+                    <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-emerald-400">
+                      <h4 className="text-[1rem] tracking-wide text-emerald-400 font-black mb-3">
                         {t("history.strengths_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">
@@ -1314,8 +1314,8 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="bg-[#191c1f]/80 backdrop-blur-md rounded-[2rem] p-6 border-l-4 border-red-400 border-t border-r border-b border-t-red-500/10 border-r-red-500/10 border-b-red-500/10 hover:border-l-red-300 transition-all duration-300">
-                      <h4 className="text-[1rem] tracking-widest text-red-400 font-black mb-3">
+                    <div className="bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-red-400">
+                      <h4 className="text-[1rem] tracking-wide text-red-400 font-black mb-3">
                         {t("history.weaknesses_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">
@@ -1324,8 +1324,8 @@ const HistoryLayout = () => {
                       </p>
                     </div>
 
-                    <div className="col-span-1 md:col-span-2 bg-[#191c1f]/80 backdrop-blur-md rounded-[2rem] p-6 border-l-4 border-blue-400 border-t border-r border-b border-t-blue-500/10 border-r-blue-500/10 border-b-blue-500/10 hover:border-l-blue-300 transition-all duration-300">
-                      <h4 className="text-[1rem] tracking-widest text-blue-400 font-black mb-3">
+                    <div className="col-span-1 md:col-span-2 bg-[#191c1f] rounded-2xl p-5 sm:p-6 border border-white/5 border-l-4 border-l-blue-400">
+                      <h4 className="text-[1rem] tracking-wide text-blue-400 font-black mb-3">
                         {t("history.priorities_title")}
                       </h4>
                       <p className="text-[14px] text-[#cbc3d7]/80 leading-relaxed font-light">

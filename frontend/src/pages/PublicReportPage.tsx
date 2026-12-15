@@ -85,17 +85,28 @@ const PublicReportPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0d0f12] flex items-center justify-center">
-        <Loader size={32} className="text-[#cebdff] animate-spin" />
-      </div>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        role="status"
+        aria-label={t("common.loading")}
+        className="min-h-screen bg-[#05070a] text-[#e1e2e7] flex items-center justify-center"
+      >
+        <Loader size={28} aria-hidden="true" className="text-[#cebdff] animate-spin" />
+        <span className="sr-only">{t("common.loading")}</span>
+      </main>
     );
   }
 
   if (error || !session) {
     return (
-      <div className="min-h-screen bg-[#0d0f12] flex flex-col items-center justify-center gap-4 px-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-screen bg-[#05070a] text-[#e1e2e7] flex flex-col items-center justify-center gap-4 px-6"
+      >
         <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center">
-          <Lock size={28} className="text-red-400" />
+          <Lock size={28} aria-hidden="true" className="text-red-400" />
         </div>
         <h1 className="text-xl font-bold text-[#e1e2e7]">
           {t("public.invalid_link_title")}
@@ -104,31 +115,32 @@ const PublicReportPage = () => {
           {error ?? t("public.invalid_link_desc")}
         </p>
         <button
+          type="button"
           onClick={() => navigate("/")}
-          className="mt-2 px-6 py-3 bg-[#9b7fed] text-white rounded-full text-sm font-bold hover:brightness-110 transition-all"
+          className="mt-2 px-5 py-3 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold hover:brightness-110 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a]"
         >
           {t("public.go_home")}
         </button>
-      </div>
+      </main>
     );
   }
 
   const answeredCount = session.questions.filter((q) => q.answerId).length;
 
   return (
-    <div className="min-h-screen bg-[#0d0f12] text-[#e1e2e7]">
+    <div className="min-h-screen bg-[#05070a] text-[#e1e2e7]">
       {/* Header */}
-      <header className="border-b border-white/5 px-6 py-4 flex items-center justify-between backdrop-blur-md bg-[#0d0f12]/80 sticky top-0 z-10">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-white/5 bg-[#05070a]/95 px-4 py-3 backdrop-blur-sm sm:px-6">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#9b7fed] to-[#cebdff] flex items-center justify-center">
-            <Trophy size={14} className="text-[#1a0050]" />
+          <div className="w-8 h-8 rounded-xl bg-[#cebdff]/12 flex items-center justify-center">
+            <Trophy size={14} aria-hidden="true" className="text-[#cebdff]" />
           </div>
-          <span className="font-black text-[#cebdff] tracking-tight text-sm uppercase">
+          <span className="font-black text-[#cebdff] tracking-tight text-sm">
             Deepterview
           </span>
         </div>
         <div className="scale-100 flex items-center gap-3">
-          <span className="text-[0.65rem] text-[#cbc3d7]/40 uppercase tracking-widest hidden sm:block">
+          <span className="text-xs text-[#cbc3d7]/40 tracking-wide hidden sm:block">
             {t("public.header_badge")}
           </span>
           <div className="scale-100 origin-right">
@@ -137,20 +149,20 @@ const PublicReportPage = () => {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+      <main id="main-content" tabIndex={-1} className="max-w-3xl mx-auto px-4 py-8 sm:py-10 space-y-6 sm:space-y-8">
         {/* Session info card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-[#191c1f] border border-[#494454]/20 rounded-3xl p-8 space-y-4"
+          className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl p-5 sm:p-7 space-y-4"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/40 font-bold mb-1">
+              <p className="text-xs tracking-wide text-[#cbc3d7]/70 font-semibold mb-1">
                 {t("public.session_label")}
               </p>
-              <h1 className="text-2xl font-black text-[#e1e2e7]">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#e1e2e7] break-words">
                 {session.jobTitle}
               </h1>
               <p className="text-sm text-[#cbc3d7]/60 mt-1">
@@ -165,19 +177,19 @@ const PublicReportPage = () => {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/70">
-              <Clock size={12} />
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/80">
+              <Clock size={12} aria-hidden="true" />
               {formatDuration(session.startedAt, session.endedAt)}
             </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/70">
-              <MessageSquare size={12} />
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/80">
+              <MessageSquare size={12} aria-hidden="true" />
               {t("public.questions_count", {
                 count: answeredCount,
                 total: session.totalQuestions,
               })}
             </div>
             {session.startedAt && (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/70">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs text-[#cbc3d7]/80">
                 {new Date(session.startedAt).toLocaleString(localeStr, {
                   year: "numeric",
                   month: "long",
@@ -197,14 +209,14 @@ const PublicReportPage = () => {
           transition={{ delay: 0.15, duration: 0.5 }}
           className="space-y-3"
         >
-          <h2 className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/40 font-bold px-1">
+          <h2 className="text-sm font-semibold text-[#cbc3d7] px-1">
             {t("public.questions_label")}
           </h2>
 
           {session.questions.length === 0 ? (
-            <div className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl p-8 flex flex-col items-center gap-3">
-              <AlertCircle size={24} className="text-[#cbc3d7]/30" />
-              <p className="text-sm text-[#cbc3d7]/40">
+            <div className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl p-6 flex flex-col items-center gap-3">
+              <AlertCircle size={24} aria-hidden="true" className="text-[#cbc3d7]/50" />
+              <p className="text-sm text-[#cbc3d7]/75">
                 {t("public.no_questions")}
               </p>
             </div>
@@ -217,22 +229,25 @@ const PublicReportPage = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 + idx * 0.05 }}
-                  className="bg-[#191c1f] border border-[#494454]/20 rounded-2xl overflow-hidden"
+                  className="bg-[#191c1f] border border-[#494454]/20 rounded-xl overflow-hidden"
                 >
                   <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? `public-answer-${q.id}` : undefined}
                     onClick={() => toggleQuestion(q.id)}
-                    className="w-full flex items-start justify-between gap-4 px-6 py-5 text-left hover:bg-white/[0.02] transition-colors"
+                    className="w-full flex items-start justify-between gap-4 px-4 py-4 sm:px-5 text-left hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cebdff]"
                   >
                     <div className="flex gap-3 items-start">
-                      <span className="text-[0.6rem] font-black text-[#9b7fed] bg-[#9b7fed]/10 px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0 mt-0.5">
+                      <span className="text-xs font-black text-[#9b7fed] bg-[#9b7fed]/10 px-2 py-0.5 rounded-full tracking-wide shrink-0 mt-0.5">
                         {t("public.question_prefix")}
                         {idx + 1}
                       </span>
-                      <p className="text-sm text-[#e1e2e7]/90 font-medium leading-relaxed">
+                      <p className="min-w-0 text-sm text-[#e1e2e7]/90 font-medium leading-relaxed break-words">
                         {q.content}
                       </p>
                     </div>
-                    <div className="shrink-0 mt-0.5 text-[#cbc3d7]/40">
+                    <div aria-hidden="true" className="shrink-0 mt-0.5 text-[#cbc3d7]/60">
                       {isOpen ? (
                         <ChevronUp size={16} />
                       ) : (
@@ -243,17 +258,18 @@ const PublicReportPage = () => {
 
                   {isOpen && (
                     <motion.div
+                      id={`public-answer-${q.id}`}
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="px-6 pb-5 border-t border-white/5"
+                      className="px-4 pb-5 sm:px-5 border-t border-white/5"
                     >
-                      <p className="text-[0.6rem] uppercase tracking-widest text-emerald-400/60 font-bold mt-4 mb-2">
+                      <p className="text-xs font-semibold text-emerald-300 mt-4 mb-2">
                         {t("public.answer_label")}
                       </p>
                       <p className="text-sm text-[#cbc3d7]/80 leading-relaxed">
                         {q.answerText || (
-                          <span className="text-[#cbc3d7]/30 italic">
+                          <span className="text-[#cbc3d7]/70 italic">
                             {t("public.no_answer")}
                           </span>
                         )}
@@ -268,7 +284,7 @@ const PublicReportPage = () => {
       </main>
 
       {/* Footer */}
-      <footer className="text-center py-8 text-[0.6rem] text-[#cbc3d7]/20 uppercase tracking-widest">
+      <footer className="text-center py-8 text-xs text-[#cbc3d7]/55">
         {t("public.footer")}
       </footer>
     </div>

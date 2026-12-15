@@ -115,11 +115,14 @@ const MyinfoLayout = () => {
     setIsSaving(true);
     setStatusNotice(null);
     try {
-      const updatedUser = await authService.updateProfile({
+      const profileUpdate = {
         name: profile.name,
         bio: profile.bio,
-        profileImageUrl: profile.profileImageUrl,
-      });
+        ...(profile.profileImageUrl
+          ? { profileImageUrl: profile.profileImageUrl }
+          : {}),
+      };
+      const updatedUser = await authService.updateProfile(profileUpdate);
       dirtyFieldsRef.current.clear();
       setUser(updatedUser);
       try {
@@ -166,25 +169,25 @@ const MyinfoLayout = () => {
         aria-label={t("common.loading")}
         className="max-w-4xl mx-auto"
       >
-        <motion.div className="text-center mb-12" {...pageHeaderMotion}>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7] mb-4">
+        <motion.div className="mb-8 sm:mb-10" {...pageHeaderMotion}>
+          <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#e1e2e7] mb-2">
             {t("myinfo.title")}
           </h2>
-          <p className="text-[#cbc3d7]/60 text-lg font-light">
+          <p className="text-[#cbc3d7]/75 text-base leading-relaxed">
             {t("myinfo.desc")}
           </p>
         </motion.div>
 
-        <div className="bg-[#191c1f] rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-12 border border-[#494454]/10 shadow-[0_0_80px_rgba(0,0,0,0.3)] space-y-12">
+        <div className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#494454]/15 space-y-8">
           <div className="flex flex-col items-center gap-6">
-            <div className="w-40 h-40 rounded-full bg-white/5 border-4 border-[#cebdff]/10 animate-pulse" />
+            <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white/5 border-2 border-[#cebdff]/10 animate-pulse" />
             <div className="flex flex-col items-center gap-2">
               <div className="h-6 w-32 rounded-lg bg-white/5 animate-pulse" />
               <div className="w-12 h-1 rounded-full bg-white/5 animate-pulse" />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
             <div className="space-y-3">
               <div className="h-3 w-20 rounded bg-white/5 animate-pulse ml-1" />
               <div className="h-14 w-full rounded-2xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
@@ -195,11 +198,11 @@ const MyinfoLayout = () => {
             </div>
             <div className="col-span-1 md:col-span-2 space-y-3">
               <div className="h-3 w-24 rounded bg-white/5 animate-pulse ml-1" />
-              <div className="h-40 w-full rounded-3xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
+              <div className="h-40 w-full rounded-xl bg-[#111417] border border-[#494454]/15 animate-pulse" />
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-8 border-t border-[#494454]/10">
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between pt-6 border-t border-[#494454]/10">
             <div className="h-9 w-32 rounded-full bg-white/5 animate-pulse" />
             <div className="h-12 w-44 rounded-full bg-[#9b7fed]/20 animate-pulse" />
           </div>
@@ -211,11 +214,11 @@ const MyinfoLayout = () => {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <motion.div className="text-center mb-12" {...pageHeaderMotion}>
-        <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-[#e1e2e7] mb-4">
+      <motion.div className="mb-8 sm:mb-10" {...pageHeaderMotion}>
+        <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#e1e2e7] mb-2">
           {t("myinfo.title")}
         </h2>
-        <p className="text-[#cbc3d7]/60 text-lg font-light">
+        <p className="text-[#cbc3d7]/75 text-base leading-relaxed">
           {t("myinfo.desc")}
         </p>
       </motion.div>
@@ -236,7 +239,7 @@ const MyinfoLayout = () => {
           <button
             type="button"
             onClick={() => setStatusNotice(null)}
-            className="text-xs uppercase tracking-wider opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+            className="text-xs tracking-wide opacity-75 hover:opacity-100 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] rounded-sm"
           >
             {t("history.close")}
           </button>
@@ -244,7 +247,7 @@ const MyinfoLayout = () => {
       )}
 
       <motion.div
-        className="bg-[#191c1f] rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-12 border border-[#494454]/10 shadow-[0_0_80px_rgba(0,0,0,0.3)] space-y-12"
+        className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#494454]/15 space-y-8"
         {...pageSectionMotion(1)}
       >
         <AvatarUpload

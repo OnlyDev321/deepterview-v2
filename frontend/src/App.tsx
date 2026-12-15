@@ -34,35 +34,41 @@ const AnalyticsLayout = lazy(loadAnalytics);
 const PublicReportPage = lazy(loadPublicReport);
 
 function AppContent() {
+  const { t } = useTranslation();
   useDocumentTitle();
 
   return (
-    <Routes>
-      {/* Public Routes - Anyone can access */}
-      <Route path="/" element={<Landing />} />
-      <Route path="/oauth2/success" element={<OAuth2Success />} />
-      <Route path="/report/:shareToken" element={<PublicReportPage />} />
+    <>
+      <a className="skip-link" href="#main-content">
+        {t("common.skip_to_content")}
+      </a>
+      <Routes>
+        {/* Public Routes - Anyone can access */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/oauth2/success" element={<OAuth2Success />} />
+        <Route path="/report/:shareToken" element={<PublicReportPage />} />
 
-      {/* Auth Routes - Only for non-logged in users */}
-      <Route element={<PublicRoute />}>
-        <Route path="/signin" element={<SignIn />} />
-      </Route>
-
-      {/* Protected Routes - Only for logged-in users */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />}>
-          <Route index element={<DashboardLayout />} />
-          <Route path="practice" element={<PracticeLayout />} />
-          <Route path="practice/processing" element={<ProcessingLayout />} />
-          <Route path="history" element={<HistoryLayout />} />
-          <Route
-            path="history/:sessionId/analytics"
-            element={<AnalyticsLayout />}
-          />
-          <Route path="myinfo" element={<MyinfoLayout />} />
+        {/* Auth Routes - Only for non-logged in users */}
+        <Route element={<PublicRoute />}>
+          <Route path="/signin" element={<SignIn />} />
         </Route>
-      </Route>
-    </Routes>
+
+        {/* Protected Routes - Only for logged-in users */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />}>
+            <Route index element={<DashboardLayout />} />
+            <Route path="practice" element={<PracticeLayout />} />
+            <Route path="practice/processing" element={<ProcessingLayout />} />
+            <Route path="history" element={<HistoryLayout />} />
+            <Route
+              path="history/:sessionId/analytics"
+              element={<AnalyticsLayout />}
+            />
+            <Route path="myinfo" element={<MyinfoLayout />} />
+          </Route>
+        </Route>
+      </Routes>
+    </>
   );
 }
 

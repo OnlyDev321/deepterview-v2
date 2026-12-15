@@ -3,40 +3,36 @@ import { useTranslation } from "react-i18next";
 const Leftside = () => {
   const { t } = useTranslation();
   return (
-    <section className="hidden md:flex md:w-1/2 bg-surface-container-lowest relative items-center justify-center px-8 py-8 md:px-12 md:py-10 lg:px-16 lg:py-10 overflow-hidden border-r border-white/5">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] rounded-full bg-primary/5 blur-[120px]" />
-      <div className="absolute bottom-[-5%] right-[-5%] w-[40%] h-[40%] rounded-full bg-secondary/5 blur-[100px]" />
-
+    <section className="hidden md:flex md:w-1/2 bg-surface-container-lowest relative items-center justify-center px-8 py-8 md:px-10 lg:px-14 overflow-hidden border-r border-white/[0.08]">
       <div className="relative z-10 max-w-xl">
-        <span className="text-primary text-[0.75rem] uppercase tracking-[0.2em] font-bold mb-4 block">
+        <span className="text-primary text-sm font-medium mb-3 block">
           {t("auth.badge")}
         </span>
 
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-5 leading-[1.05] text-on-background">
+        <h1 className="text-4xl lg:text-[3.25rem] font-semibold tracking-[-0.04em] mb-4 leading-[1.08] text-on-background">
           Master Your <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary-container to-secondary">
+          <span className="text-primary">
             Interviews with
           </span>{" "}
           <br />
           Deepterview AI
         </h1>
 
-        <p className="text-lg md:text-xl text-on-surface-variant/80 mb-7 leading-relaxed font-light">
+        <p className="text-base lg:text-lg text-on-surface-variant/80 mb-6 leading-7">
           {t("auth.hero_desc")}
         </p>
 
         {/* Testimonial Block */}
-        <div className="bg-surface-container-low p-6 rounded-3xl border border-white/5 relative group">
-          <div className="absolute -top-4 -left-2 text-6xl text-primary/10 font-serif group-hover:text-primary/20 transition-colors">
+        <div className="bg-surface-container-low p-5 sm:p-6 rounded-2xl border border-white/[0.07] relative">
+          <div aria-hidden="true" className="absolute -top-2 left-4 text-4xl leading-none text-primary/30 font-serif">
             “
           </div>
-          <p className="text-on-background italic text-base lg:text-lg mb-4 leading-relaxed relative z-10">
+          <p className="text-on-background italic text-base mb-4 leading-7 relative z-10">
             {t("auth.testimonial_text")}
           </p>
           <div className="flex items-center gap-4">
             <div
-              className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/25 via-surface-container-highest to-secondary/20 ring-2 ring-primary/25 flex items-center justify-center shrink-0 select-none"
+              className="w-10 h-10 rounded-full bg-surface-container-highest border border-primary/25 flex items-center justify-center shrink-0 select-none"
               role="img"
               aria-label="Marcus Chen"
             >
@@ -45,8 +41,8 @@ const Leftside = () => {
               </span>
             </div>
             <div>
-              <p className="font-bold text-on-background">Marcus Chen</p>
-              <p className="text-xs text-on-surface-variant uppercase tracking-wider font-semibold">
+              <p className="text-sm font-semibold text-on-background">Marcus Chen</p>
+              <p className="text-xs text-on-surface-variant font-medium">
                 {t("auth.testimonial_role")}
               </p>
             </div>

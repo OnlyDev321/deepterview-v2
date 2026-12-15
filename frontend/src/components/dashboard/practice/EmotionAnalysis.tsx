@@ -66,19 +66,19 @@ const EmotionAnalysis = ({
   const getBarColor = (val: number, key: string) => {
     // For Anxiety, low is good (green) and high is bad (red)
     if (key === "anxiety") {
-      if (val <= 20) return "from-green-500/50 to-green-500/10";
-      if (val <= 70) return "from-yellow-500/50 to-yellow-500/10";
-      return "from-red-500/50 to-red-500/10";
+      if (val <= 20) return "bg-emerald-400/45";
+      if (val <= 70) return "bg-amber-400/50";
+      return "bg-red-400/50";
     }
     // For others, low is bad (red) and high is good (green)
-    if (val <= 20) return "from-red-500/50 to-red-500/10";
-    if (val <= 70) return "from-yellow-500/50 to-yellow-500/10";
-    return "from-green-500/50 to-green-500/10";
+    if (val <= 20) return "bg-red-400/50";
+    if (val <= 70) return "bg-amber-400/50";
+    return "bg-emerald-400/45";
   };
 
   return (
-    <div className="bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] p-4 xl:p-5 border border-[#494454]/10 flex-1 h-full min-h-0 flex flex-col overflow-hidden">
-      <h4 className="text-[0.6rem] uppercase tracking-[0.2em] text-[#cbc3d7]/60 font-bold mb-3 xl:mb-4">
+    <section className="bg-[#191c1f] rounded-2xl p-4 sm:p-5 border border-white/[0.07] flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      <h4 className="text-sm text-[#cbc3d7] font-medium mb-3 xl:mb-4">
         {t("emotion.title")}
       </h4>
 
@@ -87,7 +87,7 @@ const EmotionAnalysis = ({
           <div key={m.key} className="flex items-center justify-between gap-2">
             <span className="text-xs text-[#e1e2e7]/80 truncate">{m.label}</span>
             <span
-              className={`px-2.5 py-0.5 ${m.bg} ${m.color} text-sm xl:text-base font-mono font-black rounded-lg border border-current transition-all duration-300 shadow-md shrink-0`}
+              className={`px-2.5 py-1 ${m.bg} ${m.color} text-sm font-mono font-semibold rounded-lg border border-current/30 shrink-0 tabular-nums`}
             >
               {m.value}%
             </span>
@@ -95,7 +95,7 @@ const EmotionAnalysis = ({
         ))}
       </div>
 
-      <div className="flex items-end justify-around flex-1 min-h-[76px] max-h-[148px] gap-4 xl:gap-5 mt-auto pt-2 px-1">
+      <div aria-hidden="true" className="flex items-end justify-around flex-1 min-h-[76px] max-h-[148px] gap-4 xl:gap-5 mt-auto pt-2 px-1">
         {bars.map((bar) => (
           <div
             key={bar.key}
@@ -106,21 +106,21 @@ const EmotionAnalysis = ({
                 initial={{ height: "0%" }}
                 animate={{ height: `${Math.min(100, Math.max(15, bar.value))}%` }}
                 transition={{ type: "spring", stiffness: 200, damping: 25 }}
-                className={`w-full bg-gradient-to-t ${getBarColor(
+                className={`w-full ${getBarColor(
                   bar.value,
                   bar.key
-                )} rounded-t-lg relative group transition-colors duration-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]`}
+                )} rounded-t-lg relative group transition-colors duration-300`}
               >
                 <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity rounded-t-lg" />
               </motion.div>
             </div>
-            <span className="mt-1.5 text-[0.58rem] text-[#cbc3d7]/40 font-bold uppercase truncate w-full text-center shrink-0">
+            <span className="mt-1.5 text-xs text-[#cbc3d7]/70 truncate w-full text-center shrink-0">
               {bar.label}
             </span>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
 

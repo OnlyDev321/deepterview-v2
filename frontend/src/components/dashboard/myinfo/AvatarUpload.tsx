@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { AvatarUploadProps } from "../../../types/types";
 import { Camera, Loader2 } from "lucide-react";
@@ -44,30 +43,31 @@ const AvatarUpload = ({ avatar, onAvatarChange }: AvatarUploadProps) => {
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="relative group">
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          className="relative w-40 h-40 rounded-full border-4 border-[#cebdff]/20 overflow-hidden bg-[#111417] shadow-[0_0_50px_rgba(206,189,255,0.1)]"
+        <div
+          aria-busy={isUploading}
+          className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-full border-2 border-[#cebdff]/20 overflow-hidden bg-[#111417]"
         >
           <img
             src={getImageUrl(avatar)}
-            alt="Profile"
+            alt=""
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"
           />
           {isUploading && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <Loader2 size={28} className="text-[#cebdff] animate-spin" />
+              <Loader2 size={28} aria-hidden="true" className="text-[#cebdff] animate-spin" />
             </div>
           )}
-        </motion.div>
+        </div>
 
         <button
           type="button"
           disabled={isUploading}
+          aria-label={t("myinfo.change_avatar", "Change profile photo")}
           onClick={() => fileInputRef.current?.click()}
-          className="absolute bottom-2 right-2 w-10 h-10 bg-[#cebdff] text-[#31057e] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 w-10 h-10 bg-[#cebdff] text-[#1b1230] rounded-full flex items-center justify-center transition-colors z-10 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#191c1f]"
         >
-          {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Camera size={20} />}
+          {isUploading ? <Loader2 size={18} aria-hidden="true" className="animate-spin" /> : <Camera size={20} aria-hidden="true" />}
         </button>
 
         <input

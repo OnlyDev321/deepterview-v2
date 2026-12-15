@@ -54,17 +54,17 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
 
   return (
     <aside
-      className={`h-screen w-64 fixed left-0 top-0 z-40 flex flex-col pt-20 pb-8 px-4 bg-[#111316] lg:bg-gradient-to-r lg:from-[#191c1f] lg:to-transparent border-r border-[#494454]/10 transition-[transform,width] duration-300 lg:translate-x-0 ${
+      className={`h-screen w-64 fixed left-0 top-0 z-40 flex flex-col pt-20 pb-8 px-4 bg-[#0c0e12] border-r border-white/5 transition-[transform,width] duration-300 lg:translate-x-0 ${
         compact ? "lg:w-20 lg:px-2.5 lg:pt-24" : "lg:w-64"
       } ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
     >
       <div className={compact ? "lg:hidden mb-6 px-2" : "mb-6 px-2"}>
-        <p className="font-sans text-sm text-[#cbc3d7]/40">
+        <p className="font-sans text-xs text-[#cbc3d7]/55">
           {t("sidebar.premium_ai_coach")}
         </p>
       </div>
 
-      <nav className="flex-1 space-y-2">
+      <nav className="flex-1 space-y-1.5">
         {navItems.map((item) => {
           const isNavActive =
             item.link === "/dashboard"
@@ -136,7 +136,7 @@ const Sidebar = ({ isOpen = false, compact = false, onClose }: SidebarProps) => 
                 }`}
               />
               <span
-                className={`relative z-10 font-sans tracking-widest text-sm font-bold whitespace-nowrap ${
+                className={`relative z-10 font-sans text-sm font-semibold whitespace-nowrap ${
                   compact ? "lg:hidden" : ""
                 }`}
               >

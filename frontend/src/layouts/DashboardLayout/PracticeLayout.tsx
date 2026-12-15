@@ -7,7 +7,6 @@ import {
   useMemo,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import VideoFeed from "../../components/dashboard/practice/VideoFeed";
@@ -21,7 +20,6 @@ import { InterviewRecordingProvider } from "../../contexts/InterviewRecordingCon
 import { useInterviewRecording } from "../../contexts/useInterviewRecording";
 import { AuthContext } from "../../services/AuthContext";
 import { sessionService } from "../../services/sessionService";
-import { pageHeaderMotion, pageSectionMotion } from "../../lib/motion";
 import type {
   AnswerLanguage,
   QuestionResponse,
@@ -29,10 +27,6 @@ import type {
   SubmitAnswerResponse,
 } from "../../types";
 import type { FaceAnalysisResult } from "../../hooks/useFaceAnalysis";
-
-const transcriptSectionMotion = pageSectionMotion(1);
-const emotionSectionMotion = pageSectionMotion(1);
-const vitalsSectionMotion = pageSectionMotion(2);
 
 const CLOSING_REMARK_BY_LANG: Record<AnswerLanguage, string> = {
   KOREAN:
@@ -580,10 +574,7 @@ const PracticeRoomContent = () => {
           phase !== "SAVING_VIDEO"
         }
       />
-      <motion.div
-        className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 xl:gap-4 lg:h-full lg:min-h-0 items-stretch"
-        {...pageHeaderMotion}
-      >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 xl:gap-4 lg:h-full lg:min-h-0 items-stretch">
         {/* Left Column: VideoFeed (+ Sticky Mobile HUD) & Unified Real-Time Transcript Dock */}
         <div className="col-span-1 lg:col-span-8 flex flex-col gap-3 lg:h-full lg:min-h-0">
           <div className="sticky top-16 z-20 -mx-3 px-3 pt-1 pb-2 bg-[#05070a]/95 backdrop-blur-md border-b border-white/5 lg:static lg:m-0 lg:p-0 lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:flex-[1.08] lg:min-h-[210px] lg:flex lg:flex-col">
@@ -613,7 +604,7 @@ const PracticeRoomContent = () => {
                   title={metric.label}
                   className="bg-[#191c1f]/90 border border-white/5 rounded-xl px-2 py-1.5 text-center min-w-0"
                 >
-                  <p className="text-[0.58rem] uppercase tracking-wider text-[#cbc3d7]/65 font-semibold truncate">
+                  <p className="text-[0.7rem] text-[#cbc3d7]/75 font-medium truncate">
                     {metric.label}
                   </p>
                   <p
@@ -626,10 +617,7 @@ const PracticeRoomContent = () => {
             </div>
           </div>
 
-          <motion.div
-            className="lg:flex-1 lg:min-h-[225px] flex flex-col"
-            {...transcriptSectionMotion}
-          >
+          <div className="lg:flex-1 lg:min-h-[225px] flex flex-col">
             <Transcript
               isInterviewStarted={isInterviewStarted}
               currentQuestion={currentQuestion}
@@ -644,34 +632,28 @@ const PracticeRoomContent = () => {
               onQuestionAnswered={handleQuestionAnswered}
               onAllQuestionsCompleted={handleAllQuestionsCompleted}
             />
-          </motion.div>
+          </div>
         </div>
 
         {/* Right Column: Compact Desktop Face HUD */}
         <div className="hidden lg:flex lg:col-span-4 flex-col gap-3 xl:gap-3.5 h-full min-h-0">
-          <motion.div
-            className="flex-[1.12] min-h-0 flex flex-col"
-            {...emotionSectionMotion}
-          >
+          <div className="flex-[1.12] min-h-0 flex flex-col">
             <EmotionAnalysis
               eyeContact={analysisResult.eyeContact}
               confidence={analysisResult.confidence}
               anxiety={analysisResult.anxiety}
             />
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="flex-1 min-h-0 flex flex-col"
-            {...vitalsSectionMotion}
-          >
+          <div className="flex-1 min-h-0 flex flex-col">
             <PerformanceVitals
               smileRatio={analysisResult.smileRatio}
               headStability={analysisResult.headStability}
               dominantEmotion={analysisResult.dominantEmotion}
             />
-          </motion.div>
+          </div>
         </div>
-      </motion.div>
+      </div>
     </>
   );
 };

@@ -7,6 +7,7 @@ import {
   Loader2,
   Mic,
   MicOff,
+  MessageSquareText,
   Pause,
   Play,
   RotateCcw,
@@ -488,11 +489,11 @@ const Transcript = memo(
     const countdownSec = Math.max(1, Math.ceil(loop.silenceRemainingMs / 1000));
 
     return (
-      <div className="flex flex-col h-[52vh] min-h-[340px] lg:flex-1 lg:h-full lg:min-h-0 bg-[#191c1f] rounded-[1.75rem] xl:rounded-[2rem] border border-[#494454]/15 shadow-[0_0_40px_0_rgba(206,189,255,0.05)] overflow-hidden">
+      <div className="flex flex-col h-[52vh] min-h-[340px] lg:flex-1 lg:h-full lg:min-h-0 bg-[#191c1f] rounded-2xl border border-white/[0.07] overflow-hidden">
         {/* Header bar */}
         <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-2.5 border-b border-white/5 bg-[#15181c]">
           <div className="flex items-center gap-2 min-w-0">
-            <h4 className="text-[0.65rem] uppercase tracking-[0.18em] text-[#cbc3d7]/70 font-bold truncate">
+            <h4 className="text-sm text-[#cbc3d7] font-medium truncate">
               {t("transcript.live_chat")}
             </h4>
             {totalQuestions && totalQuestions > 0 ? (
@@ -504,7 +505,7 @@ const Transcript = memo(
               </span>
             ) : null}
             {interviewerStyle && interviewerStyle !== "STANDARD" ? (
-              <span className="hidden sm:inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#7bd0ff]/10 border border-[#7bd0ff]/25 text-[0.62rem] font-bold text-[#7bd0ff]">
+              <span className="hidden sm:inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#7bd0ff]/10 border border-[#7bd0ff]/25 text-xs font-semibold text-[#7bd0ff]">
                 <Building2 size={10} className="shrink-0" />
                 {t(`session_setup.style_${interviewerStyle.toLowerCase()}`)}
               </span>
@@ -522,7 +523,7 @@ const Transcript = memo(
                   ? t("transcript.mode_auto_title")
                   : t("transcript.mode_manual_title")
               }
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.65rem] font-bold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`inline-flex min-h-8 items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 disabled:opacity-40 disabled:cursor-not-allowed ${
                 loop.autoMode
                   ? "bg-[#cebdff]/15 text-[#cebdff] border-[#cebdff]/35 hover:bg-[#cebdff]/25"
                   : "bg-white/5 text-[#cbc3d7]/75 border-white/10 hover:bg-white/10"
@@ -543,7 +544,7 @@ const Transcript = memo(
                 onClick={tts.toggleGender}
                 disabled={isAutoClosing}
                 title={t("transcript.voice_toggle_title")}
-                className="hidden sm:inline-flex items-center px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-[0.62rem] font-bold transition-all cursor-pointer disabled:opacity-40"
+                className="hidden sm:inline-flex min-h-8 items-center px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 disabled:opacity-40"
               >
                 {tts.gender === "FEMALE"
                   ? t("transcript.voice_female")
@@ -558,7 +559,7 @@ const Transcript = memo(
                 onClick={tts.cycleRate}
                 disabled={isAutoClosing}
                 title={t("transcript.speed_toggle_title")}
-                className="hidden sm:inline-flex items-center px-2 py-1 rounded-full bg-white/5 hover:bg-white/10 text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-[0.62rem] font-mono font-bold transition-all cursor-pointer disabled:opacity-40"
+                className="hidden sm:inline-flex min-h-8 items-center px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-[#cbc3d7]/85 hover:text-[#cebdff] border border-white/10 text-xs font-mono font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 disabled:opacity-40"
               >
                 {tts.rate === 1 ? "1.0x" : `${tts.rate}x`}
               </button>
@@ -579,7 +580,7 @@ const Transcript = memo(
                     ? t("transcript.tts_unmute")
                     : t("transcript.tts_mute")
                 }
-                className={`p-1.5 rounded-full border transition-all cursor-pointer ${
+                className={`size-8 inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 ${
                   tts.isMuted
                     ? "bg-white/5 text-[#cbc3d7]/50 border-white/10 hover:text-[#e1e2e7]"
                     : "bg-[#cebdff]/10 text-[#cebdff] border-[#cebdff]/25 hover:bg-[#cebdff]/20"
@@ -603,7 +604,7 @@ const Transcript = memo(
                 }
                 title={t("transcript.tts_replay")}
                 aria-label={t("transcript.tts_replay")}
-                className="p-1.5 rounded-full bg-white/5 text-[#cbc3d7]/75 border border-white/10 hover:bg-white/10 hover:text-[#cebdff] transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                className="size-8 inline-flex items-center justify-center rounded-lg bg-white/[0.04] text-[#cbc3d7]/75 border border-white/10 hover:bg-white/[0.08] hover:text-[#cebdff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 disabled:opacity-35 disabled:cursor-not-allowed"
               >
                 <RotateCcw size={13} />
               </button>
@@ -611,7 +612,7 @@ const Transcript = memo(
 
             {/* Question Countdown Badge */}
             <span
-              className={`shrink-0 px-2.5 py-1 text-[0.65rem] font-mono font-bold uppercase rounded-full border transition-colors ${
+              className={`shrink-0 px-2.5 py-1 text-xs font-mono font-semibold tabular-nums rounded-lg border transition-colors ${
                 isTimerRunning && timeLeft <= 10
                   ? "bg-red-500/20 text-red-400 border-red-500/40 animate-pulse"
                   : isTimerRunning && timeLeft <= 30
@@ -829,7 +830,7 @@ const Transcript = memo(
           <form onSubmit={handleSubmit} className="flex items-end gap-2.5">
             <div className="relative flex-1 min-w-0">
               <div className="absolute top-3.5 left-3.5 flex items-center pointer-events-none">
-                <Sparkles size={16} className="text-[#cebdff]" />
+                <MessageSquareText size={16} className="text-[#cbc3d7]/70" />
               </div>
               <textarea
                 value={inputText}
@@ -846,7 +847,7 @@ const Transcript = memo(
                         ? t("transcript.placeholder_listening")
                         : t("transcript.placeholder_default")
                 }
-                className="w-full block bg-[#191c1f] border border-[#494454]/20 rounded-xl py-2.5 pl-11 pr-4 text-sm text-[#e1e2e7] max-h-24 focus:ring-2 focus:ring-[#cebdff]/20 focus:border-[#cebdff]/30 transition-all outline-none disabled:opacity-50 resize-none overflow-y-auto"
+                className="w-full block bg-[#0c0e12] border border-white/10 rounded-xl py-2.5 pl-11 pr-4 text-sm text-[#e1e2e7] max-h-24 focus-visible:ring-2 focus-visible:ring-[#cebdff]/40 focus-visible:border-[#cebdff]/50 transition-colors outline-none disabled:opacity-50 resize-none overflow-y-auto"
               />
             </div>
 
@@ -856,7 +857,7 @@ const Transcript = memo(
               whileTap={{ scale: 0.95 }}
               onClick={loop.toggleManualMic}
               disabled={!isInterviewStarted || submitDisabled || !loop.sttSupported}
-              className={`shrink-0 p-2.5 sm:p-3 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
+              className={`size-11 sm:size-12 shrink-0 rounded-xl flex items-center justify-center transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 ${
                 loop.isListening
                   ? "bg-emerald-500 text-white border-emerald-400/40 animate-pulse"
                   : "bg-white/5 text-[#cebdff] hover:bg-white/10 border-white/10"
@@ -873,7 +874,7 @@ const Transcript = memo(
             <button
               type="submit"
               disabled={submitDisabled || !combinedDraft}
-              className="shrink-0 px-4 sm:px-5 py-2.5 sm:py-3 bg-[#9b7fed] text-[#31057e] font-bold rounded-full text-xs uppercase tracking-widest flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="shrink-0 min-h-11 px-4 sm:px-5 py-2.5 sm:py-3 bg-[#cebdff] text-[#31057e] font-semibold rounded-xl text-sm flex items-center gap-2 hover:bg-[#d8ccff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#13161a] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t("transcript.submit")} <Send size={14} />
             </button>

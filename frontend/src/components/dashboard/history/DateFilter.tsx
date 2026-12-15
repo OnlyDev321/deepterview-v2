@@ -31,21 +31,28 @@ const DateFilter = ({ value, onChange }: Props) => {
     { label: t("history.date_filter_90d"), days: 90 },
   ];
 
-  const currentLabel = options.find((o) => o.days === value)?.label ?? t("history.date_filter_all");
+  const currentLabel =
+    options.find((o) => o.days === value)?.label ??
+    t("history.date_filter_all");
+  const menuId = "history-date-filter-options";
 
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 px-5 py-3 bg-[#191c1f] border border-[#494454]/20 text-[#cbc3d7] rounded-2xl text-xs font-bold hover:border-[#cebdff]/30 transition-all cursor-pointer whitespace-nowrap max-w-[180px]"
+        className="flex items-center gap-2 px-4 py-3 bg-[#191c1f] border border-[#494454]/20 text-[#cbc3d7] rounded-xl text-sm font-medium hover:border-[#cebdff]/30 transition-colors cursor-pointer whitespace-nowrap max-w-[180px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a]"
       >
-        <Calendar size={14} />
+        <Calendar size={14} aria-hidden="true" />
         <span className="truncate">{currentLabel}</span>
       </button>
 
       <AnimatePresence>
         {open && (
           <motion.div
+            id={menuId}
             className="absolute left-0 top-full mt-2 z-50 w-48 rounded-2xl border border-[#494454]/30 bg-[#191c1f] shadow-xl shadow-black/40 overflow-hidden"
             initial={{ opacity: 0, scale: 0.95, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -55,11 +62,13 @@ const DateFilter = ({ value, onChange }: Props) => {
             {options.map((opt) => (
               <button
                 key={opt.label}
+                type="button"
                 onClick={() => {
                   onChange(opt.days);
                   setOpen(false);
                 }}
-                className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-[#24272b] cursor-pointer truncate ${
+                aria-pressed={value === opt.days}
+                className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-[#24272b] cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cebdff] ${
                   value === opt.days
                     ? "text-[#cebdff] font-bold"
                     : "text-[#cbc3d7]"

@@ -30,7 +30,7 @@ const SessionDetailHeader = ({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-      className="bg-[#191c1f] rounded-[2rem] sm:rounded-[2.25rem] p-5 sm:p-7 border border-[#494454]/15 shadow-[0_0_50px_rgba(0,0,0,0.2)]"
+      className="bg-[#191c1f] rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-[#494454]/15"
     >
       {/* Tier 1: Score Circle + Full-Width Session Identity */}
       <div className="flex items-center gap-4 sm:gap-5 min-w-0">
@@ -86,13 +86,13 @@ const SessionDetailHeader = ({
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#cebdff]/10 rounded-full border border-[#cebdff]/20">
             <Clock size={12} className="text-[#cebdff] shrink-0" />
-            <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-wider whitespace-nowrap">
+            <span className="text-xs font-bold text-[#cebdff] tracking-wide whitespace-nowrap">
               {session.duration}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#7bd0ff]/10 rounded-full border border-[#7bd0ff]/20">
             <MessageSquare size={12} className="text-[#7bd0ff] shrink-0" />
-            <span className="text-[0.65rem] font-bold text-[#7bd0ff] uppercase tracking-wider whitespace-nowrap">
+            <span className="text-xs font-bold text-[#7bd0ff] tracking-wide whitespace-nowrap">
               {t("history.questions_count", { count: session.questionCount })}
             </span>
           </span>
@@ -100,7 +100,7 @@ const SessionDetailHeader = ({
             session.interviewerStyle !== "STANDARD" && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.05] rounded-full border border-white/15">
                 <Building2 size={12} className="text-[#cebdff] shrink-0" />
-                <span className="text-[0.65rem] font-bold text-[#e1e2e7] uppercase tracking-wider whitespace-nowrap">
+                <span className="text-xs font-bold text-[#e1e2e7] tracking-wide whitespace-nowrap">
                   {t(
                     `session_setup.style_${session.interviewerStyle.toLowerCase()}`,
                   )}
@@ -114,7 +114,7 @@ const SessionDetailHeader = ({
           <button
             type="button"
             onClick={onShare}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 h-9 rounded-full text-[0.65rem] font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 h-9 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] ${
               shareEnabled
                 ? "bg-[#cebdff]/10 border border-[#cebdff]/30 text-[#cebdff] hover:bg-[#cebdff]/20"
                 : "bg-[#111417] border border-[#494454]/25 text-[#e1e2e7] hover:bg-white/5"
@@ -128,7 +128,7 @@ const SessionDetailHeader = ({
             onClick={onViewReport}
             onMouseEnter={() => prefetchRoute("/dashboard/history/1/analytics")}
             onFocus={() => prefetchRoute("/dashboard/history/1/analytics")}
-            className="inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[#9b7fed] text-[#31057e] rounded-full text-[0.65rem] font-bold uppercase tracking-wider hover:brightness-110 transition-all shadow-md shadow-[#9b7fed]/20 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold hover:brightness-110 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
           >
             <FileText size={12} />
             <span>{t("history.view_full_analysis")}</span>
@@ -139,7 +139,8 @@ const SessionDetailHeader = ({
               disabled={isDeleting}
               aria-expanded={isConfirmingDelete || undefined}
               onClick={onDeleteSession}
-              className={`inline-flex items-center justify-center size-9 border rounded-full transition-all cursor-pointer group shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+              aria-label={t("history.delete_session")}
+              className={`inline-flex items-center justify-center size-9 border rounded-xl transition-colors cursor-pointer group shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 ${
                 isConfirmingDelete
                   ? "bg-red-500/20 border-red-500/45 text-red-300"
                   : "bg-red-500/5 hover:bg-red-500/15 border-red-500/15 hover:border-red-500/35 text-red-400 hover:text-red-300"
@@ -174,7 +175,7 @@ const SessionDetailHeader = ({
                   type="button"
                   disabled={isDeleting}
                   onClick={onConfirmDelete}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-500/85 hover:bg-red-500 text-white text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-500/85 hover:bg-red-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {isDeleting && (
                     <Loader2 size={12} className="animate-spin shrink-0" />
@@ -189,7 +190,7 @@ const SessionDetailHeader = ({
                   type="button"
                   disabled={isDeleting}
                   onClick={onCancelDelete}
-                  className="px-3.5 py-1.5 rounded-full bg-[#111417] hover:bg-white/10 border border-[#494454]/30 text-[#cbc3d7] text-[0.7rem] font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#111417] hover:bg-white/10 border border-[#494454]/30 text-[#cbc3d7] text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
                 >
                   {t("history.delete_cancel")}
                 </button>

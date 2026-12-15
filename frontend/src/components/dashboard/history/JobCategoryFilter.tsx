@@ -28,7 +28,10 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
   }, []);
 
   const selectedName =
-    selectedId == null ? t("history.job_filter_all") : findCategoryName(categories, selectedId, t);
+    selectedId == null
+      ? t("history.job_filter_all")
+      : findCategoryName(categories, selectedId, t);
+  const menuId = "history-job-filter-options";
 
   const handleSelect = (id: number | null) => {
     onChange(id);
@@ -43,16 +46,20 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 px-5 py-3 bg-[#191c1f] border border-[#494454]/20 text-[#cbc3d7] rounded-2xl text-xs font-bold hover:border-[#cebdff]/30 transition-all cursor-pointer whitespace-nowrap max-w-[200px]"
+        className="flex items-center gap-2 px-4 py-3 bg-[#191c1f] border border-[#494454]/20 text-[#cbc3d7] rounded-xl text-sm font-medium hover:border-[#cebdff]/30 transition-colors cursor-pointer whitespace-nowrap max-w-[200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070a]"
       >
-        <Filter size={14} />
+        <Filter size={14} aria-hidden="true" />
         <span className="truncate">{selectedName}</span>
       </button>
 
       <AnimatePresence>
         {open && (
           <motion.div
+            id={menuId}
             className="absolute left-0 top-full mt-2 z-50 w-56 max-h-80 overflow-y-auto rounded-2xl border border-[#494454]/30 bg-[#191c1f] shadow-xl shadow-black/40"
             initial={{ opacity: 0, scale: 0.95, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -61,8 +68,10 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
           >
             {/* Reset option */}
             <button
+              type="button"
               onClick={() => handleSelect(null)}
-              className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-[#24272b] cursor-pointer ${
+              aria-pressed={selectedId == null}
+              className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-[#24272b] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cebdff] ${
                 selectedId == null
                   ? "text-[#cebdff] font-bold"
                   : "text-[#cbc3d7]"
@@ -76,12 +85,24 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
             {categories.map((parent) => (
               <div key={parent.id}>
                 <button
+                  type="button"
+                  aria-expanded={
+                    parent.children.length > 0
+                      ? expandedParent === parent.id
+                      : undefined
+                  }
+                  aria-controls={
+                    expandedParent === parent.id && parent.children.length > 0
+                      ? `history-job-category-${parent.id}`
+                      : undefined
+                  }
                   onClick={() => handleParentClick(parent.id)}
-                  className="w-full flex items-center justify-between px-4 py-3 text-sm text-[#cbc3d7] hover:bg-[#24272b] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-4 py-3 text-sm text-[#cbc3d7] hover:bg-[#24272b] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cebdff]"
                 >
-                   <span className="truncate">{parent.name}</span>
+                  <span className="truncate">{parent.name}</span>
                   <ChevronRight
                     size={14}
+                    aria-hidden="true"
                     className={`transition-transform ${
                       expandedParent === parent.id ? "rotate-90" : ""
                     }`}
@@ -92,6 +113,7 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
                   {expandedParent === parent.id &&
                     parent.children.length > 0 && (
                       <motion.div
+                        id={`history-job-category-${parent.id}`}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -101,9 +123,11 @@ const JobCategoryFilter = ({ categories, selectedId, onChange }: Props) => {
                           {parent.children.map((child: JobCategory) => (
                             <button
                               key={child.id}
+                              type="button"
                               onClick={() => handleSelect(child.id)}
-                 className={`w-full text-left pl-8 pr-4 py-2 text-sm transition-colors hover:bg-[#24272b] cursor-pointer truncate ${
-                    selectedId === child.id
+                              aria-pressed={selectedId === child.id}
+                              className={`w-full text-left pl-8 pr-4 py-2 text-sm transition-colors hover:bg-[#24272b] cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#cebdff] ${
+                                selectedId === child.id
                                   ? "text-[#cebdff] font-bold"
                                   : "text-[#a09baa]"
                               }`}

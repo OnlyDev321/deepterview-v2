@@ -11,9 +11,10 @@ const LANGUAGES = [
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
 const LanguageSwitcher = () => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -21,8 +22,20 @@ const LanguageSwitcher = () => {
         setOpen(false);
       }
     };
-    if (open) document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    if (open) {
+      document.addEventListener("mousedown", handleClick);
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open]);
 
   const normalizedLang = (i18n.resolvedLanguage || i18n.language || "ko").split("-")[0];
@@ -31,24 +44,38 @@ const LanguageSwitcher = () => {
   const handleChange = (code: LangCode) => {
     i18n.changeLanguage(code);
     setOpen(false);
+    triggerRef.current?.focus();
   };
 
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={triggerRef}
+        type="button"
+        aria-label={t("header.change_language")}
+        aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
-        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-1.5 py-2 sm:p-2 rounded-xl hover:bg-white/10 transition cursor-pointer text-[#94A3B8] hover:text-white"
+        className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[#cbc3d7]/70 transition-colors hover:bg-white/5 hover:text-white cursor-pointer"
       >
         <Languages size={16} />
-        <span className="text-xs font-medium">{current.label}</span>
+        <span className="hidden text-xs font-medium sm:inline">{current.label}</span>
+        <span className="text-[0.65rem] font-semibold uppercase sm:hidden">
+          {current.code}
+        </span>
       </button>
       {open && (
-        <div className="absolute right-0 mt-1 w-32 rounded-xl bg-[rgba(15,23,42,0.95)] border border-white/10 shadow-lg backdrop-blur-md overflow-hidden z-50">
+        <div
+          role="group"
+          aria-label={t("header.change_language")}
+          className="absolute right-0 mt-1 w-36 overflow-hidden rounded-xl border border-white/10 bg-[#111417] shadow-lg z-50"
+        >
           {LANGUAGES.map((lang) => (
             <button
               key={lang.code}
+              type="button"
+              aria-pressed={normalizedLang === lang.code}
               onClick={() => handleChange(lang.code)}
-              className={`w-full px-4 py-2.5 text-xs text-left transition cursor-pointer ${
+              className={`min-h-10 w-full px-4 py-2.5 text-sm text-left transition-colors cursor-pointer ${
                 normalizedLang === lang.code
                   ? "text-[#cebdff] bg-white/5"
                   : "text-white hover:bg-white/10"

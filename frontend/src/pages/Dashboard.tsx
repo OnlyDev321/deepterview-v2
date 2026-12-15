@@ -64,6 +64,8 @@ const Dashboard = ({ children }: DashboardLayoutProps) => {
       )}
 
       <motion.main
+        id="main-content"
+        tabIndex={-1}
         className={
           isPracticeRoom
             ? "lg:ml-20 ml-0 flex flex-col flex-1 lg:min-h-0 lg:overflow-hidden transition-[margin] duration-300"

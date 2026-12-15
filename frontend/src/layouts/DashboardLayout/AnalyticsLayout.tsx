@@ -122,11 +122,11 @@ const AnalyticsLayout = () => {
   };
 
   return (
-    <div className="flex flex-col xl:flex-row gap-8 pb-32 max-w-[1400px] mx-auto min-h-screen">
+    <div className="flex flex-col xl:flex-row gap-6 xl:gap-8 pb-16 max-w-[1400px] mx-auto min-h-screen">
       {/* 1. Sidebar Question Switcher */}
       {sessionQuestions.length > 0 && (
         <motion.div
-          className="w-full xl:w-80 shrink-0 bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-6 h-fit"
+          className="w-full xl:w-80 shrink-0 bg-[#191c1f] border border-white/5 rounded-2xl p-4 sm:p-5 h-fit"
           {...pageHeaderMotion}
         >
           {/* Comeback Button */}
@@ -135,7 +135,7 @@ const AnalyticsLayout = () => {
             onMouseEnter={() => prefetchRoute("/dashboard/history")}
             onFocus={() => prefetchRoute("/dashboard/history")}
             onClick={() => navigate("/dashboard/history")}
-            className="flex items-center gap-3 w-full px-5 py-3.5 mb-6 bg-[#111417]/80 hover:bg-[#111417] text-[#cbc3d7] hover:text-white rounded-2xl border border-white/5 text-xs font-bold transition-all cursor-pointer group shadow-sm hover:shadow-md"
+            className="flex items-center gap-3 w-full px-4 py-3 mb-5 bg-[#111417]/80 hover:bg-[#111417] text-[#cbc3d7] hover:text-white rounded-xl border border-white/5 text-sm font-medium transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
           >
             <ArrowLeft
               size={14}
@@ -145,10 +145,10 @@ const AnalyticsLayout = () => {
           </button>
 
           <div className="mb-6">
-            <span className="text-[0.6rem] uppercase tracking-[0.25em] text-[#cebdff] font-bold">
+            <span className="text-xs tracking-wide text-[#cebdff] font-bold">
               {t("analytics.progress")}
             </span>
-            <h3 className="text-lg font-black text-[#e1e2e7] tracking-tight mt-1 truncate">
+            <h3 className="text-base font-semibold text-[#e1e2e7] tracking-tight mt-1 truncate">
               {sessionTitle}
             </h3>
           </div>
@@ -157,30 +157,32 @@ const AnalyticsLayout = () => {
             {sessionQuestions.map((q, idx) => (
               <button
                 key={q.id}
+                type="button"
+                aria-pressed={q.answerId === activeAnswerId}
                 onClick={() => q.answerId && handleSelectQuestion(q.answerId)}
                 disabled={!q.answerId || q.analysisEligible === false}
-                className={`w-full text-left p-4 rounded-2xl transition-all border text-xs flex flex-col gap-2 ${
+                className={`w-full text-left p-4 rounded-xl transition-colors border text-sm flex flex-col gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] ${
                   !q.answerId || q.analysisEligible === false
                     ? "bg-black/20 border-transparent text-[#cbc3d7]/20 cursor-not-allowed"
                     : q.answerId === activeAnswerId
-                      ? "bg-[#cebdff]/10 border-[#cebdff]/30 text-[#e1e2e7] shadow-lg shadow-[#cebdff]/5"
+                      ? "bg-[#cebdff]/10 border-[#cebdff]/30 text-[#e1e2e7]"
                       : "bg-[#111417]/40 border-transparent hover:bg-[#191c1f] hover:border-white/5 text-[#cbc3d7]/60 cursor-pointer"
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-bold text-[0.65rem] uppercase tracking-wider text-[#cebdff]">
+                  <span className="font-bold text-xs tracking-wide text-[#cebdff]">
                     {t("analytics.question_number", { num: `0${idx + 1}` })}
                   </span>
                   {!q.answerId || q.analysisEligible === false ? (
-                    <span className="text-[0.6rem] text-red-400 font-bold bg-red-400/5 px-2 py-0.5 rounded border border-red-400/10">
+                    <span className="text-xs text-red-400 font-bold bg-red-400/5 px-2 py-0.5 rounded border border-red-400/10">
                       {t("analytics.unanswered")}
                     </span>
                   ) : q.answerId === activeAnswerId && isPendingAnalysis ? (
-                    <span className="text-[0.6rem] text-amber-400 font-bold bg-amber-400/5 px-2 py-0.5 rounded border border-amber-400/10">
+                    <span className="text-xs text-amber-400 font-bold bg-amber-400/5 px-2 py-0.5 rounded border border-amber-400/10">
                       {t("analytics.analyzing")}
                     </span>
                   ) : (
-                    <span className="text-[0.6rem] text-emerald-400 font-bold bg-emerald-400/5 px-2 py-0.5 rounded border border-emerald-400/10">
+                    <span className="text-xs text-emerald-400 font-bold bg-emerald-400/5 px-2 py-0.5 rounded border border-emerald-400/10">
                       {t("analytics.answered")}
                     </span>
                   )}
@@ -199,12 +201,12 @@ const AnalyticsLayout = () => {
         {isLoading && !analysis ? (
           <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
             <RefreshCw size={40} className="text-[#cebdff] animate-spin" />
-            <p className="text-sm text-[#cbc3d7]/60 font-mono tracking-wider animate-pulse">
+            <p role="status" className="text-sm text-[#cbc3d7]/75 font-medium">
               {t("analytics.generating_ml_report")}
             </p>
           </div>
         ) : error && !analysis ? (
-          <div className="h-[60vh] flex flex-col items-center justify-center bg-[#191c1f]/20 rounded-[2.5rem] border border-white/5 p-12 text-center">
+          <div className="min-h-[50vh] flex flex-col items-center justify-center bg-[#191c1f]/50 rounded-2xl border border-white/5 p-6 sm:p-10 text-center">
             <AlertCircle size={48} className="text-amber-400 mb-4" />
             <h3 className="text-xl font-bold text-[#e1e2e7] mb-2">
               {t("analytics.load_failed")}
@@ -223,7 +225,7 @@ const AnalyticsLayout = () => {
                       setAttempt((n) => n + 1);
                     }
                   }}
-                  className="px-6 py-2.5 bg-[#9b7fed] text-[#31057e] rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
+                  className="px-5 py-2.5 bg-[#9b7fed] text-[#1b1230] rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
                 >
                   <RefreshCw size={12} /> {t("analytics.refresh")}
                 </button>
@@ -233,7 +235,7 @@ const AnalyticsLayout = () => {
                 onMouseEnter={() => prefetchRoute("/dashboard/history")}
                 onFocus={() => prefetchRoute("/dashboard/history")}
                 onClick={() => navigate("/dashboard/history")}
-                className="px-6 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-full border border-[#cebdff]/30 text-xs font-bold transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-[#cebdff]/10 hover:bg-[#cebdff]/20 text-[#cebdff] rounded-xl border border-[#cebdff]/30 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff]"
               >
                 <ArrowLeft size={12} className="inline mr-2" /> {t("analytics.go_to_history")}
               </button>
@@ -253,7 +255,7 @@ const AnalyticsLayout = () => {
                   <button
                     type="button"
                     onClick={() => setAttempt((n) => n + 1)}
-                    className="shrink-0 px-4 py-2 text-[0.65rem] font-bold uppercase tracking-wider text-amber-200 bg-amber-500/10 rounded-full border border-amber-500/30 cursor-pointer hover:bg-amber-500/20"
+                    className="shrink-0 px-4 py-2 text-sm font-medium text-amber-100 bg-amber-500/10 rounded-xl border border-amber-500/30 cursor-pointer hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                   >
                     {t("analytics.refresh")}
                   </button>
@@ -262,24 +264,24 @@ const AnalyticsLayout = () => {
             )}
 
             {/* Header & Question Context */}
-            <div className="bg-[#191c1f]/60 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 shadow-2xl space-y-6">
+            <div className="bg-[#191c1f] border border-white/5 rounded-2xl p-5 sm:p-7 space-y-5">
               <div>
-                <span className="text-[0.65rem] uppercase tracking-[0.3em] text-[#cebdff] font-black animate-pulse">
-                  AI DEEP LEARNING ANALYSIS
+                <span className="text-xs tracking-wide text-[#cebdff] font-semibold">
+                  AI deep learning analysis
                 </span>
-                <div className="flex items-center gap-4 mt-2">
-                  <div className="w-10 h-10 rounded-xl bg-[#cebdff]/10 flex items-center justify-center shrink-0 border border-[#cebdff]/20">
-                    <MessageSquare size={18} className="text-[#cebdff]" />
+                <div className="flex items-start gap-3 sm:gap-4 mt-2">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#cebdff]/10 flex items-center justify-center shrink-0 border border-[#cebdff]/20">
+                    <MessageSquare size={18} aria-hidden="true" className="text-[#cebdff]" />
                   </div>
-                  <h2 className="text-xl font-bold text-[#e1e2e7] tracking-tight leading-relaxed">
-                    "
+                  <h2 className="min-w-0 text-lg sm:text-xl font-semibold text-[#e1e2e7] tracking-tight leading-relaxed">
+                    “
                     {analysis.starAnalysis?.situationFeedback
                       ? t("analytics.question_report")
                       : t("analytics.question_content")}
-                    "
+                    ”
                   </h2>
                 </div>
-                <p className="text-md text-[#cbc3d7] font-light leading-relaxed mt-4 pl-14 italic">
+                <p className="text-sm sm:text-base text-[#cbc3d7] leading-relaxed mt-4 sm:pl-14">
                   {sessionQuestions.find((q) => q.answerId === activeAnswerId)
                     ?.content ||                     t("analytics.question_content")}
                 </p>
@@ -291,7 +293,7 @@ const AnalyticsLayout = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-3">
                       <User size={16} className="text-[#cbc3d7]/60" />
-                      <span className="text-[0.65rem] uppercase tracking-widest text-[#cbc3d7]/50 font-bold">
+                      <span className="text-xs tracking-wide text-[#cbc3d7]/50 font-bold">
                         {t("analytics.answer_content")}
                       </span>
                     </div>
@@ -299,7 +301,7 @@ const AnalyticsLayout = () => {
                       analysis.transcript &&
                       analysis.submittedText.trim() !==
                         analysis.transcript.trim() && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/20 text-[0.62rem] font-semibold text-[#cebdff]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#cebdff]/10 border border-[#cebdff]/20 text-xs font-semibold text-[#cebdff]">
                           <Sparkles size={10} />
                           {t("analytics.polished_note")}
                         </span>
@@ -316,7 +318,7 @@ const AnalyticsLayout = () => {
                       analysis.submittedText.trim() !==
                         analysis.transcript.trim() && (
                         <div className="pt-3 border-t border-white/5">
-                          <button
+                      <button
                             type="button"
                             onClick={() =>
                               setExpandedRawAnswerId((prev) =>
@@ -325,7 +327,7 @@ const AnalyticsLayout = () => {
                                   : (activeAnswerId ?? null),
                               )
                             }
-                            className="inline-flex items-center gap-1.5 text-[0.7rem] font-semibold text-[#cbc3d7]/70 hover:text-[#cebdff] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#cbc3d7]/80 hover:text-[#cebdff] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cebdff] rounded-sm"
                           >
                             {expandedRawAnswerId === activeAnswerId ? (
                               <>
@@ -362,10 +364,10 @@ const AnalyticsLayout = () => {
             >
               {/* verbal / speech analytics */}
               {analysis.speechAnalysis && (
-              <div className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6">
+              <div className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6">
                 <div className="flex items-center gap-3">
                   <Volume2 size={20} className="text-[#7bd0ff]" />
-                  <h3 className="text-sm font-black tracking-wider uppercase text-[#e1e2e7]">
+                  <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
                     {t("analytics.speech_section")}
                   </h3>
                 </div>
@@ -375,7 +377,7 @@ const AnalyticsLayout = () => {
                     {analysis.speechAnalysis.wpm != null && (
                       <div className="flex items-center justify-between p-4 bg-black/20 rounded-2xl border border-white/5">
                         <div>
-                          <h4 className="text-[0.65rem] text-[#cbc3d7]/40 font-bold uppercase tracking-wider">
+                          <h4 className="text-xs text-[#cbc3d7]/40 font-bold tracking-wide">
                               {t("analytics.wpm_label")}
                           </h4>
                           <p className="text-2xl font-black text-white mt-1">
@@ -386,7 +388,7 @@ const AnalyticsLayout = () => {
                           </p>
                         </div>
                         <span
-                          className={`px-3 py-1 rounded-full text-[0.6rem] font-bold ${
+                          className={`px-3 py-1 rounded-full text-xs font-bold ${
                             analysis.speechAnalysis.wpm >= 110 &&
                             analysis.speechAnalysis.wpm <= 150
                               ? "bg-emerald-400/10 text-emerald-400 border border-emerald-400/20"
@@ -405,7 +407,7 @@ const AnalyticsLayout = () => {
                     {analysis.speechAnalysis.fillerCount != null && (
                       <div className="space-y-2">
                         <div className="flex justify-between items-center">
-                          <span className="text-[0.65rem] text-[#cbc3d7]/60 font-bold uppercase">
+                          <span className="text-xs text-[#cbc3d7]/60 font-bold">
                             {t("analytics.filler_label")}
                           </span>
                           <span className="text-xs text-amber-400 font-bold">
@@ -421,7 +423,7 @@ const AnalyticsLayout = () => {
                             ).map(([word, count]) => (
                               <span
                                 key={word}
-                                className="px-3 py-1 bg-amber-400/10 border border-amber-400/20 text-amber-400 text-[0.65rem] font-bold rounded-xl"
+                                className="px-3 py-1 bg-amber-400/10 border border-amber-400/20 text-amber-400 text-xs font-bold rounded-xl"
                               >
                                 {t("analytics.filler_word_entry", { word, count })}
                               </span>
@@ -442,8 +444,8 @@ const AnalyticsLayout = () => {
                       <div className="space-y-4 pt-2">
                         {analysis.speechAnalysis.paceScore != null && (
                           <div>
-                            <div className="flex justify-between text-[0.65rem] font-bold mb-1">
-                              <span className="text-[#cbc3d7]/60 uppercase">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                              <span className="text-[#cbc3d7]/60">
                                 {t("analytics.pace_score")}
                               </span>
                               <span className="text-[#7bd0ff]">
@@ -465,8 +467,8 @@ const AnalyticsLayout = () => {
 
                         {analysis.speechAnalysis.clarityScore != null && (
                           <div>
-                            <div className="flex justify-between text-[0.65rem] font-bold mb-1">
-                              <span className="text-[#cbc3d7]/60 uppercase">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                              <span className="text-[#cbc3d7]/60">
                                 {t("analytics.clarity_score")}
                               </span>
                               <span className="text-[#7bd0ff]">
@@ -490,8 +492,8 @@ const AnalyticsLayout = () => {
 
                         {analysis.speechAnalysis.silenceRatio != null && (
                           <div>
-                            <div className="flex justify-between text-[0.65rem] font-bold mb-1">
-                              <span className="text-[#cbc3d7]/60 uppercase">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                              <span className="text-[#cbc3d7]/60">
                                 {t("analytics.silence_label")}
                               </span>
                               <span className="text-[#7bd0ff]">
@@ -518,7 +520,7 @@ const AnalyticsLayout = () => {
                     )}
 
                     {analysis.speechAnalysis.feedback != null && (
-                      <div className="p-4 bg-white/5 rounded-2xl border border-white/5 text-[0.7rem] text-[#cbc3d7]/80 leading-relaxed font-light">
+                      <div className="p-4 bg-white/5 rounded-2xl border border-white/5 text-xs text-[#cbc3d7]/80 leading-relaxed font-light">
                         {analysis.speechAnalysis.feedback}
                       </div>
                     )}
@@ -528,10 +530,10 @@ const AnalyticsLayout = () => {
 
               {/* nonverbal / facial analytics */}
               {analysis.nonverbalAnalysis && (
-                <div className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6">
+                <div className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6">
                   <div className="flex items-center gap-3">
                     <Smile size={20} className="text-[#cebdff]" />
-                    <h3 className="text-sm font-black tracking-wider uppercase text-[#e1e2e7]">
+                    <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
                       {t("analytics.facial_section")}
                     </h3>
                   </div>
@@ -541,7 +543,7 @@ const AnalyticsLayout = () => {
                     <div className="grid grid-cols-2 gap-4">
                       {analysis.nonverbalAnalysis.eyeContactScore != null && (
                         <div className="p-4 bg-black/20 rounded-2xl border border-white/5 text-center">
-                          <span className="text-[0.55rem] text-[#cbc3d7]/40 uppercase font-black tracking-wider block">
+                          <span className="text-xs text-[#cbc3d7]/40 font-black tracking-wide block">
                             {t("analytics.eye_contact_label")}
                           </span>
                           <span className="text-2xl font-black text-white mt-1 block">
@@ -554,7 +556,7 @@ const AnalyticsLayout = () => {
                       )}
                       {analysis.nonverbalAnalysis.confidenceScore != null && (
                         <div className="p-4 bg-black/20 rounded-2xl border border-white/5 text-center">
-                          <span className="text-[0.55rem] text-[#cbc3d7]/40 uppercase font-black tracking-wider block">
+                          <span className="text-xs text-[#cbc3d7]/40 font-black tracking-wide block">
                             {t("analytics.facial_confidence")}
                           </span>
                           <span className="text-2xl font-black text-white mt-1 block">
@@ -571,7 +573,7 @@ const AnalyticsLayout = () => {
                     {analysis.nonverbalAnalysis.dominantEmotion && (
                       <div className="flex items-center justify-between p-4 bg-[#cebdff]/5 rounded-2xl border border-[#cebdff]/10">
                         <div>
-                          <span className="text-[0.6rem] text-[#cebdff] font-bold uppercase tracking-wider block">
+                          <span className="text-xs text-[#cebdff] font-bold tracking-wide block">
                             {t("analytics.dominant_emotion_label")}
                           </span>
                           <span className="text-lg font-black text-white mt-1 block">
@@ -587,7 +589,7 @@ const AnalyticsLayout = () => {
                                   : t("analytics.emotion_stable")}
                           </span>
                         </div>
-                        <span className="text-[0.65rem] font-bold uppercase tracking-widest text-[#cebdff] bg-[#cebdff]/10 px-3 py-1 rounded-lg">
+                        <span className="text-xs font-bold tracking-wide text-[#cebdff] bg-[#cebdff]/10 px-3 py-1 rounded-lg">
                           {analysis.nonverbalAnalysis.dominantEmotion}
                         </span>
                       </div>
@@ -600,8 +602,8 @@ const AnalyticsLayout = () => {
                         {analysis.nonverbalAnalysis.headStabilityScore !=
                           null && (
                           <div>
-                            <div className="flex justify-between text-[0.65rem] font-bold mb-1">
-                              <span className="text-[#cbc3d7]/60 uppercase">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                              <span className="text-[#cbc3d7]/60">
                                 {t("analytics.head_stability")}
                               </span>
                               <span className="text-[#cebdff]">
@@ -626,8 +628,8 @@ const AnalyticsLayout = () => {
 
                         {analysis.nonverbalAnalysis.smileRatio != null && (
                           <div>
-                            <div className="flex justify-between text-[0.65rem] font-bold mb-1">
-                              <span className="text-[#cbc3d7]/60 uppercase">
+                            <div className="flex justify-between text-xs font-bold mb-1">
+                              <span className="text-[#cbc3d7]/60">
                                 {t("analytics.smile_ratio")}
                               </span>
                               <span className="text-[#cebdff]">
@@ -653,7 +655,7 @@ const AnalyticsLayout = () => {
                     )}
 
                     {analysis.nonverbalAnalysis.feedback != null && (
-                      <div className="p-4 bg-white/5 rounded-2xl border border-white/5 text-[0.7rem] text-[#cbc3d7]/80 leading-relaxed font-light">
+                      <div className="p-4 bg-white/5 rounded-2xl border border-white/5 text-xs text-[#cbc3d7]/80 leading-relaxed font-light">
                         {analysis.nonverbalAnalysis.feedback}
                       </div>
                     )}
@@ -666,22 +668,22 @@ const AnalyticsLayout = () => {
             {/* STAR Structural competency card */}
             {analysis.starAnalysis && (
               <motion.div
-                className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6"
+                className="bg-[#191c1f] border border-white/5 rounded-2xl p-5 sm:p-7 space-y-6"
                 {...pageSectionMotion(2)}
               >
                 <div className="flex justify-between items-center border-b border-white/5 pb-4">
                   <div className="flex items-center gap-3">
                     <Award size={20} className="text-[#cebdff]" />
-                    <h3 className="text-sm font-black tracking-wider uppercase text-[#e1e2e7]">
+                    <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
                       {t("analytics.star_section")}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-4 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#cebdff]/10 via-[#9b7fed]/10 to-[#cebdff]/10 border border-[#cebdff]/20 shadow-lg shadow-[#cebdff]/5">
+                  <div className="flex items-center gap-4 px-4 py-3 rounded-xl bg-[#cebdff]/10 border border-[#cebdff]/20">
                     <div className="flex flex-col">
-                      <span className="text-[0.55rem] uppercase tracking-[0.25em] text-[#cbc3d7]/40 font-black">
-                        STAR SCORE
+                      <span className="text-xs text-[#cbc3d7]/75 font-medium">
+                        STAR score
                       </span>
-                      <span className="text-[0.7rem] text-[#cbc3d7]/60 font-medium">
+                      <span className="text-xs text-[#cbc3d7]/60 font-medium">
                         {t("analytics.star_subtitle")}
                       </span>
                     </div>
@@ -689,7 +691,7 @@ const AnalyticsLayout = () => {
                     <div className="h-10 w-px bg-white/10" />
 
                     <div className="flex items-end gap-1">
-                      <span className="text-4xl font-black bg-gradient-to-r from-[#cebdff] to-white bg-clip-text text-transparent leading-none">
+                      <span className="text-3xl font-semibold text-[#cebdff] leading-none tabular-nums">
                         {Math.round(analysis.starAnalysis.situationScore ?? 0) +
                           Math.round(analysis.starAnalysis.taskScore ?? 0) +
                           Math.round(analysis.starAnalysis.actionScore ?? 0) +
@@ -709,14 +711,14 @@ const AnalyticsLayout = () => {
                   <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[#cebdff] tracking-wide">
                           S ({t("analytics.star_s")})
                         </span>
-                        <span className="text-[0.65rem] font-black text-white">
+                        <span className="text-xs font-black text-white">
                           {Math.round(analysis.starAnalysis.situationScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
-                      <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
+                      <p className="text-xs text-[#cbc3d7]/60 leading-relaxed font-light ">
                         {analysis.starAnalysis.situationFeedback}
                       </p>
                     </div>
@@ -726,14 +728,14 @@ const AnalyticsLayout = () => {
                   <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[#cebdff] tracking-wide">
                           T ({t("analytics.star_t")})
                         </span>
-                        <span className="text-[0.65rem] font-black text-white">
+                        <span className="text-xs font-black text-white">
                           {Math.round(analysis.starAnalysis.taskScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
-                      <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
+                      <p className="text-xs text-[#cbc3d7]/60 leading-relaxed font-light ">
                         {analysis.starAnalysis.taskFeedback}
                       </p>
                     </div>
@@ -743,14 +745,14 @@ const AnalyticsLayout = () => {
                   <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[#cebdff] tracking-wide">
                           A ({t("analytics.star_a")})
                         </span>
-                        <span className="text-[0.65rem] font-black text-white">
+                        <span className="text-xs font-black text-white">
                           {Math.round(analysis.starAnalysis.actionScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
-                      <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
+                      <p className="text-xs text-[#cbc3d7]/60 leading-relaxed font-light ">
                         {analysis.starAnalysis.actionFeedback}
                       </p>
                     </div>
@@ -760,14 +762,14 @@ const AnalyticsLayout = () => {
                   <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-[0.65rem] font-bold text-[#cebdff] uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[#cebdff] tracking-wide">
                           R ({t("analytics.star_r")})
                         </span>
-                        <span className="text-[0.65rem] font-black text-white">
+                        <span className="text-xs font-black text-white">
                           {Math.round(analysis.starAnalysis.resultScore ?? 0)}{t("analytics.points")}
                         </span>
                       </div>
-                      <p className="text-[0.65rem] text-[#cbc3d7]/60 leading-relaxed font-light ">
+                      <p className="text-xs text-[#cbc3d7]/60 leading-relaxed font-light ">
                         {analysis.starAnalysis.resultFeedback}
                       </p>
                     </div>
@@ -779,40 +781,40 @@ const AnalyticsLayout = () => {
             {/* AI Coaching & Follow-up questions */}
             {analysis.llmFeedback && (
               <motion.div
-                className="bg-[#191c1f]/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 space-y-6"
+                className="bg-[#191c1f]/80 border border-white/5 rounded-3xl p-8 space-y-6"
                 {...pageSectionMotion(3)}
               >
                 <div className="flex items-center gap-3 border-b border-white/5 pb-4">
                   <Sparkles size={20} className="text-[#cebdff]" />
-                  <h3 className="text-sm font-black tracking-wider uppercase text-[#e1e2e7]">
+                  <h3 className="text-sm font-black tracking-wide text-[#e1e2e7]">
                     {t("analytics.llm_section")}
                   </h3>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="bg-black/20 p-6 rounded-2xl border border-white/5">
-                    <span className="text-[0.6rem] text-emerald-400 font-bold uppercase tracking-widest block mb-2">
+                    <span className="text-xs text-emerald-400 font-bold tracking-wide block mb-2">
                       {t("analytics.llm_strength")}
                     </span>
-                    <p className="text-[0.7rem] text-[#cbc3d7]/80 leading-relaxed font-light">
+                    <p className="text-xs text-[#cbc3d7]/80 leading-relaxed font-light">
                       {analysis.llmFeedback.strength}
                     </p>
                   </div>
 
                   <div className="bg-black/20 p-6 rounded-2xl border border-white/5">
-                    <span className="text-[0.6rem] text-red-400 font-bold uppercase tracking-widest block mb-2">
+                    <span className="text-xs text-red-400 font-bold tracking-wide block mb-2">
                       {t("analytics.llm_weakness")}
                     </span>
-                    <p className="text-[0.7rem] text-[#cbc3d7]/80 leading-relaxed font-light">
+                    <p className="text-xs text-[#cbc3d7]/80 leading-relaxed font-light">
                       {analysis.llmFeedback.weakness}
                     </p>
                   </div>
 
                   <div className="bg-black/20 p-6 rounded-2xl border border-white/5">
-                    <span className="text-[0.6rem] text-[#cebdff] font-bold uppercase tracking-widest block mb-2">
+                    <span className="text-xs text-[#cebdff] font-bold tracking-wide block mb-2">
                       {t("analytics.llm_roadmap")}
                     </span>
-                    <p className="text-[0.7rem] text-[#cbc3d7]/80 leading-relaxed font-light">
+                    <p className="text-xs text-[#cbc3d7]/80 leading-relaxed font-light">
                       {analysis.llmFeedback.improvement}
                     </p>
                   </div>
